@@ -376,6 +376,73 @@ class CodexAdapter(Adapter):
             _copy_file(source, self.config.private_root / "auth_current/codex/auth.json")
 
 
+def claude_weekly_quota_rejection(rows: list[dict], now: float) -> dict | None:
+    """Extract an ordinary account-weekly rejection from the latest CLI event.
+
+    ``now`` is the interrupted attempt's finish time. A disabled overage plan
+    or an old rejection followed by an allowed event never authorizes resume.
+    This parses server evidence only; it neither resets quota nor calls the CLI.
+    """
+    import datetime
+    import math
+
+    events = [row for row in rows if row.get('type') == 'rate_limit_event']
+    if not events:
+        return None
+    latest = events[-1]
+    info = latest.get('rate_limit_info')
+    if not isinstance(info, dict):
+        return None
+    blocked = {'rejected', 'blocked', 'rate_limited'}
+    kind = info.get('rateLimitType')
+    if kind not in ('seven_day', 'five_hour') or info.get('status') not in blocked:
+        return None
+    windows = info.get('unifiedWindows') or {}
+    if not isinstance(windows, dict):
+        return None
+    weekly = windows.get('seven_day') or {}
+    if not isinstance(weekly, dict):
+        return None
+    if weekly and weekly.get('status') not in blocked:
+        return None
+    if kind != 'seven_day' and not weekly:
+        return None
+
+    def valid_reset(value):
+        return type(value) in (int, float) and math.isfinite(value) and value > now
+
+    reset = weekly.get('resetsAt') or (info.get('resetsAt') if kind == 'seven_day' else None)
+    if not valid_reset(reset):
+        return None
+    resets = {'seven_day': float(reset)}
+    five = windows.get('five_hour') or {}
+    if not isinstance(five, dict):
+        return None
+    if five.get('status') in blocked:
+        if not valid_reset(five.get('resetsAt')):
+            return None
+        resets['five_hour'] = float(five['resetsAt'])
+    initialized = next((row.get('session_id') for row in reversed(rows)
+                        if row.get('type') == 'system' and row.get('subtype') == 'init'), None)
+    session = latest.get('session_id') or initialized
+    if not isinstance(session, str) or not session or initialized and session != initialized:
+        return None
+    interruption = now
+    stamp = latest.get('timestamp')
+    if isinstance(stamp, str):
+        try:
+            parsed = datetime.datetime.fromisoformat(stamp.replace('Z', '+00:00'))
+            if parsed.tzinfo is not None:
+                interruption = min(now, parsed.timestamp())
+        except ValueError:
+            pass
+    due = max(resets.values())
+    return {'session_id': session, 'reset_epoch': due,
+            'interruption_epoch': interruption, 'evidence': 'account_weekly_rejected',
+            'event_id': latest.get('uuid') or str(due), 'quota_type': 'seven_day',
+            'reason': 'confirmed_account_weekly_quota', 'blocked_windows': resets}
+
+
 class ClaudeAdapter(Adapter):
     name = "claude"
     _allowed_env = {"ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_API_KEY", "ANTHROPIC_BASE_URL",
