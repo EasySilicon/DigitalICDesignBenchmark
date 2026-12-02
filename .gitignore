@@ -40,6 +40,8 @@ benchmark/npu-quality-gates.md
 !/results/claude-sonnet-5.5/summary.json
 !/results/deepseek-flash/
 !/results/deepseek-flash/summary.json
+!/results/glm-5.4/
+!/results/glm-5.4/summary.json
 !/results/glm-5.3/
 !/results/glm-5.3/summary.json
 !/results/glm-5.3-flash/

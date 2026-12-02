@@ -337,6 +337,53 @@
           "tokens": 2444836
         }
       ]
+    },
+    {
+      "model": "glm-5.4",
+      "reasoning_effort": "max",
+      "total_tokens": 162355961,
+      "tasks": [
+        {
+          "task_id": "T01",
+          "tokens": 2121289
+        },
+        {
+          "task_id": "T02",
+          "tokens": 4120504
+        },
+        {
+          "task_id": "T03",
+          "tokens": 7898489
+        },
+        {
+          "task_id": "T04",
+          "tokens": 8696047
+        },
+        {
+          "task_id": "T05",
+          "tokens": 12562080
+        },
+        {
+          "task_id": "T06",
+          "tokens": 13145318
+        },
+        {
+          "task_id": "T07",
+          "tokens": 15918781
+        },
+        {
+          "task_id": "T08",
+          "tokens": 17401447
+        },
+        {
+          "task_id": "T09",
+          "tokens": 24247845
+        },
+        {
+          "task_id": "T10",
+          "tokens": 56244161
+        }
+      ]
     }
   ]
 }

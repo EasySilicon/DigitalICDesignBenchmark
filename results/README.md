@@ -1,6 +1,6 @@
 # Published model results
 
-This directory contains sixteen models' T01–T10 historical pilot records. Benchmark v1 retains strict `exact-dot-v1` precision. The MMA-inspired relaxed envelope is diagnostic only; relaxed official precision is reserved for benchmark v2.
+This directory contains seventeen models' T01–T10 historical pilot records. Benchmark v1 retains strict `exact-dot-v1` precision. The MMA-inspired relaxed envelope is diagnostic only; relaxed official precision is reserved for benchmark v2.
 
 The [current T10 acceptance inventory](t10-strict-functional-retest-20261106.json) describes the strict 2,898-case stream plus a reset probe. Scores use the strict numerical profile. The T10 v16 reference measures whole-design area and energy and PE-internal timing, with mapped zero-wire peripheral power. Raw grading evidence stays outside this directory.
 
@@ -20,6 +20,7 @@ Scoring: functionality /50, PPA /50, time /5. Weights: T01/T02 3% each; T03–T0
 | kimi-k3.1-pro | [summary.json](kimi-k3.1-pro/summary.json) | 74.576680 |
 | gpt-6-sol | [summary.json](gpt-6-sol/summary.json) | 73.041966 |
 | gpt-5.6-sol | [summary.json](gpt-5.6-sol/summary.json) | 72.531456 |
+| glm-5.4 | [summary.json](glm-5.4/summary.json) | 69.402410 |
 | glm-5.3 | [summary.json](glm-5.3/summary.json) | 66.712109 |
 | kimi-k3 | [summary.json](kimi-k3/summary.json) | 55.618503 |
 | deepseek-flash | [summary.json](deepseek-flash/summary.json) | 52.449760 |
@@ -37,6 +38,7 @@ Each task's development duration is recorded in `tasks[].elapsed_seconds` in its
 
 | Model | T01–T10 total | T10 |
 |---|---:|---:|
+| glm-5.4 | 13 h 18 min 42 s | 3 h 49 min 52 s |
 | gemini-4-neon | 9 h 13 min 55 s | 3 h 41 min 33 s |
 | gemini-4-carbon | 12 h 4 min 55 s | 3 h 33 min 32 s |
 | gpt-6.2-astra | 13 h 44 min 29 s | 3 h 59 min 55 s |
