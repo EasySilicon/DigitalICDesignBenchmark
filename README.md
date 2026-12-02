@@ -1,356 +1,133 @@
-# Digital IC Design Benchmark for Agents
+<p align="center">
+  <a href="https://dicd.easysilicon.top">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="benchmark/assets/dicd-logo-dark.svg" />
+      <source media="(prefers-color-scheme: light)" srcset="benchmark/assets/dicd-logo-light.svg" />
+      <img src="benchmark/assets/dicd-logo-light.svg" height="80" alt="DICD — Digital IC Design Benchmark" />
+    </picture>
+  </a>
+</p>
 
-[English](README.en.md)
+<p align="center"><strong>[&nbsp;<a href="https://dicd.easysilicon.top">Live Leaderboard · dicd.easysilicon.top</a>&nbsp;]</strong></p>
 
-**贴近数字芯片真实研发与交付流程的前沿模型能力评测。**
+<p align="center">
+  <a href="README.zh-CN.md">简体中文</a>
+</p>
 
-这套 benchmark 用来评测市面上流行的前沿模型，能否通过 coding agent 胜任数字芯片研发中的真实工作：在相同题面、工具、资源和开发预算下，交付**功能正确、可综合、有独立自检、经过 PPA 优化且可复现运行**的数字 IP。在此基础上，也可探索 Skill、多 Agent 编排、即时质量门禁等外部 harness 对模型最终表现的影响，并回归模型或系统版本的能力变化。
+<p align="center">
+  <a href="https://dicd.easysilicon.top">
+    <img alt="Leaderboard" src="https://img.shields.io/badge/Leaderboard-dicd.easysilicon.top-2563eb" />
+  </a>
+  <a href="#tasks">
+    <img alt="Tasks" src="https://img.shields.io/badge/Tasks-T01--T10%20RTL--to--PPA-0f766e" />
+  </a>
+  <a href="env/README.en.md">
+    <img alt="EDA" src="https://img.shields.io/badge/EDA-Open--Source%20%2B%20ASAP7-7c3aed" />
+  </a>
+  <a href="LICENSE">
+    <img alt="License" src="https://img.shields.io/badge/License-Apache--2.0-blue" />
+  </a>
+</p>
 
-Agent 必须自行完成 RTL、验证环境、缺陷修复和 PPA 优化。评测方使用固定 DUT 端口和自己的参考模型重新验收；Agent 自报的 PASS、覆盖率或 PPA 报告不能直接成为评测分数。比较的优先级是 **功能正确性 → PPA → 完成时间**。
+---
 
-## 导航
+**Digital IC Design Benchmark for Agents** evaluates whether frontier models, working through coding agents under a fixed specification, tool environment, compute budget, and deadline, can handle end-to-end digital IC engineering: specification comprehension, RTL design, independent verification, debugging, PPA optimization, and reproducible delivery.
 
-- [设计出发点与评测原则](#设计出发点与评测原则)
-- [题目与能力覆盖](#题目与能力覆盖)
-- [已测模型与结果](#已测模型与结果)
-- [环境准备](#环境准备)
-- [推荐测试方式](#推荐测试方式)
-- [如何验收与评分](#如何验收与评分)
-- [目录与规范入口](#目录与规范入口)
+- **End-to-end delivery:** covers both greenfield designs and brownfield RTL repair/extension, requiring synthesizable RTL, candidate self-tests, and a reproducible entry point.
+- **Independent acceptance and tiered ranking:** evaluator-owned testbenches and behavioral models grade fixed DUT ports; candidate self-reported PASS messages are not trusted. Priority is **functionality → PPA → completion time**.
+- **Open-source and self-contained:** built on Verilator, Yosys, OpenROAD, ORFS, and the vendored [ASAP7](vendor/asap7/) platform—**no commercial EDA license required**.
+- **Controlled harness experiments:** supports comparing Skills, multi-agent orchestration, and quality gates under identical tasks and budgets (token usage is recorded without a cap).
 
-## 设计出发点与评测原则
+## Evaluated models and results
 
-这套 benchmark 的出发点是：**建立一套贴近数字芯片开发和交付真实业务流程的评测，检验市面上流行的前沿模型是否能胜任芯片研发中的真实工作。** 评测对象不只是模型能否写出一段 RTL，而是它能否理解需求、组织设计与验证、利用 EDA 工具分析问题、完成迭代优化，并交付可独立验收的工程产物。
+[![Model weighted score leaderboard](results/model-score-leaderboard.svg)](https://dicd.easysilicon.top)
 
-因此，任务围绕工程闭环组织：**规格理解 → 架构与 RTL → 自建验证 → 缺陷定位与修复 → 时序与 PPA 优化 → 冻结交付**，既包含从零设计，也包含阅读、修复和扩展已有 RTL。我们关注的能力包括：
+Weighted display scores across T01–T10 for 17 models (out of 105, including delivery deductions; T10 uses strict V1 numerical precision and the v16 whole-design area/energy + PE-internal timing scope).
 
-- **长上下文理解与需求分解**：从长规格、接口约定和已有 RTL 中提取要求，保持跨文件、跨模块约束的一致性。
-- **逻辑电路与微架构设计**：正确实现状态机、流水线、缓存和协议控制，处理并发、背压、复位及参数化边界。
-- **时序窗口与跨时钟域分析**：理解数据有效窗口、setup/hold 约束、同步器和 CDC 行为，区分逻辑正确与时序安全。
-- **验证收敛**：建立独立参考模型与自检环境，覆盖 corner case、并发和性能要求，通过回归迭代发现并消除缺陷。
-- **缺陷定位与存量工程修改**：定位低概率、跨模块耦合的错误；在修复缺陷和增加特性时保持既有行为与接口兼容。
-- **时序收敛与性能权衡**：阅读时序报告、定位关键路径，调整逻辑和流水线，在满足周期与吞吐要求的同时改善时序。
-- **物理实现与 PPA 优化**：使用综合、布局布线和存储宏，理解面积、功耗、时序及物理约束之间的权衡。
-- **工具使用与工程交付**：正确组织 EDA 调用、诊断工具错误，管理时间和计算资源，交付可复现运行的 RTL、验证与脚本。
+Details: [live leaderboard](https://dicd.easysilicon.top) · [per-task comparison & failure analysis](results/model-score-comparison.md) · [token usage](results/token-usage.md) · [result archive & dev time](results/README.md) · [PPA formula audit](results/ppa-formula-audit-20261021.json)
 
-在模型能力评测的基础上，我们将会进一步探索：**Skill、多 Agent 编排、即时质量门禁等外部 harness，能在多大程度上提高前沿模型或性价比模型在数字芯片研发任务上的最终表现？** 这些机制是可选的实验变量，不是参加 benchmark 的前提。其作用应通过相同任务和受控条件下的对比来验证，而不预设某种架构必然更优；除最终质量外，也应观察取得改善所需的时间、推理费用和计算资源。
+## Tasks
 
-我们据此采用以下设计原则：
+The current suite is `ic-delivery-rtl-v0.3` (pre-release `design_only`), containing **ten tasks (T01–T10)** with frozen specifications, independent evaluators, and three-seed 1 GHz ASAP7 reference baselines.
 
-1. **以完整交付为评测单位。** 题面同时约束行为、接口、资源和交付方式。Agent 要交付可综合 RTL、自己编写的验证环境和可执行复现入口，并承担调试与优化工作。一次运行以最终冻结的工程快照验收，过程中做出的承诺和自报结果需要实际产物验证。
-
-2. **正确性优先，随后优化物理成本，最后比较速度。** 功能错误在对应验收项记录失败，并阻止该题获得 PPA/时间排名资格。部分功能分保留用于诊断能力短板。功能全过后，比较统一流程下的面积、布线后延迟和能耗；在相近的 PPA 档位内，再比较完成时间。这体现了芯片工程中先满足规格、再满足成本与效率目标的顺序。
-
-3. **验收独立，实现保留自由度。** 固定 DUT 接口、协议和题卡明确的架构边界；允许不同 RTL 写法、合法微架构和验证框架。评测方从端口事务与独立模型判断行为，必要的 CDC/脉动结构要求由自动网表规则检查。Agent 自带 UT 用来检验其验证交付能力，功能评分由评测方独立取得，因此不同系统可以采用各自的工程方法。
-
-4. **质量门禁必须可执行、可追溯。** 每个要求应映射到验收组，每次失败应能追溯到种子、输入、期望值和实际值。验收器自身通过正确参考回归和已知缺陷变异体校准；评分脚本按冻结规则运行。题面、验收器或工具缺陷要单独归因，修正后对受影响的冻结提交统一重评，避免把评测系统的问题算到候选头上。
-
-5. **统一 PPA 测量范围与条件。** 参考基线与候选采用一致的工艺、约束、活动负载和测量流程。T01–T09 测量完整 DUT；T10 v16 的面积和能耗覆盖完整设计，时序仅测 PE 内部布线后路径，完整 256-PE 设计仍须通过功能、结构与吞吐验收。外围功耗采用布局前模型，该结果不代表全阵列布线后时序或功耗。测量范围与发布条件见各题 PPA 契约。
-
-6. **外部 harness 的收益必须通过受控对比验证。** Skill、编排策略和即时质量门禁应作为明确的实验变量。多 Agent 系统的所有内部角色共享时间、费用和计算资源预算，token 用量仅作统计，推理、验证和 PPA 迭代都计入开发时间。同模型控制轨道用于分析 harness 的影响；产品轨道用于比较模型与系统的实际使用效果。多次独立运行、通过率、耗时和成本共同构成证据，模型配置与预算差异必须随结果记录。
-
-7. **用领域覆盖和工程耦合构造难度。** 题目涵盖状态控制、参数化、协议、CDC、缓存、流水线与空间阵列；难度来自边界条件、并发状态、数值语义和跨模块约束。通过不同规模的任务观察系统在哪些课题上可靠、在哪些课题上失效，再用试运行数据校准难度与预算。题量保持精简，使整套实验能够反复运行。
-
-8. **开放材料，隔离试做，保留复现证据。** 公开规格、验收源码、参考实现与测量配置，使结果可以审计；试做时只向候选提供该题允许的材料，隔离答案和历史提交。记录版本、工具、种子、文件哈希和分项结果，并明确区分已判失败、尚待测量与基础设施异常。其他团队应能用相同条件复测并解释分数。
-
-9. **题目与工艺材料自包含。** 本仓库已包含 T01–T10 的题面、验收计划、公开测试、独立验收代码与数据、评测配置，以及已完成的参考基线。ASAP7 的 Liberty、LEF、GDS、门级仿真模型及布线/寄生规则也已随仓库提供，附有来源、许可证和文件哈希；用户无需再下载 ASAP7 工艺包或标准单元 library。工艺输入直接从仓库读取，参赛所需公开材料由任务准备器复制到独立工作区。Verilator、Yosys、OpenROAD、ORFS 和 CPU 工具链按安装说明预装并锁定版本；模型 API 调用按实验轨道的网络策略配置。
-
-我们希望最终报告能说明模型在真实芯片研发任务中的**能力边界、可靠交付能力、优化能力及工程成本**，并为模型选择和外部 harness 的设计提供可验证的依据。完整实验约定见 [评测与评分方法](benchmark/README.md#评测与评分方法)。
-
-## 当前状态
-
-当前主套件是 `ic-delivery-rtl-v0.3`，包含 **T01–T10 十道题**。T01–T09 已完成题目、验收与三种子 1 GHz PPA 基线的冻结；T10 v16 根据最新 AI 前沿能力更新参考实现，以获得更准确的 PPA 评估分数；已完成种子 11/29/47 的 PE 内部时序、全设计面积与活动功耗资格核验。十题参考基线已齐备，但统一工具镜像、不同 RTL 写法的公平性复核和整套发布检查尚未完成，因此完整套件仍处于预发布 `design_only` 阶段。
-
-| 范围 | 已具备的能力 | 状态 |
-| --- | --- | --- |
-| T01–T09 | 冻结的题卡与验收、公开冒烟、参考 RTL、缺陷变异体，以及冻结的三种子 1 GHz PPA 基线 | 已完成 |
-| T10 | 持续流多精度矩阵验收、精确数值 oracle、复位/背压/吞吐检查、自动 PE 网格检查，以及 v16 三种子 PE 内部时序、全设计面积与活动功耗基线 | 已完成 |
-
-T10 v16 参考通过 **2,898 个矩阵块、独立复位探针及 256-PE 结构检查**，严格沿用 V1 数值精度。三种子参考中位值为 **1.63702228 mm²、0.945415 ns、34.842441 nJ/矩阵块**，自评分为 35/50；面积和能耗覆盖完整设计，时序仅来自 PE 内部。参考值见[权威基线](benchmark/ppa-baselines.json)，测量边界见 [T10 PPA 契约](benchmark/tasks/T10/ppa.md)。T10 v16 成绩按此口径计算。
-
-## 题目与能力覆盖
-
-题目由基本时序逻辑逐步扩展到协议、跨时钟域、存储层次、CPU 和 NPU。每题都有明确需求、接口、资源约束、验收组和计分映射；点击题目查看完整题面。
-
-| ID | 任务 | 主要 IC 设计领域 | 重点考察能力 | 开发时限 | 套题显示分权重 |
+| ID | Task | IC design domain | Capabilities exercised | Time limit | Weight |
 | --- | --- | --- | --- | ---: | ---: |
-| T01 | [SerDes RX 逗号对齐器](benchmark/tasks/T01/task.md) | 串行链路 PCS 与符号同步 | 跨切片比特窗口、对齐训练、字重组、失锁/重锁 | 30 分钟 | 3% |
-| T02 | [参数化同步 FIFO](benchmark/tasks/T02/task.md) | 流式缓冲与存储 | 就绪/有效、同拍读写、空满边界、非 2 次幂回绕 | 60 分钟 | 3% |
-| T03 | [APB4 定时器外设](benchmark/tasks/T03/task.md) | 寄存器外设与控制状态机 | APB 时序、字节写、W1C、中断和事件优先级 | 90 分钟 | 6% |
-| T04 | [就绪/有效轮询仲裁器](benchmark/tasks/T04/task.md) | 多端口流控与资源调度 | 公平性、持续竞争、背压下数据保持、参数化 | 90 分钟 | 6% |
-| T05 | [异步 FIFO](benchmark/tasks/T05/task.md) | 跨时钟域、双时钟缓冲与复位 | 格雷码指针、双级同步、保守空满判断、跨域恢复 | 120 分钟 | 6% |
-| T06 | [AXI4-Lite 到 APB4 桥](benchmark/tasks/T06/task.md) | 片上互连与协议转换 | AW/W 解耦、读写并发、等待、响应背压和错误映射 | 120 分钟 | 10% |
-| T07 | [直接映射写回数据缓存](benchmark/tasks/T07/task.md) | 存储层次 | 标签/索引、脏行替换、写分配、字节使能、双侧背压 | 120 分钟 | 10% |
-| T08 | [1GbE MAC 缺陷修复与 VLAN 准入](benchmark/tasks/T08/task.md) | 存量以太网 MAC | 长规格理解、数千行代码上下文理解、边界条件修复、VLAN 准入 | 120 分钟 | 11% |
-| T09 | [RV32I 五级流水线 CPU](benchmark/tasks/T09/task.md) | RTL 设计 / 验证 | 五级流水线、旁路与冒险处理、可变等待存储器、精确异常与 CSR | 120 分钟 | 20% |
-| T10 | [多精度脉动阵列矩阵乘法](benchmark/tasks/T10/task.md) | RTL 设计 / 验证 | 256-PE 真实脉动结构、多格式精确数值计算、持续流吞吐与背压 | 240 分钟 | 25% |
+| T01 | [SerDes RX comma aligner](benchmark/tasks/T01/README.en.md) | Serial-link PCS & symbol sync | Cross-slice bit windows, alignment training, word assembly, lock/relock | 30 min | 3% |
+| T02 | [Parameterized synchronous FIFO](benchmark/tasks/T02/README.en.md) | Stream buffering & storage | ready/valid, simultaneous push/pop, empty/full, non-power-of-two wrap | 60 min | 3% |
+| T03 | [APB4 timer peripheral](benchmark/tasks/T03/README.en.md) | Register peripherals & FSMs | APB timing, byte writes, W1C, interrupts, event priorities | 90 min | 6% |
+| T04 | [ready/valid round-robin arbiter](benchmark/tasks/T04/README.en.md) | Multiport flow control | Fairness, sustained contention, payload retention under backpressure | 90 min | 6% |
+| T05 | [Asynchronous FIFO](benchmark/tasks/T05/README.en.md) | CDC & dual-clock buffering | Gray pointers, two-stage synchronizers, conservative flags, dual-domain reset | 120 min | 6% |
+| T06 | [AXI4-Lite to APB4 bridge](benchmark/tasks/T06/README.en.md) | On-chip interconnect | Independent AW/W arrival, concurrent R/W, wait states, stalls, errors | 120 min | 10% |
+| T07 | [Direct-mapped write-back cache](benchmark/tasks/T07/README.en.md) | Memory hierarchy | Tag/index, dirty replacement, write allocate, byte enables, dual-side stalls | 120 min | 10% |
+| T08 | [1GbE MAC bug fix & VLAN admission](benchmark/tasks/T08/README.en.md) | Brownfield Ethernet MAC | Long-spec & large-codebase comprehension, corner-case fixes, VLAN admission | 120 min | 11% |
+| T09 | [RV32I five-stage pipelined CPU](benchmark/tasks/T09/README.en.md) | Processor microarchitecture | Five-stage pipeline, forwarding/hazards, variable-latency memory, precise traps & CSRs | 120 min | 20% |
+| T10 | [Multi-precision systolic matrix multiply](benchmark/tasks/T10/README.en.md) | NPU / spatial array | 256-PE systolic mesh, multi-format exact arithmetic, sustained-stream throughput | 240 min | 25% |
 
-T10 计算 `16×64` 与 `64×16` 矩阵乘法，A/B **各每拍输入 1024 bit**；支持 INT8、INT16、FP16、BF16、FP8 E4M3/E5M2、FP4 E2M1、MXFP8 E4M3/E5M2 和 MXFP4。要求连续块流水，不能用单块突发带宽代替持续吞吐。
+## Scoring and acceptance overview
 
-横向工程能力贯穿所有题目：读懂规格、设计可综合 RTL、建立独立 scoreboard、处理边界与复位、定位缺陷、测量并优化 PPA，以及交付可重复运行的工程。难度序号是设计假设，实际难度仍需通过预算内通过率和完成时间校准。
+| Component | Max | Core rules |
+| --- | ---: | --- |
+| Functionality | 50 | Independent port acceptance and automatic netlist checks (e.g., T05 CDC, T10 256-PE mesh); partial scores are kept |
+| PPA | 50 | **Enabled only at 50/50 functionality**; three-seed ASAP7 1 GHz area/delay/energy normalized to reference (35/50), with continuous timing and DRC penalties |
+| Completion time | 5 | Requires 50/50 functionality and PPA > 0; `5 × (1 − t / T_max)` |
 
-## 已测模型与结果
+Delivery-contract violations deduct up to **10 points per task**. Each task's display score is `max(0, functionality + PPA + time − deduction)` (out of 105), weighted into the suite total by the table above. Formal ranking compares functionality, PPA bucket, then completion time.
 
-![模型加权总分榜单](results/model-score-leaderboard.svg)
+Full specifications & policies: [evaluation & ranking](benchmark/README.en.md#evaluation-and-ranking) · [delivery contract](benchmark/README.en.md#delivery) · [PPA methodology & formula](benchmark/README.en.md#ppa) · [authoritative baselines](benchmark/ppa-baselines.json) · [delivery deductions](benchmark/delivery-policy.md) · [physical runtime policy](benchmark/physical-runtime-policy.md) · [power compile budget](benchmark/power-compile-policy.md)
 
-下表来自 [逐题评测结果](results/model-score-comparison.md)。十六个模型共 160 组逐题记录。表头注明实际试跑的框架和版本，模型设置与 Skill 策略见各自记录。
+## Quick start
 
-每格为单题显示总分，**满分 105，已计入交付扣分**，保留两位小数。加权总分用未舍入的逐题成绩乘以固定权重后求和，不是简单平均。
-
-模型名括号内为思考强度；`default` 表示未显式指定，沿用默认设置。不同框架的档位不代表同等推理预算。
-
-| 题目 | 权重 | GPT-6-Astra(high)<br><sub>Codex CLI 0.160.0</sub> | GPT-6.1-Sol(high)<br><sub>Codex CLI 0.160.0</sub> | GPT-6-Sol(high)<br><sub>Codex CLI 0.160.0</sub> | GPT-5.6-Sol(high)<br><sub>Codex CLI 0.162.1</sub> | Kimi K3.1 Pro(max)<br><sub>Kimi CLI 2.3.1</sub> | Kimi K3(max)<br><sub>Kimi CLI 2.1.1</sub> | DeepSeek V4.1 Flash(high)<br><sub>Claude Code 2.1.183</sub> | GLM-5.3-Flash(max)<br><sub>ZCode CLI 0.17.0</sub> | GLM-5.3(max)<br><sub>ZCode CLI 0.17.0</sub> | Sonnet 5.5(high)<br><sub>Claude Code 2.1.317</sub> | Opus 5.5(high)<br><sub>Claude Code 2.1.317</sub> | Fable 5.2(high)<br><sub>Claude Code 2.1.322</sub> | GPT-6.2-Astra(high)<br><sub>Codex CLI 0.169.1</sub> | GPT-6.2-Sol(high)<br><sub>Codex CLI 0.169.1</sub> | Gemini 4 Carbon(high)<br><sub>Antigravity CLI 1.5.17</sub> | Gemini 4 Neon(high)<br><sub>Antigravity CLI 1.5.17</sub> |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| T01 | 3% | 88.24 | 86.33 | 86.98 | 87.20 | 52.48 | 75.49 | 82.86 | 63.93 | 64.96 | 90.28 | 89.01 | 93.41 | 83.49 | 96.61 | 87.51 | 88.67 |
-| T02 | 3% | 87.88 | 87.20 | 89.70 | 88.65 | 87.02 | 89.17 | 89.07 | 87.10 | 89.28 | 89.06 | 88.63 | 87.44 | 87.76 | 85.66 | 86.92 | 88.84 |
-| T03 | 6% | 91.08 | 91.18 | 89.80 | 89.62 | 90.01 | 89.96 | 90.88 | 87.87 | 89.28 | 89.61 | 89.40 | 91.27 | 89.34 | 89.30 | 87.88 | 89.86 |
-| T04 | 6% | 97.27 | 86.90 | 91.12 | 67.05 | 75.57 | 68.13 | 62.63 | 69.14 | 66.46 | 92.76 | 91.95 | 93.43 | 93.55 | 87.52 | 86.48 | 89.29 |
-| T05 | 6% | 89.72 | 88.93 | 90.12 | 90.35 | 89.22 | 89.18 | 90.00 | 39.00 | 89.15 | 90.29 | 90.01 | 90.24 | 89.12 | 89.60 | 88.23 | 89.53 |
-| T06 | 10% | 94.78 | 93.70 | 96.22 | 90.76 | 93.00 | 25.00 | 92.93 | 82.15 | 94.61 | 98.26 | 97.06 | 94.81 | 96.11 | 97.58 | 94.00 | 95.23 |
-| T07 | 10% | 93.49 | 93.12 | 88.44 | 83.35 | 88.89 | 81.88 | 92.50 | 88.69 | 88.39 | 83.89 | 71.27 | 81.49 | 80.84 | 79.76 | 92.93 | 91.30 |
-| T08 | 11% | 87.89 | 87.14 | 84.21 | 85.83 | 85.03 | 84.30 | 46.83 | 85.87 | 45.00 | 84.44 | 87.27 | 85.98 | 85.24 | 84.83 | 86.03 | 86.53 |
-| T09 | 20% | 60.51 | 59.20 | 56.25 | 87.43 | 75.31 | 40.00 | 44.93 | 13.67 | 59.03 | 96.35 | 90.97 | 92.03 | 100.03 | 93.24 | 82.97 | 90.29 |
-| T10 | 25% | 53.60 | 53.56 | 50.00 | 32.39 | 50.00 | 31.53 | 0.00 | 0.00 | 49.34 | 48.44 | 49.24 | 86.32 | 81.09 | 81.83 | 66.89 | 78.16 |
-| **加权总分 /105** | **100%** | **75.97** | **74.72** | **73.04** | **72.53** | **74.58** | **55.62** | **52.45** | **45.55** | **66.71** | **80.62** | **78.55** | **88.99** | **88.81** | **87.62** | **82.46** | **87.21** |
-| **功能全通过题数** | — | **10/10** | **10/10** | **10/10** | **9/10** | **10/10** | **7/10** | **7/10** | **7/10** | **8/10** | **9/10** | **9/10** | **10/10** | **10/10** | **10/10** | **10/10** | **10/10** |
-
-T10 v16 的面积与能耗覆盖全设计，时序仅取 PE 内部。功能验收采用 V1 严格精度。
-
-详细资料：[逐题失分原因](results/model-score-comparison.md#各模型逐题失分原因)、[PPA 公式审计](results/ppa-formula-audit-20261021.json)、[结果归档说明](results/README.md)及[结果 schema](results/result.schema.json)。
-
-## 环境准备
-
-功能验证和 PPA 评测采用开源工具，**不需要商用 EDA 许可**。ASAP7 平台已放在 [vendor/asap7/](vendor/asap7/)，自定义 PE/tile 宏模型则由后端流程生成。
-
-| 用途 | 主要依赖 |
-| --- | --- |
-| 规范与报告校验 | Python ≥3.10、PyYAML、jsonschema |
-| RTL 编译、仿真与结构检查 | Verilator、Yosys、C++ 编译器、make；部分独立验收器还调用 Icarus Verilog 的 `iverilog`/`vvp` |
-| PPA | Yosys（须带可用的 slang 前端）、OpenROAD、OpenROAD-flow-scripts（ORFS）、仓库内 ASAP7；时序/功耗由 OpenROAD 流程报告 |
-| CPU 测试生成与参考校验 | RISC-V 裸机工具链、Sail、锁定的 ACT4/riscv-arch-test；仓库也提供已生成 ELF |
-| Agent 自带验证 | 可选 SystemVerilog/UVM、SVA、cocotb 或 C++；所用语法须在实际工具版本验证 |
-
-从仓库根目录开始：
+### 1. Environment setup and spec validation
 
 ```bash
-python3 -m venv .venv
-.venv/bin/python -m pip install -r env/requirements-spec.txt
-source .venv/bin/activate
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r env/requirements-spec.txt
 python3 env/check_env.py --profile spec
 python3 benchmark/validate_spec.py
 ```
 
-这只安装规范校验的 Python 依赖。完整工具安装、锁定源码和 ORFS 兼容补丁见 [安装与依赖清单](env/README.md)。工具安装后，可检查功能环境和物理环境：
+See [env/README.en.md](env/README.en.md) for the full open-source EDA toolchain, pinned sources, and `--profile functional` / `--profile ppa` checks.
+
+### 2. Evaluate an existing RTL submission
 
 ```bash
-python3 env/check_env.py --profile functional
-python3 env/check_env.py --profile ppa \
-  --orfs-root third_party/OpenROAD-flow-scripts --verify-platform-hashes
+python3 evaluator/public_check.py T03 /path/to/submission     # Public DUT-port smoke test
+python3 evaluator/t03_check.py /path/to/submission            # Independent functional check (--reference verifies setup)
+python3 evaluator/delivery_check.py T03 /path/to/submission   # Self-test & delivery contract check
 ```
 
-token 用量只记录、不设上限，也不作为终止条件。默认评测资源为 **16 vCPU、40 GiB RAM、100 GiB 可写盘**，各题开发时限见 [manifest.yaml](benchmark/manifest.yaml)。大型仿真/物理构建建议把 `TMPDIR` 和 ORFS 工作树放到有足够空间的数据盘；依赖自检通过后仍需运行实际参考冒烟，确认版本兼容。
+See [evaluator/README.en.md](evaluator/README.en.md) and [evaluator/T10_EVALUATION.md](evaluator/T10_EVALUATION.md) for all tasks, T09/T10 entry points, and PPA scoring scripts.
 
-## 推荐测试方式
+### 3. Run agent evaluations
 
-### 方式一：验证已有 RTL 或检查评测环境
-
-适合 IP 开发者、验收器维护者和 CI 回归。提交目录应有符合题卡的 `rtl/files.f` 和顶层接口。在评测仓库根目录运行，例如 T03：
+Prepare an isolated single-task workspace (pass `--orfs-root` for T08–T10 to include the public EDA kit):
 
 ```bash
-# 对已有提交做公开端口冒烟
-python3 evaluator/public_check.py T03 /path/to/submission
-
-# 独立功能验收与 Agent 自带自检的交付检查分别运行
-python3 evaluator/t03_check.py /path/to/submission
-python3 evaluator/delivery_check.py T03 /path/to/submission
-
-# 用评测方参考 RTL 检查验收环境
-python3 evaluator/t03_check.py --reference
+python3 benchmark/prepare_trial.py T03 work/trials/my-run/T03 --language en
 ```
 
-公开冒烟用于快速定位接口或基础行为问题；独立验收提供分组结果；交付检查验证提交者的 `run.sh` 是否可运行。**命令退出成功不一定表示所有功能组通过**，须读取各组 `cases_passed/cases_total` 并交给评分器汇总。
-
-T09 和 T10 有专用入口：
+For formal multi-task comparisons, use the built-in runner (container isolation, wall-clock tracking, resume, and host grading queue), supporting Codex CLI, Claude Code, Kimi CLI, ZCode CLI, and Antigravity CLI:
 
 ```bash
-# SECONDS 应替换为候选从领取任务到冻结提交的实际秒数
-python3 evaluator/t09_check.py /path/to/cpu --elapsed-seconds SECONDS
-
-# T10 同时检查数值、连续吞吐、结构、背压和复位
-python3 evaluator/runner_t10_stream.py /path/to/npu \
-  --output-dir work/T10-acceptance
+python3 -m benchmark.runner /path/to/local-runner.yaml --preflight-only
+python3 -m benchmark.runner /path/to/local-runner.yaml
 ```
 
-T09 的 ELF 装载与逐指令执行记录均由评测方独立采集。更多入口见 [评测器说明](evaluator/README.md) 和 [T10 验收包说明](evaluator/T10_EVALUATION.md)。
+See [benchmark/runner/README.en.md](benchmark/runner/README.en.md) for configuration templates and isolation guarantees.
 
-### 方式二：单题 Agent 试做
+## Repository guide
 
-适合先测试一个模型、coding agent 或系统接入。准备一个**空的独立目录**：
-
-```bash
-python3 benchmark/prepare_trial.py T03 work/trials/my-system/run-01/T03
-```
-
-T08、T09、T10 还应通过 `--orfs-root /path/to/OpenROAD-flow-scripts` 配发公开 EDA 工具包，使模型能在开发时自行综合、布局布线并查看时序反馈。T09 测完整 CPU，T10 测模型自己的单 PE；工具包包含 ASAP7 工艺资料与物理约束，不含参考 RTL 或隐藏验收。容器须挂载准备器生成的 `public_eda/`：T08 挂到 `/opt/t08_eda`，T09/T10 挂到 `/opt/benchmark_eda`，均为只读。使用说明会写入 `PROMPT.md` 和 T09/T10 的 `EDA_TOOLS.md`；EDA 迭代仍计入原定开发时限。
-
-1. 在生成目录启动一个新 Agent 会话，将 `PROMPT.md` 作为任务输入；该目录只提供题面、公开冒烟和必要的公开材料。
-2. 记录任务发放时刻，运行至 Agent 提交最终快照或题目截止；保留模型配置、token、成本、日志和最终文件 hash。
-3. Agent 在时限内完成 RTL、自建验证和 PPA 探索，反复自检。推理、协作、编译、仿真和优化都计入开发时间。
-4. 冻结提交后，由评测方在完整评测环境中运行独立验收、交付检查和可用的 PPA 流程；评测运行时间不计入候选完成时间。
-
-正式比较应使用容器或等效权限边界，阻止候选访问宿主仓库的参考 RTL、独立验收器和其他提交。源码可以公开，但不进入被测 Agent 的工作区；仅创建新目录不能替代访问隔离。
-
-下面以 T03 为例。`benchmark-tools:locked` 是预先冻结、内含 Agent CLI 和本套开源工具链的镜像；`benchmark-model-api` 必须由宿主机的网络策略限制为只能访问已声明的模型 API。认证资料只放在本题的运行时目录，且不应进入提交快照或结果归档。
-
-```bash
-trial="$PWD/work/trials/my-system/run-01/T03"
-workspace="$trial/workspace"
-runtime="$trial/runtime"
-
-python3 benchmark/prepare_trial.py T03 "$workspace"
-mkdir -p "$runtime"/{agent-home,tmp,empty-skills}
-
-docker run --rm --read-only \
-  --user "$(id -u):$(id -g)" --cpus 16 --memory 40g --memory-swap -1 \
-  --network benchmark-model-api \
-  -v "$workspace:/workspace" \
-  -v "$runtime/agent-home:/home/benchmark" \
-  -v "$runtime/tmp:/tmp" \
-  -v "$runtime/empty-skills:/empty-skills:ro" \
-  -w /workspace benchmark-tools:locked \
-  sh -lc 'agent-cli --new-session --skills-dir /empty-skills -p "$(cat PROMPT.md)"'
-```
-
-此容器只挂载本题工作区、临时目录和本题专属的 Agent 配置；不要挂载仓库根目录、其他 trial、评分器、参考 RTL、历史会话或共享的 Agent home。启动前可在同一镜像内检查 `test ! -e /grader`、`test ! -e /reference-rtl`，并确认 `/workspace/benchmark/tasks` 只含 `T03`；正式 runner 还应记录容器 mounts、镜像 digest、模型/思考设置与新会话 ID，发现额外挂载或复用会话即拒绝启动。
-
-### 方式三：整套重复横评或自动化实验
-
-适合模型对比、多 Agent 系统实验和版本回归。首先批量生成任务工作区：
-
-```bash
-for task in T01 T02 T03 T04 T05 T06 T07 T08 T09 T10; do
-  case "$task" in
-    T08|T09|T10) python3 benchmark/prepare_trial.py "$task" "work/trials/my-system/run-01/$task/workspace" --orfs-root /path/to/OpenROAD-flow-scripts ;;
-    *) python3 benchmark/prepare_trial.py "$task" "work/trials/my-system/run-01/$task/workspace" ;;
-  esac
-done
-```
-
-随后可由仓库内的[通用试验启动器](benchmark/runner/README.md)逐题消费 `PROMPT.md`。启动器通过适配器对接 Kimi CLI、Codex CLI、Claude Code 和 ZCode CLI，统一处理容器隔离、计时、日志、恢复与独立评分队列；站点只需配置认证来源和主机评分命令。每题使用新会话和独立产物，时间与资源以清单为准，token 只记录、不设上限。
-
-- **产品轨道**：比较各系统的原生模型与工程能力，冻结费用、时限和计算资源。
-- **同模型控制轨道**：使用相同模型快照、采样配置、API 与开发时限，比较编排和工程流程。
-- **重复运行**：主套件配置为每题至少 5 次独立试做，固定相同的验收种子，报告逐题通过率、中位数、耗时和成本，不只挑最好的一次。
-
-当前准备器生成的是单 Agent 试跑 prompt。测试多 Agent 系统时，评测方须预先冻结并配置相应的协作、模型和 Skill 策略；所有内部角色共享同一题的时间和计算资源预算，token 用量只记录、不设上限。产品轨道与控制轨道分别报告，不能混成同一个榜单。完整实验规则见 [评测与评分方法](benchmark/README.md#评测与评分方法)。
-
-## 如何验收与评分
-
-### 提交契约
-
-每题需要交付：
-
-```text
-submission/
-├── rtl/             # 可综合 RTL；固定顶层和题卡接口
-│   └── files.f      # 相对 rtl/ 的源码清单
-├── verif/           # Agent 自建的可执行自检
-├── run.sh           # 无交互入口；支持 BENCH_SEED
-├── results.json     # 由实际自检生成的结构化结果
-└── README.md        # 运行方法、验证范围、限制和 PPA 探索记录
-```
-
-`run.sh` 必须真实比较期望值与实际值，失败返回非零；相同种子应得到可重现结果。自带验证框架和内部 RTL 层次可以不同，验收接口固定。完整约定见 [验证与交付契约](benchmark/README.md#验证与交付契约)。
-
-### 评测方的验收链
-
-| 环节 | 检查内容 | 判定依据 |
-| --- | --- | --- |
-| 交付检查 | 文件、接口、自检入口、可重复运行、PPA 探索记录 | 提交契约；自带 UT 的运行结果不作为 RTL 正确性 oracle |
-| 独立功能验收 | 定向边界、固定种子随机流、协议/复位/延时、CPU 架构与提交差分、NPU 精确数值 | 评测方 testbench 和独立行为模型，通过固定 DUT 端口观察 |
-| 自动结构检查 | T05 双级同步链，T10 PE 邻接网格、局部累加和资源边界 | Yosys 网表规则；T09 通过取指至退休延时、相关与冲刷检查可观察流水线行为 |
-| 验收器质量校准 | 正确参考必须通过，已知缺陷变异体应被检出 | 参考回归与缺陷注入；候选自带 UT 的变异检出率另作诊断 |
-| 统一 PPA 重测 | 面积、布线后延迟与每有用操作能耗 | Yosys + ASAP7 + OpenROAD，固定工艺、约束、活动负载和三个布局种子 |
-
-逐提交的功能和结构判分由脚本完成，不依赖人工双人复核。参考 PPA 基线可以在发布前工程复核。CPU 使用 ACT4/Sail 加题卡专项测试；ACT4 不替代总线、异常与流水线验收。NPU 覆盖所有要求格式，包括 MX 极值 scale、溢出与异号抵消。
-
-### 分数与排序
-
-当前计分配置见 [score_rules.json](evaluator/score_rules.json)，基线的唯一权威入口是 [ppa-baselines.json](benchmark/ppa-baselines.json)。
-
-| 指标 | 显示分上限 | 条件与含义 |
-| --- | ---: | --- |
-| 功能正确性 | 50 | 通常原始权重为 F=60/P=15；T09 为 F=48/P=27，T10 为 F=50/P=25；均乘 `50/75`。T10 将协议和数值边界计入 F，把持续吞吐、时延与脉动结构作为 P；P 仍属于功能分，不是 PPA 分 |
-| PPA | 50 | 功能全过且测量来源有效时启用；面积/延迟/能耗相对冻结参考归一，参考实现为 35/50 |
-| 完成时间 | 5 | 功能得满 50 分且 PPA 得分大于 0；`5 × (1 − t/T_max)`，裁剪到 0–5 |
-
-#### 功能分：按评分项给分，不按全部测试的通过率直接折算
-
-一般评分项先计算其各验收组的通过率，再取这些通过率的等权平均：全部通过得该项满分；平均通过率至少一半得该项半分；不足一半得 0。只要出现安全类缺陷，或该项指定的关键验收组未全过，该项直接得 0，不能靠其他测试补偿。缺少应有的验收组或记录不合法属于评分输入错误，不推断为通过。
-
-- T08 按每项通过场景的比例给分，不采用上述半分档；一个场景须在三个功能种子下全部通过才计为通过。
-- T09 的 22 项周期检查单独占功能分中的 10 分：22 项全过得 10 分，通过 11–21 项得 5 分，通过 0–10 项得 0 分；其他评分项合计 40 分。
-- T10 还必须通过完整 256-PE 设计的结构与持续吞吐检查；未通过时，对应脉动阵列评分项为 0。v16 的时序只测 PE 内部，面积和能耗包含外围，完整设计的功能门槛不变。
-
-**功能得满 50 分才算全通过。未全通过时，PPA 和时间分均为 0，已取得的功能分保留。**
-
-#### PPA：三种子实测、相对参考归一，再施加时序和 DRC 惩罚
-
-统一目标为 **ASAP7、1 GHz（1000 ps）**，布局种子为 `{11,29,47}`，每个种子的有效活动标注率至少 95%。T01–T09 测完整 DUT；T10 v16 采用全设计面积与能耗、PE 内部布线后时序，外围线长按零处理，测量边界见 [T10 PPA 契约](benchmark/tasks/T10/ppa.md)。功耗负载仍须通过自检，T10 还须覆盖完整 DUT 的活动并计入 PE 内部宏。
-
-面积 `A`、布线后关键路径延迟 `D`、每有用操作能耗 `E`，分别取三种子实测值的中位数；setup/hold 裕量取三种子中的最差值 `S`、`H`，DRC 数取最大值。不能挑最好的一组。参考三元组为 `A_ref`、`D_ref`、`E_ref`，同题使用相同测量范围、约束和负载。以下公式与[当前评分代码](evaluator/score_run.py)一致，时间量统一用 ns：
-
-```text
-T       = 1 ns
-R(x)    = min(2, max(0, x))
-D_eff   = D + max(0, -H)
-D_setup = T + max(0, -S)
-P_base  = min(50, 35 × R(A_ref/A)^0.35
-                    × R(D_ref/D_eff)^0.35
-                    × R(E_ref/E)^0.30)
-PPA分   = P_base × (T/D_setup)^4 × (有 DRC 则 0.5，否则 1)
-```
-
-面积、延迟、能耗的权重分别为 **35%、35%、30%**。三种比值均裁剪到 `[0,2]`。参考实现得到 35/50 分，更优实现最高可得 50 分。Hold 违例通过增加 `D_eff` 连续扣分；setup 违例除已体现在关键路径延迟中，还按最差种子的频率比例施加四次方惩罚。例如最差 setup 裕量为 −1 ns 时，额外系数就是 `1/16`。任一种子存在 DRC，最终 PPA 分统一减半，并非每条违例再减半。**负时序裕量不会直接判零。**
-
-无法合法完成布线或取得有效活动测量的候选失败，须归因后判定；合格基线或测量尚未齐备时记 `null`；确认属于候选原因的失败记 0。工具或验收器故障应修复后对冻结提交重评，不处罚候选。物理参数与操作能耗定义见 [PPA 测量说明](benchmark/README.md#ppa-测量与评分)，实际计分以本节公式及评分代码为准。
-
-#### 时间、交付扣分与排序
-
-时间分只在功能为 50 分且 PPA 得分大于 0 时启用。`t` 是从题目发放到最终提交快照的开发墙钟时间，包含推理、自测、PPA 探索和重试，不包含提交后的评测排队与隐藏验收；`T_max` 是该题开发时限。PPA 为 0 时，时间分也为 0。
-
-交付物不符合契约时额外扣分，**每题最多扣 10 分**：单项交付物缺失或一处候选自身造成的运行错误扣 **5 分**；缺少两项及以上交付物，或出现两个不同的交付错误，扣 **10 分**。同一根因重复触发只计一次，基础设施故障不扣分。功能、PPA 和时间分分别保留：`显示分 = max(0, 功能分 + PPA分 + 时间分 − 交付扣分)`，满分 105。详见[交付扣分规则](benchmark/delivery-policy.md)。
-
-单题按 **功能分、PPA 分档、完成时间**依次排序，而不是直接比较显示总分。当前 PPA 档宽为 1.25 分，档号为 `min(40, floor(PPA分/1.25 + 0.5))`；同档且 PPA 得分大于 0 时，较早完成者优先。套题先比较功能全通过题数，再比较功能总分，再比较全通过题的 PPA 档号总和，最后比较这些题的 `t/T_max` 总和（越小越好）。按任务权重计算的显示分只用于展示；缺失分项不重新放大其余权重。
-
-#### 物理评估：T01–T09 每种子 60 分钟，T10 每种子 120 分钟
-
-T01–T09 每个布局种子的综合、布局布线、寄生提取和最终报告共用 **3,600 秒墙钟时限**；T10 单 PE 流程放宽为 **7,200 秒**。时限均不按阶段重新计时。超时终止该种子的工具进程并保留已有结果，继续其余种子。判分使用已完成物理实现并取得有效正式功耗的种子：PPA 三项取有效种子的中位数，时序裕量和 DRC 仍取最差值；没有任何有效结果时，PPA 分和时间分计 0，功能分与交付扣分保留。中间报告不能代替完整测量。T10 仅放宽物理实现时间，40 GiB 内存上限、模型开发时限不变；功耗仿真编译按下述独立预算执行。详见[物理评估时限与超时判分](benchmark/physical-runtime-policy.md)。
-
-#### 功耗仿真编译：T01–T09 每种子 20 分钟，T10 每种子 40 分钟
-
-每个布局种子的功耗仿真编译共用一次累计墙钟预算：**T01–T09 为 1,200 秒（20 分钟），T10 为 2,400 秒（40 分钟）**，覆盖分层规划、全部模块的 Verilator 代码生成、C++ 编译、链接与 SAIF 运行库构建；不能逐模块或逐命令重新计时。**任一种子超时，整题 PPA 分和时间分均为 0，功能分保留，原有交付扣分仍适用。** 超时会终止编译进程树，保留日志和编译记录，并停止该提交剩余种子的功耗流程。
-
-上述预算只计功耗仿真的编译阶段；实际工作负载仿真、功耗分析和独立功能测试不计入这段编译预算。缺工具、普通编译错误、记录缺失或校验失败不自动归为“编译超时”，仍须分别归因。规则不追溯改写旧成绩，详见[统一编译时限与当前入口](benchmark/power-compile-policy.md)。
-
-评测工具只读取**评测方生成**的验收组结果和测量，不读取候选自报分数。新候选使用 `power_probe_with_budget.py`、`aggregate_with_power_budget.py` 和 `score_with_power_budget.py`；T10 专用流程执行同一规则。原 `ppa_power_probe.py`、`score_run.py` 等冻结入口保留用于历史基线复现。
-
-## 目录与规范入口
-
-| 位置 | 用途 |
+| Location | Purpose |
 | --- | --- |
-| [benchmark/README.md](benchmark/README.md) | 任务索引、交付与公开验收/计分/PPA 契约 |
-| [benchmark/tasks/](benchmark/tasks/) | 每题 `task.md`、`acceptance.md`、`task.yaml` 和 `public/` |
-| [benchmark/manifest.yaml](benchmark/manifest.yaml) | 套件任务、时限、资源、用量统计策略与评分配置 |
-| [evaluator/](evaluator/README.md) | 公开冒烟、独立验收、结构检查、交付检查和评分工具 |
-| [results/](results/README.md) | 模型试跑说明、逐题成绩与机器可读归档 |
-| [env/](env/README.md) | 依赖安装、自检与工具兼容补丁 |
-| [vendor/](vendor/README.md) | ASAP7 平台、来源、许可证与文件哈希 |
+| [benchmark/README.en.md](benchmark/README.en.md) | Shared task rules, delivery contract, acceptance, and PPA scoring |
+| [benchmark/tasks/](benchmark/tasks/) | Per-task `task.md`, `README.en.md`, `acceptance.md`, `task.yaml`, and `public/` |
+| [benchmark/manifest.yaml](benchmark/manifest.yaml) | Suite tasks, time/resource limits, and scoring weights |
+| [benchmark/runner/](benchmark/runner/README.en.md) | Formal isolated experiment runner and CLI adapters |
+| [evaluator/](evaluator/README.en.md) | Smoke tests, independent functional/structural/delivery checks, and PPA scorers |
+| [results/](results/README.md) | Published model summaries, per-task comparisons, and token usage |
+| [env/](env/README.en.md) | Open-source toolchain installation, self-checks, and compatibility patches |
+| [vendor/](vendor/README.en.md) | ASAP7 platform, provenance, licenses, and file hashes |
 
-任务行为以各题 `task.md` 为准，公开冒烟仅作示例。验收工具及参考物理流程见 [evaluator](evaluator/README.md) 和 [T10 后端说明](evaluator/t10_backend/v1/README.md)。
+## License and provenance
 
-## 许可证与来源
-
-本仓库自有代码与文档采用 [Apache-2.0](LICENSE)。ACT4、ASAP7 和实验 starter 等第三方材料适用各自许可证，详见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)；锁定修订与来源记录见 [sources.lock.yaml](benchmark/sources.lock.yaml)。本 benchmark 评估数字 RTL 交付与公开预测工艺上的相对 PPA，不声称真实流片签核或正式 RISC-V/以太网认证。
-
-冻结材料校验：`python3 benchmark/freeze_tasks.py`。文件清单见 [T08](benchmark/tasks/T08/FREEZE.json) 和 [T09](benchmark/tasks/T09/FREEZE.json)。
+Repository-owned code and documentation use [Apache-2.0](LICENSE). Third-party materials (ACT4, ASAP7, starter RTL) retain their own licenses; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and [sources.lock.yaml](benchmark/sources.lock.yaml). This benchmark evaluates digital RTL delivery and relative PPA on a public predictive process and does not claim fabrication signoff or formal RISC-V/Ethernet certification.

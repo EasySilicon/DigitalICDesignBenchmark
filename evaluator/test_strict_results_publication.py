@@ -34,15 +34,14 @@ class StrictPublicationTest(unittest.TestCase):
             self.assertNotIn('None', ''.join(labels))
             self.assertAlmostEqual(float(node.attrib['data-score']), summary['weighted_display_score'], places=10)
             self.assertEqual(node.attrib['data-status'], 'complete')
-        documents = [(ROOT / rel).read_text() for rel in
-                     ['README.md', 'README.en.md', 'results/model-score-comparison.md']]
-        main_rows = []
-        for text in documents:
-            row = next(line for line in text.splitlines()
+        comparison = (RESULTS / 'model-score-comparison.md').read_text()
+        t10_row = next(line for line in comparison.splitlines()
                        if line.startswith('| T10 |') and len(line.split('|')) > 10)
-            self.assertRegex(row, r'^\| T10 \| \d+% \|(?: \d+\.\d{2} \|)+$')
-            main_rows.append(row)
-        self.assertEqual(len(set(main_rows)), 1)
+        self.assertRegex(t10_row, r'^\| T10 \| \d+% \|(?: \d+\.\d{2} \|)+$')
+        for rel in ('README.md', 'README.zh-CN.md'):
+            readme = (ROOT / rel).read_text()
+            self.assertIn('results/model-score-leaderboard.svg', readme)
+            self.assertIn('results/model-score-comparison.md', readme)
         overview = (RESULTS / 'README.md').read_text()
         published = re.findall(r'^\| (\S+) \| \[summary\.json\]\(([^)]+)\) \| (\d+\.\d{6}) \|$',
                                overview, re.MULTILINE)

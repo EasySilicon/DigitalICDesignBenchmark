@@ -18,7 +18,7 @@
 
 | 位置 | 允许的内容 |
 | --- | --- |
-| 根目录 `AGENTS.md`、`.gitignore`、`README.md`、`README.en.md`、`LICENSE`、`THIRD_PARTY_NOTICES.md` | 项目约定、发布入口、忽略规则、许可证与来源说明 |
+| 根目录 `AGENTS.md`、`.gitignore`、`README.md`、`README.zh-CN.md`、`LICENSE`、`THIRD_PARTY_NOTICES.md` | 项目约定、发布入口、忽略规则、许可证与来源说明 |
 | `benchmark/` | 可维护的题面、验收计划、任务元数据、公开材料、准备器、调度器、计时/预算策略、计分配置、schema、来源锁定和相关测试 |
 | `evaluator/` | 独立 oracle、testbench、功能/结构/交付/PPA/评分工具、参考 RTL、变异体生成器及相关测试 |
 | `env/` | 依赖清单、可复现环境配置、兼容补丁、自检工具与相关测试；不含本机安装产物 |

@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="196" height="64" viewBox="0 0 196 64" role="img" aria-label="DICD — Digital IC Design Benchmark">
+<defs>
+  <clipPath id="wc">
+    <circle cx="32" cy="32" r="19.8"/>
+  </clipPath>
+</defs>
+<circle cx="32" cy="32" r="21" fill="none"/>
+<g clip-path="url(#wc)">
+  <rect x="27.0" y="11.0" width="5.4" height="5.4" rx="1.1" fill="#B9B9C0"/>
+  <rect x="35.0" y="11.0" width="5.4" height="5.4" rx="1.1" fill="#9A9AA0"/>
+  <rect x="19.0" y="19.0" width="5.4" height="5.4" rx="1.1" fill="#B9B9C0"/>
+  <rect x="27.0" y="19.0" width="5.4" height="5.4" rx="1.1" fill="#D4D4D9"/>
+  <rect x="35.0" y="19.0" width="5.4" height="5.4" rx="1.1" fill="#111113"/>
+  <rect x="43.0" y="19.0" width="5.4" height="5.4" rx="1.1" fill="#9A9AA0"/>
+  <rect x="11.0" y="27.0" width="5.4" height="5.4" rx="1.1" fill="#9A9AA0"/>
+  <rect x="19.0" y="27.0" width="5.4" height="5.4" rx="1.1" fill="#D4D4D9"/>
+  <rect x="27.0" y="27.0" width="5.4" height="5.4" rx="1.1" fill="#9A9AA0"/>
+  <rect x="35.0" y="27.0" width="5.4" height="5.4" rx="1.1" fill="#B9B9C0"/>
+  <rect x="43.0" y="27.0" width="5.4" height="5.4" rx="1.1" fill="#D4D4D9"/>
+  <rect x="11.0" y="35.0" width="5.4" height="5.4" rx="1.1" fill="#9A9AA0"/>
+  <rect x="19.0" y="35.0" width="5.4" height="5.4" rx="1.1" fill="#D4D4D9"/>
+  <rect x="27.0" y="35.0" width="5.4" height="5.4" rx="1.1" fill="#9A9AA0"/>
+  <rect x="35.0" y="35.0" width="5.4" height="5.4" rx="1.1" fill="#9A9AA0"/>
+  <rect x="43.0" y="35.0" width="5.4" height="5.4" rx="1.1" fill="#9A9AA0"/>
+  <rect x="19.0" y="43.0" width="5.4" height="5.4" rx="1.1" fill="#B9B9C0"/>
+  <rect x="27.0" y="43.0" width="5.4" height="5.4" rx="1.1" fill="#B9B9C0"/>
+  <rect x="35.0" y="43.0" width="5.4" height="5.4" rx="1.1" fill="#9A9AA0"/>
+  <rect x="43.0" y="43.0" width="5.4" height="5.4" rx="1.1" fill="#9A9AA0"/>
+</g>
+<g transform="translate(56, 8.8) scale(0.58)" fill="#20291a">
+  <path d="M12 12h32v8h-32z"/>
+  <path d="M36 20h16v8h-16z"/>
+  <path d="M44 28h8v8h-8z"/>
+  <path d="M44 36h8v8h-8z"/>
+  <path d="M44 44h8v8h-8z"/>
+  <path d="M36 52h16v8h-16z"/>
+  <path d="M12 60h32v8h-32z"/>
+  <path d="M68 12h40v8h-40z"/>
+  <path d="M84 20h8v8h-8z"/>
+  <path d="M84 28h8v8h-8z"/>
+  <path d="M84 36h8v8h-8z"/>
+  <path d="M84 44h8v8h-8z"/>
+  <path d="M84 52h8v8h-8z"/>
+  <path d="M68 60h40v8h-40z"/>
+  <path d="M132 12h32v8h-32z"/>
+  <path d="M124 20h16v8h-16z"/>
+  <path d="M124 28h8v8h-8z"/>
+  <path d="M124 36h8v8h-8z"/>
+  <path d="M124 44h8v8h-8z"/>
+  <path d="M124 52h16v8h-16z"/>
+  <path d="M132 60h32v8h-32z"/>
+  <path d="M180 12h32v8h-32z"/>
+  <path d="M204 20h16v8h-16z"/>
+  <path d="M212 28h8v8h-8z"/>
+  <path d="M212 36h8v8h-8z"/>
+  <path d="M212 44h8v8h-8z"/>
+  <path d="M204 52h16v8h-16z"/>
+  <path d="M180 60h32v8h-32z"/>
+</g>
+</svg>
