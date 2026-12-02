@@ -21,12 +21,13 @@ import uuid
 STALE_GRADING_NAMES = {"delivery_sandbox", "mapped", "physical", "functional.json",
                        "functional_score.json", "score_input.json", "measurement.json",
                        "resource_usage.json"}
+DELIVERY_ATTRIBUTION_PENDING = "delivery_attribution_pending"
 
 
 def _qualified_resources(output: Path, weight: int) -> bool:
     try:
         value = json.loads((output / "resource_usage.json").read_text())
-        return (value.get("status") == "completed" and value.get("returncode") == 0
+        return (isinstance(value, dict) and value.get("status") == "completed" and value.get("returncode") == 0
                 and value.get("requested_cpu_weight") == weight
                 and value["before"]["cpu_weight"] == weight
                 and value["after"]["cpu_weight"] == weight
@@ -44,17 +45,28 @@ def _status(path: Path, phase: str, **fields: object) -> None:
     temporary.replace(path)
 
 
-def _final_report(path: Path) -> bool:
-    """Return true only for a report that may safely suppress a retry."""
+def load_grade_report(path: Path) -> dict | None:
     try:
         value = json.loads(path.read_text())
-    except (OSError, json.JSONDecodeError):
-        return False
-    status = value.get("status")
-    if not isinstance(status, str) or not status:
-        return False
-    lowered = status.lower()
+    except (OSError, ValueError):
+        return None
+    if not isinstance(value, dict) or not isinstance(value.get("status"), str):
+        return None
+    return value if value["status"].strip() else None
+
+
+def is_final_report(report: dict) -> bool:
+    lowered = report["status"].lower()
     return "pending" not in lowered and not lowered.startswith("infrastructure")
+
+
+def reusable_grade_report(path: Path, cpu_weight: int | None) -> dict | None:
+    report = load_grade_report(path)
+    if report is None or (cpu_weight is not None and not _qualified_resources(path.parent, cpu_weight)):
+        return None
+    if is_final_report(report) or report["status"] == DELIVERY_ATTRIBUTION_PENDING:
+        return report
+    return None
 
 
 def _archive_stale_output(output: Path, request_path: Path,
@@ -92,9 +104,10 @@ def run(request_path: Path) -> int:
     _status(status, "waiting_for_global_lock")
     with lock_path.open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
-        if report.is_file() and _final_report(report) and (
-                cpu_weight is None or _qualified_resources(output, cpu_weight)):
-            _status(status, "skipped_existing_report", returncode=0)
+        existing = reusable_grade_report(report, cpu_weight)
+        if existing is not None:
+            phase = "skipped_existing_report" if is_final_report(existing) else DELIVERY_ATTRIBUTION_PENDING
+            _status(status, phase, returncode=0)
             return 0
         stale_artifacts = any(child.name in STALE_GRADING_NAMES or child.name.startswith("seed")
                               for child in output.iterdir())
@@ -116,8 +129,8 @@ def run(request_path: Path) -> int:
                                     stderr=subprocess.STDOUT,
                                     env=os.environ | {"PYTHONPATH": request["pythonpath"]})
         if result.returncode:
-            if cpu_weight is not None and report.exists():
-                report.rename(output / ("unqualified_report-" + uuid.uuid4().hex + ".json"))
+            if report.exists():
+                report.rename(output / ("failed_report-" + uuid.uuid4().hex + ".json"))
             _status(status, "grader_failed", returncode=result.returncode)
             return result.returncode
         if cpu_weight is not None and not _qualified_resources(output, cpu_weight):
@@ -128,12 +141,15 @@ def run(request_path: Path) -> int:
         if not report.is_file():
             _status(status, "missing_report", returncode=74)
             return 74
-        if not _final_report(report):
+        value = load_grade_report(report)
+        if value is not None and value["status"] == DELIVERY_ATTRIBUTION_PENDING:
+            _status(status, DELIVERY_ATTRIBUTION_PENDING, returncode=0)
+            return 0
+        if value is None or not is_final_report(value):
             _status(status, "retryable_report", returncode=75)
             return 75
-        code = 0
-        _status(status, "complete", returncode=code)
-        return code
+        _status(status, "complete", returncode=0)
+        return 0
 
 
 def main() -> int:

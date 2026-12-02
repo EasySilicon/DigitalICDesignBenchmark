@@ -274,6 +274,9 @@ endmodule
             self.assertTrue(result['passed'])
             self.assertEqual(result['hdl_frontend'], 'slang')
             self.assertIn('read_slang', native.call_args.args[0][-1])
+            self.assertEqual(native.call_args_list[0].kwargs['timeout'], 180)
+            self.assertEqual(native.call_args_list[1].kwargs['timeout'],
+                             structure.SLANG_NETLIST_TIMEOUT_SECONDS)
         self.assertIs(structure.frozen.subprocess.run, original)
 
     def test_structure_does_not_retry_non_frontend_timeouts(self):
@@ -302,6 +305,63 @@ endmodule
         self.assertIn(f'read_slang --top pe --compat=vcs -D SYNTHESIS --ignore-assertions {leaf}',staged)
         self.assertIn(f'read_slang --keep-hierarchy --top tile',staged)
         self.assertIn(f'read_slang --keep-hierarchy --top top',staged)
+
+    @unittest.skipUnless(shutil.which('yosys'), 'Yosys not installed')
+    def test_structure_stages_typed_ports_after_header_imports_and_nettype(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            packages = root / 'types.sv'
+            pe = root / 'pe.sv'
+            top = root / 'top.sv'
+            packages.write_text('''
+package packet; typedef struct packed {logic [6:0] data; logic valid;} token_t; endpackage
+package widths; parameter int W = 8; endpackage
+''')
+            pe.write_text('''
+`default_nettype none
+module pe import packet::*; import widths::W; (
+    input logic clk, input token_t x, output logic [W-1:0] y
+);
+    always_ff @(posedge clk) y <= x;
+endmodule
+`default_nettype wire
+''')
+            top.write_text('''
+module top(input logic clk, input logic [7:0] a,b, output logic [7:0] c,d);
+    pe left(clk, a, c);
+    pe right(clk, b, d);
+endmodule
+''')
+            output = root / 'design.json'
+            script = (f'read_verilog -sv {packages} {pe} {top}; hierarchy -top top; '
+                      f'proc; opt_clean; write_json {output}')
+            interfaces = root / 'interfaces'
+            staged = structure._staged_slang_reads(script, interface_dir=interfaces)
+            self.assertIsNotNone(staged)
+            stub = next(interfaces.glob('pe-*.sv')).read_text()
+            self.assertIn('input token_t x', stub)
+            self.assertIn('endmodule\n`default_nettype wire', stub)
+            result = subprocess.run([*frontend.yosys_command(), '-Q', '-T', '-p', staged],
+                                    capture_output=True, text=True, timeout=60)
+            self.assertEqual(result.returncode, 0, (result.stdout + result.stderr)[-3000:])
+            modules = json.loads(output.read_text())['modules']
+            self.assertEqual(structure.frozen._reachable_instances(modules, 'top', 'pe'), 2)
+            cells = modules['top']['cells']
+            ports = modules['top']['ports']
+            self.assertEqual(cells['left']['connections']['x'], ports['a']['bits'])
+            self.assertEqual(cells['right']['connections']['y'], ports['d']['bits'])
+            self.assertTrue(any(c['type'] in structure.frozen.FLOP_TYPES
+                                for c in modules['pe']['cells'].values()))
+
+    def test_structure_does_not_stub_a_module_with_preprocessor_macros(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            leaf = root / 'pe.sv'
+            top = root / 'top.sv'
+            leaf.write_text('`define PORT input logic x\nmodule pe(`PORT); endmodule\n')
+            top.write_text('module top; endmodule\n')
+            script = f'read_verilog -sv {leaf} {top}; hierarchy -top top'
+            self.assertIsNone(structure._staged_slang_reads(script, interface_dir=root / 'interfaces'))
 
     @unittest.skipUnless(shutil.which('yosys'),'Yosys not installed')
     def test_parameterized_array_helper_keeps_overrides_and_common_pe_identity(self):
@@ -428,10 +488,11 @@ endmodule
     def test_only_static_register_arrays_are_lowered_for_mesh_analysis(self):
         with tempfile.TemporaryDirectory() as temp:
             root=Path(temp);source=root/'arrays.sv';output=root/'before.json'
+            checkpoint=root/'design.il';selection=root/'selected.txt'
             source.write_text('''module arrays(input logic clk, input logic [1:0] en,addr,
               input logic [7:0] x, output logic [15:0] y, output logic [7:0] z);
               logic [1:0][7:0] stages[2];
-              logic [7:0] store[4];
+              (* ic_bcmk_static_array = 1 *) logic [7:0] store[4];
               always_ff @(posedge clk) begin
                 if (en[0]) begin stages[0][0]<=x; stages[1][0]<=stages[0][0]; end
                 if (en[1]) begin stages[0][1]<=x; stages[1][1]<=stages[0][1]; end
@@ -441,19 +502,20 @@ endmodule
             endmodule
 ''')
             result=subprocess.run([*frontend.yosys_command(),'-Q','-T','-p',
-                f'read_slang --top arrays {source}; proc; opt_clean; write_json {output}'],
+                f'read_slang --top arrays {source}; proc; opt_clean; '
+                f'write_rtlil {checkpoint}; write_json {output}'],
                 capture_output=True,text=True,timeout=60)
             self.assertEqual(result.returncode,0,result.stdout+result.stderr)
             design=json.loads(output.read_text())
             # Candidate attributes must not make a dynamic store eligible.
-            design['modules']['arrays']['memories']['store']['attributes']['ic_bcmk_static_array']=1
-            self.assertEqual(structure.frozen._mark_static_register_arrays(design),1)
+            self.assertIn('ic_bcmk_static_array', design['modules']['arrays']['memories']['store']['attributes'])
+            self.assertEqual(structure.frozen._write_static_array_selection(design,selection),1)
             memories=design['modules']['arrays']['memories']
             self.assertEqual(memories['stages']['attributes']['ic_bcmk_static_array'],1)
             self.assertEqual(memories['store']['attributes']['ic_bcmk_static_array'],0)
-            output.write_text(json.dumps(design));after=root/'after.json'
+            after=root/'after.json'
             result=subprocess.run(['yosys','-Q','-T','-p',
-                structure.frozen._static_register_array_script(output,after)],
+                structure.frozen._static_register_array_script(checkpoint,after,selection,1)],
                 capture_output=True,text=True,timeout=60)
             self.assertEqual(result.returncode,0,result.stdout+result.stderr)
             module=json.loads(after.read_text())['modules']['arrays']

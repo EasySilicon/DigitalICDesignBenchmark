@@ -55,7 +55,13 @@ class DevelopmentGradingPipeline:
                     if item is None:
                         return
                     task, artifact = item
-                    self.grade(task, artifact)
+                    try:
+                        self.grade(task, artifact)
+                    except Exception as error:
+                        task_id = task["id"] if isinstance(task, dict) else task
+                        self.errors.put((f"grading {task_id}", error))
+                        self.event("GRADING_ERROR", task=task_id, error=str(error),
+                                   error_type=type(error).__name__)
                 finally:
                     self.pending.task_done()
         except BaseException as error:
@@ -70,5 +76,8 @@ class DevelopmentGradingPipeline:
         for worker in workers:
             worker.join()
         if not self.errors.empty():
-            stage, error = self.errors.get()
-            raise PipelineError(f"{stage} failed: {error}") from error
+            errors = []
+            while not self.errors.empty():
+                errors.append(self.errors.get_nowait())
+            details = "; ".join(f"{stage} failed: {error}" for stage, error in errors)
+            raise PipelineError(details) from errors[0][1]

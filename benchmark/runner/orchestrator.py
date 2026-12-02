@@ -22,6 +22,7 @@ import yaml
 from .adapters import TASK_TIMEOUT_GRACE_SECONDS, AdapterRuntime, AuditResult, make_adapter
 from .config import RunnerConfig
 from .container import docker_command
+from .grade_job import DELIVERY_ATTRIBUTION_PENDING, is_final_report, reusable_grade_report
 from .pipeline import DevelopmentGradingPipeline
 
 
@@ -58,6 +59,15 @@ def disk_usage(root: Path) -> int:
             except FileNotFoundError:
                 pass
     return total
+
+
+def grade_job_phase(output: Path) -> str | None:
+    try:
+        status = json.loads((output / "job_status.json").read_text())
+    except (OSError, ValueError):
+        return None
+    phase = status.get("phase") if isinstance(status, dict) else None
+    return phase if isinstance(phase, str) else None
 
 
 class SuiteRunner:
@@ -452,9 +462,23 @@ class SuiteRunner:
     def grade(self, task: dict[str, Any], directory: Path) -> dict[str, Any]:
         task_id = task["id"]
         output = self.root / "grading" / task_id
+        report = reusable_grade_report(output / "report.json", self.config.grader.cpu_weight)
+        cached = report is not None
+        if report is None:
+            report = self._run_grade_job(task, directory, output)
+        if report.get("task_id") != task_id:
+            raise RuntimeError(f"grader report task ID does not match {task_id}")
+        pending = report["status"] == DELIVERY_ATTRIBUTION_PENDING
+        if pending or not cached:
+            self.event("GRADE_PENDING" if pending else "GRADE_FINISH", task=task_id,
+                       status=report["status"], functional=report.get("functional_total"),
+                       ppa=report.get("ppa_score"), display=None if pending else report.get("display_score"))
+            self._summary()
+        return report
+
+    def _run_grade_job(self, task: dict[str, Any], directory: Path, output: Path) -> dict[str, Any]:
+        task_id = task["id"]
         report_path = output / "report.json"
-        if report_path.is_file():
-            return json.loads(report_path.read_text())
         output.mkdir(parents=True, exist_ok=True)
         command = self._grader_command(task, directory, output)
         self.event("GRADE_QUEUED", task=task_id)
@@ -478,53 +502,57 @@ class SuiteRunner:
             while process.poll() is None:
                 now = time.monotonic()
                 if now - heartbeat >= 60:
-                    job_status = output / "job_status.json"
-                    phase = "starting"
-                    if job_status.is_file():
-                        try:
-                            phase = json.loads(job_status.read_text()).get("phase", phase)
-                        except (OSError, json.JSONDecodeError):
-                            pass
-                    self.event("GRADE_HEARTBEAT", task=task_id, phase=phase,
+                    self.event("GRADE_HEARTBEAT", task=task_id, phase=grade_job_phase(output) or "starting",
                                log=str(output / "driver.log"))
                     heartbeat = now
                 time.sleep(1)
             returncode = process.wait()
-        if returncode or not report_path.is_file():
-            raise RuntimeError(f"grader failed for {task_id} with exit {returncode}")
-        report = json.loads(report_path.read_text())
-        self.event("GRADE_FINISH", task=task_id, status=report.get("status"),
-                   functional=report.get("functional_total"), ppa=report.get("ppa_score"),
-                   display=report.get("display_score"))
-        self._summary()
+        report = reusable_grade_report(report_path, self.config.grader.cpu_weight)
+        phase = grade_job_phase(output)
+        # Frozen older job wrappers returned 75 after a successful, attested
+        # grader wrote a report that still needed a delivery decision.
+        legacy_delivery_pending = (returncode == 75 and phase == "retryable_report"
+                                   and report is not None
+                                   and report["status"] == DELIVERY_ATTRIBUTION_PENDING)
+        if report is None or (returncode and not legacy_delivery_pending):
+            raise RuntimeError(f"grader failed for {task_id} with exit {returncode} ({phase or 'unknown phase'})")
         return report
 
-    def _summary(self) -> None:
-        rows = []
-        for task in self.tasks:
-            report = self.root / "grading" / task["id"] / "report.json"
-            agent = self.root / "tasks" / task["id"] / "agent_result.json"
-            if report.is_file():
-                rows.append(json.loads(report.read_text()))
-            elif agent.is_file():
-                rows.append({"task_id": task["id"], "status": "grading_queued",
-                             "functional_total": None, "ppa_score": None,
-                             "time_score": None, "display_score": None})
-        scores = {row["task_id"]: row.get("display_score") for row in rows}
-        try:
-            from evaluator.score_run import weighted_suite_score
-            aggregate = weighted_suite_score(scores)
-        except (ImportError, ValueError, TypeError):
-            aggregate = {}
-        atomic_json(self.root / "summary.json", {
-            "model": self.config.agent.model,
-            "reasoning_effort": self.config.agent.reasoning_effort,
-            "developed_tasks": sum((self.root / "tasks" / task["id"] / "agent_result.json").is_file()
-                                   for task in self.tasks),
-            "graded_tasks": sum((self.root / "grading" / task["id"] / "report.json").is_file()
-                                for task in self.tasks),
-            "tasks": rows, **aggregate,
-        })
+    def _summary(self) -> dict[str, Any]:
+        with self._event_lock:
+            rows = []
+            scores = {}
+            developed = 0
+            for task in self.tasks:
+                task_id = task["id"]
+                output = self.root / "grading" / task_id
+                agent = self.root / "tasks" / task_id / "agent_result.json"
+                developed += agent.is_file()
+                report = reusable_grade_report(output / "report.json", self.config.grader.cpu_weight)
+                if report is not None and report.get("task_id") == task_id:
+                    if is_final_report(report):
+                        scores[task_id] = report.get("display_score")
+                    else:
+                        report = {**report, "display_score": None}
+                    rows.append(report)
+                elif agent.is_file():
+                    status = grade_job_phase(output) or "grading_queued"
+                    rows.append({"task_id": task_id, "status": status,
+                                 "functional_total": None, "ppa_score": None,
+                                 "time_score": None, "display_score": None})
+            try:
+                from evaluator.score_run import weighted_suite_score
+                aggregate = weighted_suite_score(scores)
+            except (ImportError, ValueError, TypeError):
+                aggregate = {}
+            summary = {
+                "model": self.config.agent.model,
+                "reasoning_effort": self.config.agent.reasoning_effort,
+                "developed_tasks": developed, "graded_tasks": len(scores),
+                "tasks": rows, **aggregate,
+            }
+            atomic_json(self.root / "summary.json", summary)
+            return summary
 
     def run(self) -> None:
         if (self.root / "AWAITING_USER_CONFIRMATION").exists():
@@ -535,13 +563,18 @@ class SuiteRunner:
         pipeline = DevelopmentGradingPipeline(
             self.tasks, self.develop, self.grade,
             stopped=lambda: (self.root / "STOP").exists(), event=self.event)
-        pipeline.run()
-        self._summary()
+        try:
+            pipeline.run()
+        finally:
+            summary = self._summary()
         if (self.root / "STOP").exists():
             self.event("SUITE_STOPPED")
+        elif summary["graded_tasks"] < len(self.tasks):
+            self.event("SUITE_GRADING_PENDING", model=self.config.agent.model,
+                       developed_tasks=summary["developed_tasks"], graded_tasks=summary["graded_tasks"])
         else:
             self.event("SUITE_COMPLETE", model=self.config.agent.model,
-                       developed_tasks=len(self.tasks), graded_tasks=len(self.tasks))
+                       developed_tasks=summary["developed_tasks"], graded_tasks=summary["graded_tasks"])
 
     def main(self, *, preflight_only: bool = False) -> None:
         self.root.mkdir(parents=True, exist_ok=True)

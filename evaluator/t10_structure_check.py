@@ -769,7 +769,21 @@ def _mark_static_register_arrays(design: dict) -> int:
     return count
 
 
-def _static_register_array_script(tagged: Path, output: Path) -> str:
+def _write_static_array_selection(design: dict, path: Path) -> int:
+    count = _mark_static_register_arrays(design)
+    if count:
+        # Yosys reads these as exact module/object names rather than patterns.
+        path.write_text("".join(
+            f"{module_name}/{memory_name}\n"
+            for module_name, module in design["modules"].items()
+            for memory_name, memory in module.get("memories", {}).items()
+            if memory["attributes"]["ic_bcmk_static_array"] == 1
+        ))
+    return count
+
+
+def _static_register_array_script(checkpoint: Path, output: Path,
+                                  selection: Path, count: int) -> str:
     # Selection must cover the preparation passes too: optimizing all memory
     # ports can expand a large dynamic result bank even when memory_map itself
     # excludes it. Recover enabled flops after mapping so their D/Q link is
@@ -778,11 +792,16 @@ def _static_register_array_script(tagged: Path, output: Path) -> str:
     # Partial writes to packed slices are often emitted as wide enable muxes.
     # Reduce their repeated/constant bits before merging write ports, otherwise
     # the merge obscures an identity D/Q link behind redundant priority muxes.
-    return (f"read_json {tagged}; opt_reduce -fine; opt_expr -mux_bool -fine; "
+    return (f"read_rtlil {checkpoint}; "
+            "setattr -set ic_bcmk_static_array 0 */m:* */t:$mem */t:$mem_v2; "
+            f"select -set static_arrays -read {selection}; "
+            f"select -assert-count {count} @static_arrays; "
+            "setattr -set ic_bcmk_static_array 1 @static_arrays; "
+            "opt_reduce -fine; opt_expr -mux_bool -fine; "
             f"opt_clean; memory_share -nosat -nowiden {selected}; "
             f"opt_mem {selected}; memory_map -attr ic_bcmk_static_array; "
             f"opt_expr -mux_bool -fine; opt_clean; opt_dff -nosdff; "
-            f"opt_clean; write_json {output}")
+            f"opt_clean; write_rtlil {checkpoint}; write_json {output}")
 
 
 def inspect(submission: Path) -> dict:
@@ -792,26 +811,32 @@ def inspect(submission: Path) -> dict:
         prefix = ("read_verilog -sv " + " ".join(map(str, sources)) +
                   f"; hierarchy -top {TOP}; proc; opt_clean")
 
-        def elaborate(script: str) -> tuple[dict | None, str | None]:
-            compiled = subprocess.run(["yosys", "-Q", "-T", "-p", script],
-                                      capture_output=True, text=True,
-                                      timeout=180)
+        def run_yosys(script: str) -> subprocess.CompletedProcess:
+            result = subprocess.run(["yosys", "-Q", "-T", "-p", script],
+                                    capture_output=True, text=True, timeout=180)
+            if result.returncode < 0:
+                raise RuntimeError(f"T10 structural Yosys was terminated by signal {-result.returncode}")
+            return result
+
+        def elaborate(script: str, checkpoint: Path) -> tuple[dict | None, str | None]:
+            script += f"; write_rtlil {checkpoint}; write_json {output}"
+            compiled = run_yosys(script)
             if compiled.returncode:
                 return None, (compiled.stdout + compiled.stderr)[-4000:]
             design = json.loads(output.read_text())
-            if _mark_static_register_arrays(design):
-                tagged = Path(temp) / "static_arrays.json"
-                tagged.write_text(json.dumps(design))
-                normalized = subprocess.run(
-                    ["yosys", "-Q", "-T", "-p",
-                     _static_register_array_script(tagged, output)],
-                    capture_output=True, text=True, timeout=180)
+            selection = Path(temp) / "static_arrays.txt"
+            count = _write_static_array_selection(design, selection)
+            if count:
+                del design
+                normalized = run_yosys(
+                    _static_register_array_script(checkpoint, output, selection, count))
                 if normalized.returncode:
                     return None, (normalized.stdout + normalized.stderr)[-4000:]
                 design = json.loads(output.read_text())
             return design, None
 
-        design, error = elaborate(f"{prefix}; write_json {output}")
+        baseline = Path(temp) / "hierarchical.il"
+        design, error = elaborate(prefix, baseline)
         if design is None:
             return {"passed": False, "status": "failed",
                     "method": "yosys_netlist",
@@ -838,8 +863,7 @@ def inspect(submission: Path) -> dict:
             # PE hypothesis. Re-reading the SV repeats both frontend work and
             # array conversion; sharing a saved baseline also keeps hypotheses
             # independent of each other's flattening changes.
-            baseline = Path(temp) / "hierarchical.json"
-            baseline.write_text(json.dumps(design))
+            del design, modules
             attempts = {}
             passing = []
             for pe_kind in candidates:
@@ -849,14 +873,14 @@ def inspect(submission: Path) -> dict:
                     attempts[pe_kind] = {"passed": False, "reason": str(exc)}
                     continue
                 flattened, flatten_error = elaborate(
-                    f"read_json {baseline}; setattr -unset keep_hierarchy; "
+                    f"read_rtlil {baseline}; setattr -unset keep_hierarchy; "
                     f"setattr -mod -unset keep_hierarchy; "
                     f"setattr -mod -set keep_hierarchy 1 {selection}; "
                     # Limit flattening to the evaluator's top-level view.
                     # Processing every module would also expand arithmetic
                     # helpers inside the retained PE and can make cone tracing
                     # needlessly large on realistic implementations.
-                    f"flatten ={TOP}; opt_clean; write_json {output}")
+                    f"flatten ={TOP}; opt_clean", Path(temp) / "flattened.il")
                 if flattened is None:
                     attempts[pe_kind] = {
                         "passed": False,

@@ -1,5 +1,6 @@
 """Name-independent positive and defect tests for the automatic PE checker."""
 
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
@@ -15,6 +16,12 @@ FIXTURE = Path(__file__).parent / "fixtures/t10_mesh_good"
 
 
 class MeshStructureCheckTest(unittest.TestCase):
+    def test_interrupted_yosys_is_an_evaluator_error(self):
+        terminated = subprocess.CompletedProcess(["yosys"], -9, "", "")
+        with patch("t10_structure_check.subprocess.run", return_value=terminated):
+            with self.assertRaisesRegex(RuntimeError, "terminated by signal 9"):
+                inspect(FIXTURE)
+
     @staticmethod
     def _packet_fixture(positions, defect=None):
         width = 83

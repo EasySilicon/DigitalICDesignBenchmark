@@ -10,6 +10,7 @@ The runner enforces these boundaries:
 - A completed workspace is frozen as `submission/`. A task with `agent_result.json` is never sent to the model again.
 - Host grading is single-file behind a global lock but runs independently from candidate development.
 - `grading/Txx/job_status.json` distinguishes lock wait, active grading, failure, and completion; long jobs emit a grading heartbeat every minute.
+- A grading error is recorded for that task and reported after the queue drains. A task awaiting delivery attribution retains its measurements and contributes no final score until resolved.
 - Changed configuration, frozen inputs, model, or reasoning binding fail closed rather than silently altering an existing trial.
 - Authentication values are never copied into the trial. Kimi mounts one shared mutable OAuth directory so concurrent processes do not create divergent refresh-token copies.
 

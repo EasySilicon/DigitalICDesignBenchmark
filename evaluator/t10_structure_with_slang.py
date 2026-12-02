@@ -19,10 +19,23 @@ _HIERARCHY_TOP = re.compile(
     r";\s*hierarchy\s+-top\s+(?P<top>[A-Za-z_][A-Za-z0-9_$]*)\b")
 _MODULE = re.compile(r"^\s*module\s+(?:automatic\s+)?([A-Za-z_][A-Za-z0-9_$]*)\b",
                      re.MULTILINE)
+_HEADER_IMPORT = re.compile(r"\s*import\s+[^;]+;")
 _COMMENTS = re.compile(r"/\*.*?\*/|//[^\n]*", re.DOTALL)
 _PARAMETER = re.compile(r"\bparameter\b")
 _UNPACKED_PORT = re.compile(
     r"\b[A-Za-z_][A-Za-z0-9_$]*\s*(?:\[[^\]]*\]\s*)+(?=[,)=])")
+_PASSIVE_DIRECTIVE = re.compile(
+    r"^[ \t]*`(?:timescale[ \t]+[^`\r\n]+|default_nettype[ \t]+[a-z][a-z0-9]*)[ \t]*$",
+    re.MULTILINE,
+)
+SLANG_NETLIST_TIMEOUT_SECONDS = 600
+
+
+def _module_header_bounds(text: str, declaration: re.Match) -> tuple[int, int]:
+    port_start = declaration.end()
+    while package_import := _HEADER_IMPORT.match(text, port_start):
+        port_start = package_import.end()
+    return port_start, text.find(";", port_start)
 
 
 def _staged_slang_reads(script: str, *, interface_dir: Path) -> str | None:
@@ -92,7 +105,11 @@ def _staged_slang_reads(script: str, *, interface_dir: Path) -> str | None:
             # External RTLIL modules expose packed bit vectors, so a staged
             # read cannot reconstruct an unpacked array port's SV type either.
             # Elaborate those wrappers together with their parents as well.
-            array_ports = _UNPACKED_PORT.search(text.split(";", 1)[0]) is not None
+            declaration = _MODULE.search(text)
+            port_start, header_end = _module_header_bounds(text, declaration)
+            if header_end < 0:
+                return None
+            array_ports = _UNPACKED_PORT.search(text, port_start, header_end) is not None
             generic = (stage_top != hierarchy_top and len(names) == 1
                        and (parameterized or array_ports))
             modules.append((stage_top, source, generic))
@@ -126,18 +143,21 @@ def _staged_slang_reads(script: str, *, interface_dir: Path) -> str | None:
         # interface declaration is needed to resolve source-level port order.
         text = _COMMENTS.sub("", source.read_text())
         declaration = _MODULE.search(text)
-        end = text.find(";", declaration.end()) if declaration else -1
-        if end < 0 or re.search(r"`(?!timescale\b)[A-Za-z_]", text):
+        port_start, end = _module_header_bounds(text, declaration)
+        if re.search(r"`[A-Za-z_]", _PASSIVE_DIRECTIVE.sub("", text)):
             return None
         header = text[:end + 1]
-        port_header = header[declaration.end():]
+        port_header = text[port_start:end]
         if "(" in port_header and not re.search(r"\b(input|output|inout)\b", port_header) \
                 and not re.search(r"\(\s*\)", port_header):
             return None
         interface_dir.mkdir(parents=True, exist_ok=True)
-        digest = hashlib.sha256(header.encode()).hexdigest()[:16]
+        # Preserve compilation-unit state for the source read after the stub.
+        trailing_directives = _PASSIVE_DIRECTIVE.findall(text, end + 1)
+        stub_text = "\n".join([header, "endmodule", *trailing_directives]) + "\n"
+        digest = hashlib.sha256(stub_text.encode()).hexdigest()[:16]
         stub = interface_dir / f"{name}-{digest}.sv"
-        stub.write_text(header + "\nendmodule\n")
+        stub.write_text(stub_text)
         staged_modules.append((name, stub))
     if not reads or modules[-1][2]:
         return None
@@ -175,6 +195,10 @@ def inspect(submission):
                     'read_slang --keep-hierarchy --top ' + frozen.TOP +
                     ' --compat=vcs -D SYNTHESIS --ignore-assertions ', 1)
             args = [*command, *args[1:]]
+        if used_slang and args and args[0] in {'yosys', command[0]} and 'timeout' in options:
+            # Shared PE elaboration can still leave a large result-storage
+            # controller to lower and serialize, then normalize or flatten.
+            options['timeout'] = max(options['timeout'], SLANG_NETLIST_TIMEOUT_SECONDS)
         return original(args, *values, **options)
 
     try:

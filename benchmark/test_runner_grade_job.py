@@ -168,6 +168,27 @@ class RunnerGradeJobTest(unittest.TestCase):
             self.assertEqual(json.loads((root / "job_status.json").read_text())["phase"],
                              "retryable_report")
 
+    def test_nonzero_exit_cannot_leave_a_reusable_report(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            report = root / "report.json"
+            request = root / "request.json"
+            request.write_text(json.dumps({
+                "command": ["grader"], "cwd": str(root),
+                "driver_log": str(root / "driver.log"), "lock": str(root / "grade.lock"),
+                "report": str(report), "status": str(root / "job_status.json"),
+                "pythonpath": str(root),
+            }))
+
+            def failed_grader(*args, **kwargs):
+                report.write_text('{"status":"scored","display_score":50}')
+                return subprocess.CompletedProcess([], 17)
+
+            with patch("benchmark.runner.grade_job.subprocess.run", side_effect=failed_grader):
+                self.assertEqual(run(request), 17)
+            self.assertFalse(report.exists())
+            self.assertEqual(len(list(root.glob("failed_report-*.json"))), 1)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -63,9 +63,10 @@ def wait_scope_inactive(unit,timeout=300):
         time.sleep(.2)
 
 
-def recover_retired_timeout(directory,*,model,source,seed,elapsed_seconds,ended_utc):
+def recover_retired_timeout(directory,*,model,source,seed,elapsed_seconds,ended_utc,runtime_path=None):
     """Finish evidence writing after monitor cleanup failed but the scope later retired."""
-    directory=Path(directory);runtime_path=directory/'runtime40.json'
+    directory=Path(directory)
+    runtime_path=Path(runtime_path) if runtime_path is not None else directory/'runtime40.json'
     budget_path=directory/'physical_budget.json';marker=directory/'baseline40.json'
     if budget_path.exists() or marker.exists():
         raise ValueError('terminal evidence already exists; refusing recovery overwrite')

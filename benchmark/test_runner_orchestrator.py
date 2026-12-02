@@ -1,4 +1,5 @@
 import json
+import sys
 import tempfile
 import unittest
 from dataclasses import replace
@@ -8,8 +9,9 @@ from unittest.mock import Mock, patch
 import yaml
 
 from benchmark.runner.config import load_config
-from benchmark.runner.orchestrator import SuiteRunner
 from benchmark.runner.adapters import AdapterRuntime, AuditResult
+from benchmark.runner.orchestrator import SuiteRunner
+from benchmark.runner.pipeline import PipelineError
 from benchmark.test_runner_config import valid_config
 
 
@@ -31,6 +33,11 @@ class RunnerOrchestratorTest(unittest.TestCase):
             def fake_job(*args, **kwargs):
                 output = runner.root/'grading/T01'
                 (output/'report.json').write_text('{"task_id":"T01","status":"scored"}')
+                scope = {"cgroup": "/grader", "cpu_weight": 10000}
+                (output/'resource_usage.json').write_text(json.dumps({
+                    "status": "completed", "returncode": 0, "requested_cpu_weight": 10000,
+                    "before": scope, "after": scope,
+                }))
                 process = Mock()
                 process.poll.return_value = 0
                 process.wait.return_value = 0
@@ -41,6 +48,101 @@ class RunnerOrchestratorTest(unittest.TestCase):
             self.assertEqual(request['cpu_weight'],10000)
             self.assertEqual(request['command'],['fake-grader','T01'])
             self.assertNotIn('cpu_weight',runner.config.agent.options)
+
+    def test_grading_continues_and_resume_retries_only_the_failed_job(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            config = root / "runner.yaml"
+            config.write_text(yaml.safe_dump(valid_config(root)))
+            runner = SuiteRunner(load_config(config))
+            runner.initialize = Mock()
+            runner.preflight = Mock()
+            runner.frozen = Path(__file__).resolve().parents[1]
+            runner.tasks = tuple({"id": task_id} for task_id in ("T08", "T09", "T10"))
+            for task in runner.tasks:
+                directory = runner.root / "tasks" / task["id"]
+                directory.mkdir(parents=True)
+                (directory / "agent_result.json").write_text('{"elapsed_seconds": 1}')
+            runner.develop = Mock(side_effect=lambda task: runner.root / "tasks" / task["id"])
+            event = Mock(wraps=runner.event)
+            runner.event = event
+            grader = root / "grader.py"
+            grader.write_text('''
+import json
+from pathlib import Path
+import sys
+
+task_id = sys.argv[1]
+output = Path(sys.argv[2])
+with (output.parent / "invocations.txt").open("a") as log:
+    log.write(task_id + "\\n")
+status = "scored"
+if task_id == "T08":
+    status = "delivery_attribution_pending"
+elif task_id == "T09" and not (output.parent / "allow-t09").exists():
+    status = "infrastructure_pending"
+(output / "report.json").write_text(json.dumps({
+    "task_id": task_id, "status": status, "display_score": 70,
+}))
+''')
+            runner._grader_command = Mock(side_effect=lambda task, _, output: [
+                sys.executable, str(grader), task["id"], str(output),
+            ])
+
+            with self.assertRaisesRegex(PipelineError, "T09.*retryable_report"):
+                runner.run()
+            grading = runner.root / "grading"
+            invocations = grading / "invocations.txt"
+            summary_path = runner.root / "summary.json"
+            original = (grading / "T08/report.json").read_bytes()
+            self.assertEqual(invocations.read_text().splitlines(), ["T08", "T09", "T10"])
+            summary = json.loads(summary_path.read_text())
+            self.assertEqual(summary["graded_tasks"], 1)
+            self.assertEqual(set(summary["weighted_contributions"]), {"T10"})
+            self.assertEqual([row["status"] for row in summary["tasks"]],
+                             ["delivery_attribution_pending", "retryable_report", "scored"])
+
+            (grading / "allow-t09").touch()
+            runner.run()
+            self.assertEqual(invocations.read_text().splitlines(), ["T08", "T09", "T10", "T09"])
+            self.assertEqual((grading / "T08/report.json").read_bytes(), original)
+            self.assertEqual(json.loads(summary_path.read_text())["graded_tasks"], 2)
+            self.assertEqual(event.call_args.args, ("SUITE_GRADING_PENDING",))
+
+            (grading / "T08/report.json").write_text(
+                '{"task_id":"T08","status":"scored","display_score":65}')
+            runner.run()
+            self.assertEqual(invocations.read_text().splitlines(), ["T08", "T09", "T10", "T09"])
+            self.assertEqual(json.loads(summary_path.read_text())["graded_tasks"], 3)
+            self.assertEqual(event.call_args.args, ("SUITE_COMPLETE",))
+
+    def test_frozen_legacy_wrapper_must_have_verified_delivery_pending_phase(self):
+        for phase in ("retryable_report", "grader_failed"):
+            with self.subTest(phase=phase), tempfile.TemporaryDirectory() as temporary:
+                root = Path(temporary)
+                config = root / "runner.yaml"
+                config.write_text(yaml.safe_dump(valid_config(root)))
+                runner = SuiteRunner(load_config(config))
+                runner._grader_command = Mock(return_value=["grader", "T08"])
+
+                def fake_job(*args, **kwargs):
+                    output = runner.root / "grading/T08"
+                    (output / "report.json").write_text(
+                        '{"task_id":"T08","status":"delivery_attribution_pending"}')
+                    (output / "job_status.json").write_text(json.dumps({"phase": phase}))
+                    process = Mock()
+                    process.poll.return_value = process.wait.return_value = 75
+                    return process
+
+                with patch("benchmark.runner.orchestrator.subprocess.Popen", side_effect=fake_job):
+                    task = {"id": "T08"}
+                    submission = runner.root / "tasks/T08"
+                    if phase == "retryable_report":
+                        self.assertEqual(runner.grade(task, submission)["status"],
+                                         "delivery_attribution_pending")
+                    else:
+                        with self.assertRaisesRegex(RuntimeError, "grader_failed"):
+                            runner.grade(task, submission)
 
     def test_successful_cli_delivery_after_child_oom_is_preserved(self):
         with tempfile.TemporaryDirectory() as temporary:

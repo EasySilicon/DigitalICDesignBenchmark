@@ -10,6 +10,7 @@
 - 交卷后立即保存不可变 `submission/`；重启时已有 `agent_result.json` 的题目不会再次调用模型。
 - 评分器只在主机运行，并通过全局文件锁保持物理流程单路串行。
 - `grading/Txx/job_status.json` 明确区分等待全局锁、正在评分、失败与完成；长任务每分钟留下评分心跳。
+- 单题评分失败会记录原因，后续交卷照常评分，队列排空后汇报错误。等待交付归因时保留测量证据，归因完成前该题不计入已评数量或总分。
 - 配置、冻结输入或模型绑定发生变化时拒绝续跑，不自动“修补”证据。
 - 认证值不写入 trial。Kimi 只把同一个可轮换 OAuth 目录直接挂入各题，避免多个凭证副本形成相互失效的刷新链。
 
@@ -89,6 +90,7 @@ tmux new-session -s ic-bcmk-run \
 测试覆盖以下不变量：
 
 - 上一题评分被阻塞时，下一题仍然启动；
+- 单题评分失败或等待交付归因时，后续评分继续；重启只重试可重试的任务；
 - 评分器自身永远只有一个并发实例；
 - 未显式声明 Skill/联网/多 Agent 政策时拒绝配置；
 - 任意隐藏 token、轮次或费用限制均被拒绝；
@@ -104,6 +106,7 @@ python3 -m unittest \
   benchmark.test_runner_config \
   benchmark.test_runner_container \
   benchmark.test_runner_pipeline \
+  benchmark.test_runner_grade_job \
   benchmark.test_runner_adapters \
   benchmark.test_runner_orchestrator
 ```
