@@ -384,6 +384,54 @@
           "tokens": 56244161
         }
       ]
+    },
+    {
+      "model": "minimax-m4",
+      "reasoning_effort": "max",
+      "accounting": "Recorded API input + cache creation + cache read + output. Incomplete response usage is counted as reported.",
+      "total_tokens": 223094990,
+      "tasks": [
+        {
+          "task_id": "T01",
+          "tokens": 3131200
+        },
+        {
+          "task_id": "T02",
+          "tokens": 2862111
+        },
+        {
+          "task_id": "T03",
+          "tokens": 16543197
+        },
+        {
+          "task_id": "T04",
+          "tokens": 4198959
+        },
+        {
+          "task_id": "T05",
+          "tokens": 15345338
+        },
+        {
+          "task_id": "T06",
+          "tokens": 14791488
+        },
+        {
+          "task_id": "T07",
+          "tokens": 12018299
+        },
+        {
+          "task_id": "T08",
+          "tokens": 31860881
+        },
+        {
+          "task_id": "T09",
+          "tokens": 34185977
+        },
+        {
+          "task_id": "T10",
+          "tokens": 88157540
+        }
+      ]
     }
   ]
 }

@@ -42,7 +42,7 @@
 
 [![模型加权总分榜单](results/model-score-leaderboard.svg)](https://dicd.easysilicon.top)
 
-以上为 17 个模型在 T01–T10 的加权显示总分（满分 125，已计入交付扣分；T10 采用严格 V1 数值精度与 v16 全设计面积/能耗 + PE 内部时序口径）。
+以上为 18 个模型在 T01–T10 的加权显示总分（满分 125，已计入交付扣分；T10 采用严格 V1 数值精度与 v16 全设计面积/能耗 + PE 内部时序口径）。
 
 详细数据：[在线交互榜单](https://dicd.easysilicon.top) · [逐题对比与失分分析](results/model-score-comparison.md) · [Token 用量统计](results/token-usage.md) · [结果归档与开发耗时](results/README.md) · [PPA 公式审计](results/ppa-formula-audit-20261021.json)
 
