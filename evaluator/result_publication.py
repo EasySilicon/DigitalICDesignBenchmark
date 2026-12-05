@@ -63,8 +63,10 @@ def final_task(row: dict) -> dict:
         # reveal whether a historical candidate was eligible, so retain null.
         result['ppa_eligible'] = True if result['ppa_score'] > 0 else None
     if result['ppa_rank_bucket'] is None and result['ppa_score'] is not None:
-        width = load_rules()['ppa_bucket_width']
-        result['ppa_rank_bucket'] = min(40, math.floor(result['ppa_score'] / width + 0.5))
+        rules = load_rules()
+        width = rules['ppa_bucket_width']
+        max_bucket = round(rules['ppa_points'] / width)
+        result['ppa_rank_bucket'] = min(max_bucket, math.floor(result['ppa_score'] / width + 0.5))
     measurement = row.get('ppa_measurement') or row.get('ppa_metrics')
     if measurement:
         result['ppa_metrics'] = {key: copy.deepcopy(measurement.get(key)) for key in METRIC_KEYS}

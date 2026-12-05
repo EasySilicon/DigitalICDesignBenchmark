@@ -399,7 +399,7 @@
             "null"
           ],
           "minimum": 0,
-          "maximum": 50
+          "maximum": 70
         },
         "ppa_rank_bucket": {
           "type": [
@@ -407,7 +407,7 @@
             "null"
           ],
           "minimum": 0,
-          "maximum": 40
+          "maximum": 56
         },
         "time_score": {
           "type": [
@@ -431,7 +431,7 @@
             "null"
           ],
           "minimum": 0,
-          "maximum": 105
+          "maximum": 125
         },
         "delivery_qualified": {
           "type": [

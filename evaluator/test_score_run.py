@@ -67,7 +67,7 @@ class ScoreRunTest(unittest.TestCase):
                                       self.rules)
         self.assertAlmostEqual(scored["weighted_display_score"], 23.0)
         self.assertAlmostEqual(scored["covered_task_weight"], 0.28)
-        self.assertAlmostEqual(scored["covered_display_possible"], 29.4)
+        self.assertAlmostEqual(scored["covered_display_possible"], 35.0)
 
     def test_one_qualified_task_enables_ppa_before_full_suite(self):
         reference = copy.deepcopy(self.payload["ppa_reference"])
@@ -213,7 +213,7 @@ class ScoreRunTest(unittest.TestCase):
         measurement["energy_per_op_pj"] = 1
         measurement["drc_violations"] = 1
         self.assertEqual(
-            ppa_score(measurement, self.payload["ppa_reference"]), 25
+            ppa_score(measurement, self.payload["ppa_reference"]), 35
         )
 
     def test_half_credit_excludes_ppa(self):
@@ -449,6 +449,26 @@ class ScoreRunTest(unittest.TestCase):
         points=ppa_score(candidate,reference)
         self.assertGreater(points,0)
         self.assertLess(points,17.5)
+
+    def test_ppa_score_reaches_70_cap_and_exceeds_old_50_cap(self):
+        measurement = copy.deepcopy(self.payload["ppa_measurement"])
+        reference = self.payload["ppa_reference"]
+        measurement["area_um2"] = reference["area_um2"] * 0.5
+        measurement["delay_ns"] = reference["delay_ns"] * 0.5
+        measurement["energy_per_op_pj"] = reference["energy_per_op_pj"]
+        mid_points = ppa_score(measurement, reference)
+        self.assertGreater(mid_points, 50.0)
+        self.assertLess(mid_points, 70.0)
+
+        measurement["area_um2"] = 5
+        measurement["delay_ns"] = 0.5
+        measurement["energy_per_op_pj"] = 1
+        self.assertEqual(ppa_score(measurement, reference), 70.0)
+
+        scored = weighted_suite_score({"T01": 125.0}, self.rules)
+        self.assertAlmostEqual(scored["weighted_display_possible"], 125.0)
+        with self.assertRaises(ValueError):
+            weighted_suite_score({"T01": 125.1}, self.rules)
 
 
 if __name__ == "__main__":

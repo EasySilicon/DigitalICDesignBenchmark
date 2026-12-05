@@ -139,8 +139,8 @@ Finish by summarizing your deliverables, exact test results, and known limitatio
         prompt += """
 T08 is a frozen brownfield task: modify the supplied buggy RTL. Its
 task.md and acceptance.md override shared rules. Functional maximum is 50;
-routed PPA has a frozen three-seed 1 GHz reference and contributes up to 50 points.
-Do not fabricate PPA points or an official /105 score. Attempt local synthesis
+routed PPA has a frozen three-seed 1 GHz reference and contributes up to 70 points.
+Do not fabricate PPA points or an official /125 score. Attempt local synthesis
 and document the actual results; the evaluator independently measures routed PPA.
 Read task.md section 1.5 for the SRAM physical policy. Generic synthesizable
 FIFO arrays are sufficient; manual macro instantiation or library downloads

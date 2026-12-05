@@ -105,7 +105,7 @@ def regrade_record(old: dict, grade: dict, entry: dict, reference: dict, rules: 
     result = dict(old)
     result.update(score)
     result.update(elapsed_seconds=entry["elapsed"], functional_groups=groups,
-                  functional_possible=50, ppa_possible=50, time_possible=5, display_possible=105,
+                  functional_possible=50, ppa_possible=70, time_possible=5, display_possible=125,
                   score_status="scored", grade_phase="regraded-current-t09-policy",
                   scoring_policy=POLICY + ('+' + POLICY_ID if current else ''), ranking_eligible=False,
                   candidate_sha256=digest,

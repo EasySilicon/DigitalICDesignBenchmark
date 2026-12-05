@@ -73,7 +73,7 @@ class ManualClosureTest(unittest.TestCase):
             self.assertEqual(hashlib.sha256(blob).hexdigest(), artifact["sha256"], artifact["path"])
         qualification = json.loads((base / "t10_qualification.json").read_text())
         from evaluator.t10_backend.v1.export_bundle import repository_artifact
-        for key in ("ppa_contract", "ppa_evidence_schema", "pe_reference_probe", "historical_pe_reference_probe"):
+        for key in ("ppa_contract", "historical_single_pe_ppa_evidence_schema", "pe_reference_probe", "historical_pe_reference_probe"):
             dependency = (base / qualification[key + "_path"]).resolve().relative_to(ROOT)
             original = repository_artifact(
                 ROOT / 'evaluator/fixtures/t10_v1_three_seed/reference_bundle',

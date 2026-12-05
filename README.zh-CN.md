@@ -42,7 +42,7 @@
 
 [![模型加权总分榜单](results/model-score-leaderboard.svg)](https://dicd.easysilicon.top)
 
-以上为 17 个模型在 T01–T10 的加权显示总分（满分 105，已计入交付扣分；T10 采用严格 V1 数值精度与 v16 全设计面积/能耗 + PE 内部时序口径）。
+以上为 17 个模型在 T01–T10 的加权显示总分（满分 125，已计入交付扣分；T10 采用严格 V1 数值精度与 v16 全设计面积/能耗 + PE 内部时序口径）。
 
 详细数据：[在线交互榜单](https://dicd.easysilicon.top) · [逐题对比与失分分析](results/model-score-comparison.md) · [Token 用量统计](results/token-usage.md) · [结果归档与开发耗时](results/README.md) · [PPA 公式审计](results/ppa-formula-audit-20261021.json)
 
@@ -68,10 +68,10 @@
 | 指标 | 上限 | 核心规则 |
 | --- | ---: | --- |
 | 功能正确性 | 50 | 评测方独立端口验收与自动结构检查（如 T05 CDC、T10 256-PE 网格）；未满 50 分保留已得功能分 |
-| PPA | 50 | **仅功能满 50 分后启用**；ASAP7 1 GHz 三种子实测面积/延迟/能耗，相对参考归一（参考为 35 分），含时序与 DRC 连续惩罚 |
+| PPA | 70 | **仅功能满 50 分后启用**；ASAP7 1 GHz 三种子实测面积/延迟/能耗，相对参考归一（参考为 35 分），含时序与 DRC 连续惩罚 |
 | 完成时间 | 5 | 功能满 50 分且 PPA > 0 时启用；`5 × (1 − t / T_max)` |
 
-交付物不满足提交契约时额外扣分，**每题最多扣 10 分**；单题显示分 `max(0, 功能 + PPA + 时间 − 交付扣分)`（满分 105），套题按上表权重加权求和。正式排序依次比较功能分、PPA 分档和完成时间。
+交付物不满足提交契约时额外扣分，**每题最多扣 10 分**；单题显示分 `max(0, 功能 + PPA + 时间 − 交付扣分)`（满分 125），套题按上表权重加权求和。正式排序依次比较功能分、PPA 分档和完成时间。
 
 完整规范与政策：[评测与评分方法](benchmark/README.md#评测与评分方法) · [验证与交付契约](benchmark/README.md#验证与交付契约) · [PPA 测量与公式](benchmark/README.md#ppa-测量与评分) · [权威参考基线](benchmark/ppa-baselines.json) · [交付扣分规则](benchmark/delivery-policy.md) · [物理评估时限](benchmark/physical-runtime-policy.md) · [功耗编译时限](benchmark/power-compile-policy.md)
 

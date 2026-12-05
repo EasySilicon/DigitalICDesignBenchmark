@@ -128,11 +128,11 @@ T       = 1
 R(x)    = min(2, max(0, x))
 D_eff   = D + max(0, -H)
 D_setup = T + max(0, -S)
-P_base  = min(50, 35 × R(A_ref/A)^0.35 × R(D_ref/D_eff)^0.35 × R(E_ref/E)^0.30)
+P_base  = min(70, 35 × R(A_ref/A)^0.35 × R(D_ref/D_eff)^0.35 × R(E_ref/E)^0.30)
 PPA     = P_base × (T/D_setup)^4 × (0.5 if any DRC, otherwise 1)
 ```
 
-The reference scores 35/50. Negative hold slack increases effective delay; negative setup slack additionally incurs the fourth-power frequency penalty. Any DRC halves the score once, not once per violation. Time points require full functional credit and strictly positive PPA: `max(0, min(5, 5 × (1 − t/14400)))`, where `t` is development wall-clock seconds. Post-submission evaluation and queue time are excluded. The display score is `max(0, functional + PPA + time − delivery deduction)`, up to 105.
+The reference scores 35/70. Negative hold slack increases effective delay; negative setup slack additionally incurs the fourth-power frequency penalty. Any DRC halves the score once, not once per violation. Time points require full functional credit and strictly positive PPA: `max(0, min(5, 5 × (1 − t/14400)))`, where `t` is development wall-clock seconds. Post-submission evaluation and queue time are excluded. The display score is `max(0, functional + PPA + time − delivery deduction)`, up to 125.
 
 The qualified reference medians are **1,637,022.2795989416 µm², 0.945415 ns, and 34,842.44137964544 pJ per complete matrix block**. Its worst PE-internal setup/hold slack is **+0.052721 / +0.0718 ns**, with zero route DRC in all three seeds. Machine scoring reads the full-precision values from the authoritative baseline.
 

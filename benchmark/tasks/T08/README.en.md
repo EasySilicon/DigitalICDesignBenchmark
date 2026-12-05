@@ -4211,7 +4211,7 @@ profile; nominal TX/RX frequency remains 125 MHz. Original frozen judges and
 reports are retained. Replays with this revision are labeled separately rather
 than silently replacing historical scores.
 
-The three-seed 1 GHz reference and power workload were frozen on 2026-10-08. Scoring uses function /50 + PPA /50 + time /5; absent candidate measurements remain pending, not zero.
+The three-seed 1 GHz reference and power workload were frozen on 2026-10-08. Scoring uses function /50 + PPA /70 + time /5; absent candidate measurements remain pending, not zero.
 The PPA policy is `2.0-lambdapdk-tdp-1ghz`: logic_clk, tx_clk and rx_clk
 each have a 1,000 ps period and remain in three asynchronous clock groups.
 This does not change functional acceptance frequencies. A negative setup/hold

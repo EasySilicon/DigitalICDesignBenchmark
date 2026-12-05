@@ -71,7 +71,7 @@ python3 benchmark/prepare_trial.py T03 /path/to/empty/T03 --language en
 | Component | Maximum | Condition |
 | --- | ---: | --- |
 | Functionality | 50 | Task-specific groups; the task's raw F/P items both contribute to functionality and normalize from 75 |
-| PPA | 50 | Full functionality plus synthesis, required structure and measurement-provenance checks |
+| PPA | 70 | Full functionality plus synthesis, required structure and measurement-provenance checks |
 | Time | 5 | Full functionality and positive PPA; `5 × (1 − t/T_max)`, clipped to 0–5 |
 
 T08/T10 use their frozen proportional group rules; T09 has a dedicated cycle rubric. Other tasks follow their own full/half/zero and safety gates. Missing or invalid grading inputs are errors, not passes.
@@ -130,11 +130,11 @@ For worst setup/hold slack `S/H`, with time in ns:
 R(x)    = min(2, max(0, x))
 D_eff   = D + max(0, -H)
 D_setup = T + max(0, -S)
-P_base  = min(50, 35 × R(A_ref/A)^0.35 × R(D_ref/D_eff)^0.35 × R(E_ref/E)^0.30)
+P_base  = min(70, 35 × R(A_ref/A)^0.35 × R(D_ref/D_eff)^0.35 × R(E_ref/E)^0.30)
 PPA     = P_base × (T/D_setup)^4 × (0.5 if any DRC violations, otherwise 1)
 ```
 
-The reference receives 35/50. Candidate negative slack is penalized continuously and DRC halves the result. Valid complete measurements, activity annotation and provenance remain mandatory. Current candidates use budget wrappers; frozen legacy entry points are for historical baseline replay only. See the [current entry points](power-compile-policy.md).
+The reference receives 35/70. Candidate negative slack is penalized continuously and DRC halves the result. Valid complete measurements, activity annotation and provenance remain mandatory. Current candidates use budget wrappers; frozen legacy entry points are for historical baseline replay only. See the [current entry points](power-compile-policy.md).
 
 ## Domain and difficulty coverage
 

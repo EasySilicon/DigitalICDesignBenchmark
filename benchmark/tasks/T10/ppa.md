@@ -37,13 +37,13 @@ slack，时间单位为 ns，目标周期 `T=1`。公式为：
 R(x)    = min(2, max(0, x))
 D_eff   = D + max(0, -H)
 D_setup = T + max(0, -S)
-P_base  = min(50, 35 × R(A_ref/A)^0.35 × R(D_ref/D_eff)^0.35 × R(E_ref/E)^0.30)
+P_base  = min(70, 35 × R(A_ref/A)^0.35 × R(D_ref/D_eff)^0.35 × R(E_ref/E)^0.30)
 PPA     = P_base × (T/D_setup)^4 × (有 DRC 时取 0.5，否则取 1)
 ```
 
 v16 的三种子中位参考值为 **1,637,022.2795989416 µm²、0.945415 ns、
 34,842.44137964544 pJ/完整矩阵块**；PE 内部最差 setup/hold 分别为
-**+0.052721 / +0.0718 ns**，三种子 DRC 均为零，因此参考自评分为 **35/50**。
+**+0.052721 / +0.0718 ns**，三种子 DRC 均为零，因此参考自评分为 **35/70**。
 机器计算以权威基线中的完整精度数值为准。
 
 当前 v16 PPA 使用 `evaluator/t10_hybrid_measure.py`，报告明确标记 `measurement_scope: whole_design_cost_pe_internal_timing` 和 `full_design_routed: false`。原单 PE 流程及冻结资格材料保留用于复现历史结果，不可作为 v16 基线。v16 参考已通过三种子资格，正式值登记在唯一的 `benchmark/ppa-baselines.json` 的 `tasks.T10`；通用 `score_run.py` 会核对 v16 范围和逐种子账目。不同口径的历史结果须重新测量，不能直接更换分母后发布。大体积证据和运行输出全部放在仓库外。

@@ -11,7 +11,7 @@ from score_run import load_rules, ppa_score, weighted_suite_score
 from power_compile_budget import POLICY_ID, TIMEOUT_STATUS, apply_to_scored_record
 
 
-POLICY = "functional50-ppa50-setup-frequency-power4-hold-continuous-drc-half-delivery-v6"
+POLICY = "functional50-ppa70-setup-frequency-power4-hold-continuous-drc-half-delivery-v7"
 
 
 def dump(path: Path, value: dict) -> None:

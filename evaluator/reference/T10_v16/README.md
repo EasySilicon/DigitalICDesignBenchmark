@@ -17,5 +17,5 @@ v16 作为[全设计成本与 PE 内部时序评测](../../../benchmark/tasks/T1
 外围采用映射后、引脚电容和零线长的功耗模型，没有全阵列 CTS 或布局布线。
 三种子参考资格已由 `evaluator/t10_hybrid_measure.py` 核验，正式数值登记在
 唯一的 [`benchmark/ppa-baselines.json`](../../../benchmark/ppa-baselines.json)
-的 `tasks.T10`；原始证据保存在仓库外。参考自评分为 35/50，计分公式不变。
+的 `tasks.T10`；原始证据保存在仓库外。参考自评分为 35/70，计分公式不变。
 历史单 PE 成绩保持其原测量口径，不能与 v16 面积或能耗交叉归一化。

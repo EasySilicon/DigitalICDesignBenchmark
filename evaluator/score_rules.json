@@ -3,7 +3,7 @@
   "functional_raw_total": 75,
   "functional_total": 50,
   "task_raw_allocations": {"T09": {"F": 48, "P": 27}, "T10": {"F": 50, "P": 25}},
-  "ppa_points": 50,
+  "ppa_points": 70,
   "ppa_reference_points": 35,
   "setup_violation_exponent": 4,
   "time_points": 5,

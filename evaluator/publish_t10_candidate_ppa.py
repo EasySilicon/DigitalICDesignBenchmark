@@ -17,7 +17,7 @@ from score_run import load_rules, score_run, weighted_suite_score
 from score_with_power_budget import score_run as current_score_run
 from power_compile_budget import TIMEOUT_STATUS, TIMEOUT_EXIT_CODE, validate_timeout
 
-SCORING_POLICY='functional50-ppa50-setup-frequency-power4-hold-continuous-drc-half-delivery-v6'
+SCORING_POLICY='functional50-ppa70-setup-frequency-power4-hold-continuous-drc-half-delivery-v7'
 
 
 def verified_report(model,state,work,trials,orfs,*,allow_cached=False,legacy_replay=False):
@@ -102,7 +102,7 @@ def task_record(old,report,receipt,stamp,*,verified_source=None):
     updated.update(report['score'])
     updated.update(score_status='scored',result_revision_date=stamp,scoring_policy=SCORING_POLICY,
         elapsed_seconds=report['elapsed_seconds'],candidate_sha256=source,
-        ppa_possible=50,time_possible=5,display_possible=105,ranking_eligible=False,
+        ppa_possible=70,time_possible=5,display_possible=125,ranking_eligible=False,
         ranking_ineligible_reason='Historical pilot; common tool-image and suite release qualification remain pending.',
         t10_ppa_remeasurement=dict(report=receipt,resource_policy=POLICY,
             note='Serial 40 GiB remeasurement with swap allowed.'))

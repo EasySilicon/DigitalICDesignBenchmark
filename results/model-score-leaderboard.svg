@@ -4,13 +4,13 @@
 <rect width="1200" height="1184" rx="18" fill="#ffffff"/>
 <g font-family="Inter, Arial, sans-serif">
 <text x="48" y="61" fill="#18212f" font-size="30" font-weight="700">Digital IC Design Benchmark</text>
-<text x="48" y="93" fill="#526174" font-size="16">Historical pilot · weighted score / 105 · T01–T10 · T10 v16</text>
+<text x="48" y="93" fill="#526174" font-size="16">Historical pilot · weighted score / 125 · T01–T10 · T10 v16</text>
 <g data-model="claude-fable-5.2" data-status="complete" data-score="88.9948609580207">
 <text x="50" y="154" fill="#586779" font-size="16">01</text>
 <text x="92" y="147" fill="#18212f" font-size="19" font-weight="600">Claude Fable 5.2</text>
 <text x="92" y="168" fill="#586779" font-size="14">Claude Code 2.1.322 · effort: high</text>
 <rect x="430" y="135" width="640" height="25" rx="6" fill="#edf1f5"/>
-<rect x="430" y="135" width="542.44" height="25" rx="6" fill="#d78565"/>
+<rect x="430" y="135" width="455.65" height="25" rx="6" fill="#d78565"/>
 <text x="1090" y="154" fill="#18212f" font-size="19" font-weight="700">88.99</text>
 </g>
 <g data-model="gpt-6.2-astra" data-status="complete" data-score="88.808383044568">
@@ -18,7 +18,7 @@
 <text x="92" y="206" fill="#18212f" font-size="19" font-weight="600">GPT-6.2-Astra</text>
 <text x="92" y="227" fill="#586779" font-size="14">Codex CLI 0.169.1 · effort: high</text>
 <rect x="430" y="194" width="640" height="25" rx="6" fill="#edf1f5"/>
-<rect x="430" y="194" width="541.31" height="25" rx="6" fill="#10A37F"/>
+<rect x="430" y="194" width="454.70" height="25" rx="6" fill="#10A37F"/>
 <text x="1090" y="213" fill="#18212f" font-size="19" font-weight="700">88.81</text>
 </g>
 <g data-model="gpt-6.2-sol" data-status="complete" data-score="87.6244414255598">
@@ -26,7 +26,7 @@
 <text x="92" y="265" fill="#18212f" font-size="19" font-weight="600">GPT-6.2-Sol</text>
 <text x="92" y="286" fill="#586779" font-size="14">Codex CLI 0.169.1 · effort: high</text>
 <rect x="430" y="253" width="640" height="25" rx="6" fill="#edf1f5"/>
-<rect x="430" y="253" width="534.09" height="25" rx="6" fill="#10A37F"/>
+<rect x="430" y="253" width="448.64" height="25" rx="6" fill="#10A37F"/>
 <text x="1090" y="272" fill="#18212f" font-size="19" font-weight="700">87.62</text>
 </g>
 <g data-model="gemini-4-neon" data-status="complete" data-score="87.2136821068692">
@@ -34,7 +34,7 @@
 <text x="92" y="324" fill="#18212f" font-size="19" font-weight="600">Gemini 4 Neon</text>
 <text x="92" y="345" fill="#586779" font-size="14">Antigravity CLI 1.5.17 · effort: high</text>
 <rect x="430" y="312" width="640" height="25" rx="6" fill="#edf1f5"/>
-<rect x="430" y="312" width="531.59" height="25" rx="6" fill="#4285f4"/>
+<rect x="430" y="312" width="446.53" height="25" rx="6" fill="#4285f4"/>
 <text x="1090" y="331" fill="#18212f" font-size="19" font-weight="700">87.21</text>
 </g>
 <g data-model="gemini-4-carbon" data-status="complete" data-score="82.45992889820678">
@@ -42,7 +42,7 @@
 <text x="92" y="383" fill="#18212f" font-size="19" font-weight="600">Gemini 4 Carbon</text>
 <text x="92" y="404" fill="#586779" font-size="14">Antigravity CLI 1.5.17 · effort: high</text>
 <rect x="430" y="371" width="640" height="25" rx="6" fill="#edf1f5"/>
-<rect x="430" y="371" width="502.61" height="25" rx="6" fill="#4285f4"/>
+<rect x="430" y="371" width="422.19" height="25" rx="6" fill="#4285f4"/>
 <text x="1090" y="390" fill="#18212f" font-size="19" font-weight="700">82.46</text>
 </g>
 <g data-model="claude-sonnet-5.5" data-status="complete" data-score="80.6225948216981">
@@ -50,7 +50,7 @@
 <text x="92" y="442" fill="#18212f" font-size="19" font-weight="600">Claude Sonnet 5.5</text>
 <text x="92" y="463" fill="#586779" font-size="14">Claude Code 2.1.317 · effort: high</text>
 <rect x="430" y="430" width="640" height="25" rx="6" fill="#edf1f5"/>
-<rect x="430" y="430" width="491.41" height="25" rx="6" fill="#d78565"/>
+<rect x="430" y="430" width="412.79" height="25" rx="6" fill="#d78565"/>
 <text x="1090" y="449" fill="#18212f" font-size="19" font-weight="700">80.62</text>
 </g>
 <g data-model="claude-opus-5.5" data-status="complete" data-score="78.5478375619786">
@@ -58,7 +58,7 @@
 <text x="92" y="501" fill="#18212f" font-size="19" font-weight="600">Claude Opus 5.5</text>
 <text x="92" y="522" fill="#586779" font-size="14">Claude Code 2.1.317 · effort: high</text>
 <rect x="430" y="489" width="640" height="25" rx="6" fill="#edf1f5"/>
-<rect x="430" y="489" width="478.77" height="25" rx="6" fill="#d78565"/>
+<rect x="430" y="489" width="402.16" height="25" rx="6" fill="#d78565"/>
 <text x="1090" y="508" fill="#18212f" font-size="19" font-weight="700">78.55</text>
 </g>
 <g data-model="gpt-6-astra" data-status="complete" data-score="75.9660695345913">
@@ -66,7 +66,7 @@
 <text x="92" y="560" fill="#18212f" font-size="19" font-weight="600">GPT-6-Astra</text>
 <text x="92" y="581" fill="#586779" font-size="14">Codex CLI 0.160.0 · effort: high</text>
 <rect x="430" y="548" width="640" height="25" rx="6" fill="#edf1f5"/>
-<rect x="430" y="548" width="463.03" height="25" rx="6" fill="#10A37F"/>
+<rect x="430" y="548" width="388.95" height="25" rx="6" fill="#10A37F"/>
 <text x="1090" y="567" fill="#18212f" font-size="19" font-weight="700">75.97</text>
 </g>
 <g data-model="gpt-6.1-sol" data-status="complete" data-score="74.7232258783298">
@@ -74,7 +74,7 @@
 <text x="92" y="619" fill="#18212f" font-size="19" font-weight="600">GPT-6.1-Sol</text>
 <text x="92" y="640" fill="#586779" font-size="14">Codex CLI 0.160.0 · effort: high</text>
 <rect x="430" y="607" width="640" height="25" rx="6" fill="#edf1f5"/>
-<rect x="430" y="607" width="455.46" height="25" rx="6" fill="#10A37F"/>
+<rect x="430" y="607" width="382.58" height="25" rx="6" fill="#10A37F"/>
 <text x="1090" y="626" fill="#18212f" font-size="19" font-weight="700">74.72</text>
 </g>
 <g data-model="kimi-k3.1-pro" data-status="complete" data-score="74.5766799319793">
@@ -82,7 +82,7 @@
 <text x="92" y="678" fill="#18212f" font-size="19" font-weight="600">Kimi K3.1 Pro</text>
 <text x="92" y="699" fill="#586779" font-size="14">Kimi CLI 2.3.1 · effort: max</text>
 <rect x="430" y="666" width="640" height="25" rx="6" fill="#edf1f5"/>
-<rect x="430" y="666" width="454.56" height="25" rx="6" fill="#7460bf"/>
+<rect x="430" y="666" width="381.83" height="25" rx="6" fill="#7460bf"/>
 <text x="1090" y="685" fill="#18212f" font-size="19" font-weight="700">74.58</text>
 </g>
 <g data-model="gpt-6-sol" data-status="complete" data-score="73.041966385773">
@@ -90,7 +90,7 @@
 <text x="92" y="737" fill="#18212f" font-size="19" font-weight="600">GPT-6-Sol</text>
 <text x="92" y="758" fill="#586779" font-size="14">Codex CLI 0.160.0 · effort: high</text>
 <rect x="430" y="725" width="640" height="25" rx="6" fill="#edf1f5"/>
-<rect x="430" y="725" width="445.21" height="25" rx="6" fill="#10A37F"/>
+<rect x="430" y="725" width="373.97" height="25" rx="6" fill="#10A37F"/>
 <text x="1090" y="744" fill="#18212f" font-size="19" font-weight="700">73.04</text>
 </g>
 <g data-model="gpt-5.6-sol" data-status="complete" data-score="72.5314561217266">
@@ -98,7 +98,7 @@
 <text x="92" y="796" fill="#18212f" font-size="19" font-weight="600">GPT-5.6-Sol</text>
 <text x="92" y="817" fill="#586779" font-size="14">Codex CLI 0.162.1 · effort: high</text>
 <rect x="430" y="784" width="640" height="25" rx="6" fill="#edf1f5"/>
-<rect x="430" y="784" width="442.10" height="25" rx="6" fill="#10A37F"/>
+<rect x="430" y="784" width="371.36" height="25" rx="6" fill="#10A37F"/>
 <text x="1090" y="803" fill="#18212f" font-size="19" font-weight="700">72.53</text>
 </g>
 <g data-model="glm-5.4" data-status="complete" data-score="69.40240963660818">
@@ -106,7 +106,7 @@
 <text x="92" y="855" fill="#18212f" font-size="19" font-weight="600">GLM-5.4</text>
 <text x="92" y="876" fill="#586779" font-size="14">ZCode CLI 4.0.0-50 · effort: max</text>
 <rect x="430" y="843" width="640" height="25" rx="6" fill="#edf1f5"/>
-<rect x="430" y="843" width="423.02" height="25" rx="6" fill="#2386ee"/>
+<rect x="430" y="843" width="355.34" height="25" rx="6" fill="#2386ee"/>
 <text x="1090" y="862" fill="#18212f" font-size="19" font-weight="700">69.40</text>
 </g>
 <g data-model="glm-5.3" data-status="complete" data-score="66.7121087238878">
@@ -114,7 +114,7 @@
 <text x="92" y="914" fill="#18212f" font-size="19" font-weight="600">GLM-5.3</text>
 <text x="92" y="935" fill="#586779" font-size="14">ZCode CLI 0.17.0 · effort: max</text>
 <rect x="430" y="902" width="640" height="25" rx="6" fill="#edf1f5"/>
-<rect x="430" y="902" width="406.63" height="25" rx="6" fill="#2386ee"/>
+<rect x="430" y="902" width="341.57" height="25" rx="6" fill="#2386ee"/>
 <text x="1090" y="921" fill="#18212f" font-size="19" font-weight="700">66.71</text>
 </g>
 <g data-model="kimi-k3" data-status="complete" data-score="55.6185027263406">
@@ -122,7 +122,7 @@
 <text x="92" y="973" fill="#18212f" font-size="19" font-weight="600">Kimi K3</text>
 <text x="92" y="994" fill="#586779" font-size="14">Kimi CLI 2.1.1 · effort: max</text>
 <rect x="430" y="961" width="640" height="25" rx="6" fill="#edf1f5"/>
-<rect x="430" y="961" width="339.01" height="25" rx="6" fill="#7460bf"/>
+<rect x="430" y="961" width="284.77" height="25" rx="6" fill="#7460bf"/>
 <text x="1090" y="980" fill="#18212f" font-size="19" font-weight="700">55.62</text>
 </g>
 <g data-model="deepseek-flash" data-status="complete" data-score="52.4497601698073">
@@ -130,7 +130,7 @@
 <text x="92" y="1032" fill="#18212f" font-size="19" font-weight="600">DeepSeek V4.1 Flash</text>
 <text x="92" y="1053" fill="#586779" font-size="14">Claude Code 2.1.183 · effort: high</text>
 <rect x="430" y="1020" width="640" height="25" rx="6" fill="#edf1f5"/>
-<rect x="430" y="1020" width="319.69" height="25" rx="6" fill="#7460bf"/>
+<rect x="430" y="1020" width="268.54" height="25" rx="6" fill="#7460bf"/>
 <text x="1090" y="1039" fill="#18212f" font-size="19" font-weight="700">52.45</text>
 </g>
 <g data-model="glm-5.3-flash" data-status="complete" data-score="45.5544398131816">
@@ -138,7 +138,7 @@
 <text x="92" y="1091" fill="#18212f" font-size="19" font-weight="600">GLM-5.3-Flash</text>
 <text x="92" y="1112" fill="#586779" font-size="14">ZCode CLI 0.17.0 · effort: max</text>
 <rect x="430" y="1079" width="640" height="25" rx="6" fill="#edf1f5"/>
-<rect x="430" y="1079" width="277.67" height="25" rx="6" fill="#2386ee"/>
+<rect x="430" y="1079" width="233.24" height="25" rx="6" fill="#2386ee"/>
 <text x="1090" y="1098" fill="#18212f" font-size="19" font-weight="700">45.55</text>
 </g>
 <text x="48" y="1159" fill="#586779" font-size="14">Strict exact-dot-v1 · T10 v16: whole-design area/energy, PE-internal timing.</text>

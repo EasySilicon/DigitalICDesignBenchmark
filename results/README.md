@@ -4,9 +4,9 @@ This directory contains seventeen models' T01–T10 historical pilot records. Be
 
 The [current T10 acceptance inventory](t10-strict-functional-retest-20261106.json) describes the strict 2,898-case stream plus a reset probe. Scores use the strict numerical profile. The T10 v16 reference measures whole-design area and energy and PE-internal timing, with mapped zero-wire peripheral power. Raw grading evidence stays outside this directory.
 
-Scoring: functionality /50, PPA /50, time /5. Weights: T01/T02 3% each; T03–T05 6% each; T06/T07 10% each; T08 11%; T09 20%; T10 25%.
+Scoring: functionality /50, PPA /70, time /5. Weights: T01/T02 3% each; T03–T05 6% each; T06/T07 10% each; T08 11%; T09 20%; T10 25%.
 
-| Model | Current summary | Weighted display score /105 |
+| Model | Current summary | Weighted display score /125 |
 |---|---|---:|
 | claude-fable-5.2 | [summary.json](claude-fable-5.2/summary.json) | 88.994861 |
 | gpt-6.2-astra | [summary.json](gpt-6.2-astra/summary.json) | 88.808383 |

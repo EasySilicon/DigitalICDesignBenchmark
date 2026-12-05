@@ -75,11 +75,11 @@ def validate_local() -> tuple[dict, dict]:
     }
 
     scores = manifest["score"]
-    if sum(scores[key] for key in ("functional", "ppa", "completion_time")) != 105:
-        fail("suite display score does not sum to 105")
+    if sum(scores[key] for key in ("functional", "ppa", "completion_time")) != 125:
+        fail("suite display score does not sum to 125")
     if scores["functional_raw_basic_weight"] + scores["functional_raw_edge_weight"] != 75 or \
-            scores["functional"] != 50 or scores["ppa"] != 50:
-        fail("score allocation differs from normalized function 50 + PPA 50")
+            scores["functional"] != 50 or scores["ppa"] != 70:
+        fail("score allocation differs from normalized function 50 + PPA 70")
     if scores.get("candidate_delivery_error_penalty") != 5:
         fail("a single delivery-contract violation must deduct 5 display points")
     if scores.get("candidate_delivery_max_penalty") != 10 or \

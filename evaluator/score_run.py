@@ -40,10 +40,10 @@ def load_rules() -> dict:
                    "groups": ["CPU-PIPE-CYCLES"], "required_cases_total": 22}]:
         raise ValueError("T09 cycle group must score 10/5/0 points over 22 checks")
     if rules["functional_raw_total"] != 75 or rules["functional_total"] != 50 or \
-            rules["ppa_points"] != 50 or rules["time_points"] != 5 or \
+            rules["ppa_points"] != 70 or rules["time_points"] != 5 or \
             rules["setup_violation_exponent"] != 4 or \
             rules["candidate_delivery_error_penalty"] != 5:
-        raise ValueError("score allocation must be functional 50 + PPA 50 + time 5")
+        raise ValueError("score allocation must be functional 50 + PPA 70 + time 5")
     weights = rules.get("task_weights")
     if not isinstance(weights, dict) or set(weights) != set(rules["tasks"]) or \
             not all(isinstance(value, (int, float)) and not isinstance(value, bool) and
@@ -57,6 +57,7 @@ def weighted_suite_score(task_scores: dict, rules: dict | None = None) -> dict:
     """Return the non-renormalized weighted display score for available tasks."""
     rules = rules or load_rules()
     weights = rules["task_weights"]
+    max_display = float(rules["functional_total"] + rules["ppa_points"] + rules["time_points"])
     if not isinstance(task_scores, dict) or not set(task_scores).issubset(weights):
         raise ValueError("task_scores must be a T01-T10 mapping")
     weighted = 0.0
@@ -66,7 +67,7 @@ def weighted_suite_score(task_scores: dict, rules: dict | None = None) -> dict:
         if score is None:
             continue
         if not isinstance(score, (int, float)) or isinstance(score, bool) or \
-                not math.isfinite(score) or score < 0 or score > 105:
+                not math.isfinite(score) or score < 0 or score > max_display:
             raise ValueError(f"invalid display score for {task}")
         contribution = weights[task] * score
         contributions[task] = contribution
@@ -74,9 +75,9 @@ def weighted_suite_score(task_scores: dict, rules: dict | None = None) -> dict:
         covered_weight += weights[task]
     return {
         "weighted_display_score": weighted,
-        "weighted_display_possible": 105.0,
+        "weighted_display_possible": max_display,
         "covered_task_weight": covered_weight,
-        "covered_display_possible": 105.0 * covered_weight,
+        "covered_display_possible": max_display * covered_weight,
         "weighted_contributions": contributions,
     }
 
@@ -137,7 +138,7 @@ def score_functional(task: str, results: dict, rules: dict) -> tuple[float, floa
 
 
 def ppa_score(measurement: dict, reference: dict,
-              max_points: float = 50.0,
+              max_points: float = 70.0,
               reference_points: float = 35.0,
               setup_violation_exponent: float = 4.0) -> float:
     setup_slack = measurement.get("setup_worst_slack_ns")

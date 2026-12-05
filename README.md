@@ -42,7 +42,7 @@
 
 [![Model weighted score leaderboard](results/model-score-leaderboard.svg)](https://dicd.easysilicon.top)
 
-Weighted display scores across T01–T10 for 17 models (out of 105, including delivery deductions; T10 uses strict V1 numerical precision and the v16 whole-design area/energy + PE-internal timing scope).
+Weighted display scores across T01–T10 for 17 models (out of 125, including delivery deductions; T10 uses strict V1 numerical precision and the v16 whole-design area/energy + PE-internal timing scope).
 
 Details: [live leaderboard](https://dicd.easysilicon.top) · [per-task comparison & failure analysis](results/model-score-comparison.md) · [token usage](results/token-usage.md) · [result archive & dev time](results/README.md) · [PPA formula audit](results/ppa-formula-audit-20261021.json)
 
@@ -68,10 +68,10 @@ The current suite is `ic-delivery-rtl-v0.3` (pre-release `design_only`), contain
 | Component | Max | Core rules |
 | --- | ---: | --- |
 | Functionality | 50 | Independent port acceptance and automatic netlist checks (e.g., T05 CDC, T10 256-PE mesh); partial scores are kept |
-| PPA | 50 | **Enabled only at 50/50 functionality**; three-seed ASAP7 1 GHz area/delay/energy normalized to reference (35/50), with continuous timing and DRC penalties |
+| PPA | 70 | **Enabled only at 50/50 functionality**; three-seed ASAP7 1 GHz area/delay/energy normalized to reference (35/70), with continuous timing and DRC penalties |
 | Completion time | 5 | Requires 50/50 functionality and PPA > 0; `5 × (1 − t / T_max)` |
 
-Delivery-contract violations deduct up to **10 points per task**. Each task's display score is `max(0, functionality + PPA + time − deduction)` (out of 105), weighted into the suite total by the table above. Formal ranking compares functionality, PPA bucket, then completion time.
+Delivery-contract violations deduct up to **10 points per task**. Each task's display score is `max(0, functionality + PPA + time − deduction)` (out of 125), weighted into the suite total by the table above. Formal ranking compares functionality, PPA bucket, then completion time.
 
 Full specifications & policies: [evaluation & ranking](benchmark/README.en.md#evaluation-and-ranking) · [delivery contract](benchmark/README.en.md#delivery) · [PPA methodology & formula](benchmark/README.en.md#ppa) · [authoritative baselines](benchmark/ppa-baselines.json) · [delivery deductions](benchmark/delivery-policy.md) · [physical runtime policy](benchmark/physical-runtime-policy.md) · [power compile budget](benchmark/power-compile-policy.md)
 

@@ -12,6 +12,12 @@ from grade_t10_candidate_ppa import drc_count, grade, workload_parameters, sha, 
 from unittest.mock import patch
 
 
+def write_single_pe_baseline(repo):
+    baseline = repo / 'benchmark' / 'ppa-baselines.json'
+    baseline.parent.mkdir()
+    baseline.write_text(json.dumps({'tasks': {'T10': {'measurement_scope': 'single_pe'}}}))
+
+
 class CandidateScoringTest(unittest.TestCase):
     def test_new_candidate_grades_without_published_history_and_legacy_failure_stays_ineligible(self):
         from physical_budget import receipt
@@ -39,15 +45,17 @@ class CandidateScoringTest(unittest.TestCase):
             grading=trial/'grading/T10';grading.mkdir(parents=True)
             (grading/'functional.json').write_text(json.dumps(functional))
             (grading/'delivery.json').write_text(json.dumps(dict(delivery_qualified=True,delivery_assessment=assessment())))
-            with patch.object(M,'load_task') as published:
-                report=M.grade(model,root/'work',{model:trial},root/'orfs')
-                published.assert_not_called()
-            self.assertEqual(report['score']['functional_total'],50)
-            self.assertEqual(report['score']['ppa_status'],'physical_timeout_no_results')
-            self.assertEqual(report['candidate_source_sha256'],source)
-            with patch.object(M,'load_task',return_value=dict(functional_total=49,functional_groups=groups)), \
-                    self.assertRaisesRegex(ValueError,'not functionally qualified'):
-                M.grade(model,root/'work',{model:trial},root/'orfs',legacy_replay=True)
+            write_single_pe_baseline(root)
+            with patch.object(M, 'REPO', root):
+                with patch.object(M,'load_task') as published:
+                    report=M.grade(model,root/'work',{model:trial},root/'orfs')
+                    published.assert_not_called()
+                self.assertEqual(report['score']['functional_total'],50)
+                self.assertEqual(report['score']['ppa_status'],'physical_timeout_no_results')
+                self.assertEqual(report['candidate_source_sha256'],source)
+                with patch.object(M,'load_task',return_value=dict(functional_total=49,functional_groups=groups)), \
+                        self.assertRaisesRegex(ValueError,'not functionally qualified'):
+                    M.grade(model,root/'work',{model:trial},root/'orfs',legacy_replay=True)
 
     def test_functional_full_score_gate_tolerates_only_rounding_noise(self):
         for edges,expected in ((9.999999999999993,50.0),(9.5,49.5)):
@@ -84,9 +92,16 @@ class CandidateScoringTest(unittest.TestCase):
     def test_missing_measurements_never_become_a_zero_score(self):
         with tempfile.TemporaryDirectory() as temp:
             root=Path(temp)
-            with self.assertRaises(FileNotFoundError):
-                grade('gpt-6-sol',root,root,root)
-            self.assertEqual(list(root.iterdir()),[])
+            with self.assertRaisesRegex(ValueError, 'requires a matching single-PE baseline'):
+                grade('gpt-6-sol', root, root, root)
+            repo = root / 'repo'
+            repo.mkdir()
+            write_single_pe_baseline(repo)
+            work = root / 'work'
+            work.mkdir()
+            with patch.object(M, 'REPO', repo), self.assertRaises(FileNotFoundError):
+                grade('gpt-6-sol', work, root, root)
+            self.assertEqual(list(work.iterdir()), [])
 
 
 if __name__=='__main__':unittest.main()

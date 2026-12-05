@@ -259,7 +259,7 @@
     },
     "candidate_delivery_error_count": {"type": "integer", "minimum": 0},
     "candidate_delivery_penalty": {"type": ["number", "null"], "minimum": 0},
-    "display_score_before_candidate_penalty": {"type": "number", "minimum": 0, "maximum": 105},
+    "display_score_before_candidate_penalty": {"type": "number", "minimum": 0, "maximum": 125},
     "candidate_delivery_error_details": {
       "type": "array",
       "items": {"type": "string", "minLength": 1}
@@ -282,10 +282,10 @@
         "annotation_fraction": {"type": "number", "minimum": 0, "maximum": 1}
       }
     },
-    "ppa_score": {"type": "number", "minimum": 0, "maximum": 50},
-    "ppa_rank_bucket": {"type": "integer", "minimum": 0, "maximum": 40},
+    "ppa_score": {"type": "number", "minimum": 0, "maximum": 70},
+    "ppa_rank_bucket": {"type": "integer", "minimum": 0, "maximum": 56},
     "time_score": {"type": "number", "minimum": 0, "maximum": 5},
-    "display_score": {"type": ["number", "null"], "minimum": 0, "maximum": 105},
+    "display_score": {"type": ["number", "null"], "minimum": 0, "maximum": 125},
     "test_groups": {
       "type": "array",
       "items": {
