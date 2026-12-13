@@ -1,435 +1,1279 @@
 {
-  "schema_version": 1,
-  "metric": "Retained CLI or adapter token counters; see per-model accounting and token-usage.md.",
+  "schema_version": 2,
+  "metrics": {
+    "cache_miss_plus_output_tokens": "Input tokens not served from cache (including cache creation where separately counted) plus output tokens.",
+    "total_tokens": "Input tokens including cache reads and cache creation, plus output tokens.",
+    "legacy_cli_tokens": "Historical CLI tokens used counter with unverified cache semantics."
+  },
   "models": [
+    {
+      "model": "deepseek-flash",
+      "reasoning_effort": "high",
+      "accounting": "No usage records were retained for the published trial.",
+      "cache_miss_plus_output_tokens": null,
+      "total_tokens": null,
+      "tasks": [
+        {
+          "task_id": "T01",
+          "cache_miss_plus_output_tokens": null,
+          "total_tokens": null
+        },
+        {
+          "task_id": "T02",
+          "cache_miss_plus_output_tokens": null,
+          "total_tokens": null
+        },
+        {
+          "task_id": "T03",
+          "cache_miss_plus_output_tokens": null,
+          "total_tokens": null
+        },
+        {
+          "task_id": "T04",
+          "cache_miss_plus_output_tokens": null,
+          "total_tokens": null
+        },
+        {
+          "task_id": "T05",
+          "cache_miss_plus_output_tokens": null,
+          "total_tokens": null
+        },
+        {
+          "task_id": "T06",
+          "cache_miss_plus_output_tokens": null,
+          "total_tokens": null
+        },
+        {
+          "task_id": "T07",
+          "cache_miss_plus_output_tokens": null,
+          "total_tokens": null
+        },
+        {
+          "task_id": "T08",
+          "cache_miss_plus_output_tokens": null,
+          "total_tokens": null
+        },
+        {
+          "task_id": "T09",
+          "cache_miss_plus_output_tokens": null,
+          "total_tokens": null
+        },
+        {
+          "task_id": "T10",
+          "cache_miss_plus_output_tokens": null,
+          "total_tokens": null
+        }
+      ]
+    },
+    {
+      "model": "deepseek-v4.1-flash-1017",
+      "reasoning_effort": "max",
+      "accounting": "DeepSeek API usage counters received. Six T03 requests and seven T09 requests did not return usage. The counts for those tasks and the suite totals are lower bounds.",
+      "incomplete_usage_tasks": [
+        "T03",
+        "T09"
+      ],
+      "cache_miss_plus_output_tokens": 2765652,
+      "total_tokens": 248083156,
+      "tasks": [
+        {
+          "task_id": "T01",
+          "cache_miss_plus_output_tokens": 174417,
+          "total_tokens": 7348945
+        },
+        {
+          "task_id": "T02",
+          "cache_miss_plus_output_tokens": 115783,
+          "total_tokens": 3733959
+        },
+        {
+          "task_id": "T03",
+          "cache_miss_plus_output_tokens": 155370,
+          "total_tokens": 6753130
+        },
+        {
+          "task_id": "T04",
+          "cache_miss_plus_output_tokens": 173489,
+          "total_tokens": 9023665
+        },
+        {
+          "task_id": "T05",
+          "cache_miss_plus_output_tokens": 260576,
+          "total_tokens": 20512480
+        },
+        {
+          "task_id": "T06",
+          "cache_miss_plus_output_tokens": 279114,
+          "total_tokens": 25753674
+        },
+        {
+          "task_id": "T07",
+          "cache_miss_plus_output_tokens": 224045,
+          "total_tokens": 15645485
+        },
+        {
+          "task_id": "T08",
+          "cache_miss_plus_output_tokens": 382039,
+          "total_tokens": 44066647
+        },
+        {
+          "task_id": "T09",
+          "cache_miss_plus_output_tokens": 497321,
+          "total_tokens": 54951977
+        },
+        {
+          "task_id": "T10",
+          "cache_miss_plus_output_tokens": 503498,
+          "total_tokens": 60293194
+        }
+      ]
+    },
+    {
+      "model": "kimi-k3",
+      "reasoning_effort": "max",
+      "accounting": "Native Kimi usage events, including cache creation and cache reads.",
+      "cache_miss_plus_output_tokens": 2847732,
+      "total_tokens": 68679156,
+      "tasks": [
+        {
+          "task_id": "T01",
+          "cache_miss_plus_output_tokens": 60725,
+          "total_tokens": 1764917
+        },
+        {
+          "task_id": "T02",
+          "cache_miss_plus_output_tokens": 141928,
+          "total_tokens": 2896488
+        },
+        {
+          "task_id": "T03",
+          "cache_miss_plus_output_tokens": 81077,
+          "total_tokens": 2173877
+        },
+        {
+          "task_id": "T04",
+          "cache_miss_plus_output_tokens": 103918,
+          "total_tokens": 2553838
+        },
+        {
+          "task_id": "T05",
+          "cache_miss_plus_output_tokens": 152848,
+          "total_tokens": 4269072
+        },
+        {
+          "task_id": "T06",
+          "cache_miss_plus_output_tokens": 236808,
+          "total_tokens": 11068680
+        },
+        {
+          "task_id": "T07",
+          "cache_miss_plus_output_tokens": 194829,
+          "total_tokens": 6534669
+        },
+        {
+          "task_id": "T08",
+          "cache_miss_plus_output_tokens": 199191,
+          "total_tokens": 6360343
+        },
+        {
+          "task_id": "T09",
+          "cache_miss_plus_output_tokens": 684727,
+          "total_tokens": 15380407
+        },
+        {
+          "task_id": "T10",
+          "cache_miss_plus_output_tokens": 991681,
+          "total_tokens": 15676865
+        }
+      ]
+    },
     {
       "model": "kimi-k3.1-pro",
       "reasoning_effort": "max",
+      "accounting": "Native Kimi usage counters, including the adopted T03 rerun.",
+      "cache_miss_plus_output_tokens": 4311211,
       "total_tokens": 405087147,
       "tasks": [
         {
           "task_id": "T01",
-          "tokens": 1118038
+          "cache_miss_plus_output_tokens": 79702,
+          "total_tokens": 1118038
         },
         {
           "task_id": "T02",
-          "tokens": 2928216
+          "cache_miss_plus_output_tokens": 155480,
+          "total_tokens": 2928216
         },
         {
           "task_id": "T03",
-          "tokens": 4090708
+          "cache_miss_plus_output_tokens": 181332,
+          "total_tokens": 4090708
         },
         {
           "task_id": "T04",
-          "tokens": 4407639
+          "cache_miss_plus_output_tokens": 161111,
+          "total_tokens": 4407639
         },
         {
           "task_id": "T05",
-          "tokens": 4273529
+          "cache_miss_plus_output_tokens": 199801,
+          "total_tokens": 4273529
         },
         {
           "task_id": "T06",
-          "tokens": 3802720
+          "cache_miss_plus_output_tokens": 183904,
+          "total_tokens": 3802720
         },
         {
           "task_id": "T07",
-          "tokens": 6625303
+          "cache_miss_plus_output_tokens": 191511,
+          "total_tokens": 6625303
         },
         {
           "task_id": "T08",
-          "tokens": 49867581
+          "cache_miss_plus_output_tokens": 494909,
+          "total_tokens": 49867581
         },
         {
           "task_id": "T09",
-          "tokens": 57780118
+          "cache_miss_plus_output_tokens": 505494,
+          "total_tokens": 57780118
         },
         {
           "task_id": "T10",
-          "tokens": 270193295
+          "cache_miss_plus_output_tokens": 2157967,
+          "total_tokens": 270193295
         }
       ]
     },
     {
-      "model": "claude-opus-5.5",
-      "reasoning_effort": "high",
-      "total_tokens": 126636800,
-      "tasks": [
-        {
-          "task_id": "T01",
-          "tokens": 2405213
-        },
-        {
-          "task_id": "T02",
-          "tokens": 898474
-        },
-        {
-          "task_id": "T03",
-          "tokens": 1739526
-        },
-        {
-          "task_id": "T04",
-          "tokens": 3283658
-        },
-        {
-          "task_id": "T05",
-          "tokens": 7879041
-        },
-        {
-          "task_id": "T06",
-          "tokens": 5646928
-        },
-        {
-          "task_id": "T07",
-          "tokens": 3439676
-        },
-        {
-          "task_id": "T08",
-          "tokens": 13015319
-        },
-        {
-          "task_id": "T09",
-          "tokens": 23135127
-        },
-        {
-          "task_id": "T10",
-          "tokens": 65193838
-        }
-      ]
-    },
-    {
-      "model": "claude-fable-5.2",
-      "reasoning_effort": "high",
-      "total_tokens": 102366910,
-      "accounting": "Input + cache creation + cache read + output across development attempts; reasoning is included in output. Manual compaction usage is unavailable and excluded.",
-      "tasks": [
-        {
-          "task_id": "T01",
-          "tokens": 1283532
-        },
-        {
-          "task_id": "T02",
-          "tokens": 3783767
-        },
-        {
-          "task_id": "T03",
-          "tokens": 4510128
-        },
-        {
-          "task_id": "T04",
-          "tokens": 4669751
-        },
-        {
-          "task_id": "T05",
-          "tokens": 9309242
-        },
-        {
-          "task_id": "T06",
-          "tokens": 8986438
-        },
-        {
-          "task_id": "T07",
-          "tokens": 6423039
-        },
-        {
-          "task_id": "T08",
-          "tokens": 14376300
-        },
-        {
-          "task_id": "T09",
-          "tokens": 30310059
-        },
-        {
-          "task_id": "T10",
-          "tokens": 18714654
-        }
-      ]
-    },
-    {
-      "model": "gpt-6.2-astra",
-      "reasoning_effort": "high",
+      "model": "glm-5.3",
+      "reasoning_effort": "max",
+      "accounting": "ZCode terminal usage. T01 timed out without a retained counter.",
+      "cache_miss_plus_output_tokens": null,
+      "known_cache_miss_plus_output_tokens": 2639083,
       "total_tokens": null,
-      "known_tokens_total": 127316134,
-      "missing_tasks": [
-        "T08"
-      ],
-      "accounting": "Native CLI input_tokens + output_tokens; cached input is already included in input_tokens and reasoning is already included in output_tokens. T08 has no terminal usage counter.",
+      "known_total_tokens": 75055147,
       "tasks": [
         {
           "task_id": "T01",
-          "tokens": 3867608
+          "cache_miss_plus_output_tokens": null,
+          "total_tokens": null
         },
         {
           "task_id": "T02",
-          "tokens": 5497023
+          "cache_miss_plus_output_tokens": 101436,
+          "total_tokens": 2062652
         },
         {
           "task_id": "T03",
-          "tokens": 6342769
+          "cache_miss_plus_output_tokens": 174467,
+          "total_tokens": 4845059
         },
         {
           "task_id": "T04",
-          "tokens": 8591887
+          "cache_miss_plus_output_tokens": 208067,
+          "total_tokens": 3588803
         },
         {
           "task_id": "T05",
-          "tokens": 6778301
+          "cache_miss_plus_output_tokens": 216621,
+          "total_tokens": 6745005
         },
         {
           "task_id": "T06",
-          "tokens": 5592446
+          "cache_miss_plus_output_tokens": 286481,
+          "total_tokens": 9463761
         },
         {
           "task_id": "T07",
-          "tokens": 6472069
+          "cache_miss_plus_output_tokens": 109956,
+          "total_tokens": 869124
         },
         {
           "task_id": "T08",
-          "tokens": null
+          "cache_miss_plus_output_tokens": 741962,
+          "total_tokens": 19103306
         },
         {
           "task_id": "T09",
-          "tokens": 14690204
+          "cache_miss_plus_output_tokens": 499691,
+          "total_tokens": 20383659
         },
         {
           "task_id": "T10",
-          "tokens": 69483827
+          "cache_miss_plus_output_tokens": 300402,
+          "total_tokens": 7993778
         }
       ]
     },
     {
-      "model": "gpt-6.2-sol",
-      "reasoning_effort": "high",
-      "total_tokens": 175345648,
-      "accounting": "Native CLI input_tokens + output_tokens; cached input is already included in input_tokens and reasoning is already included in output_tokens.",
+      "model": "glm-5.3-flash",
+      "reasoning_effort": "max",
+      "accounting": "ZCode terminal usage. T01, T09 and T10 timed out without retained counters.",
+      "cache_miss_plus_output_tokens": null,
+      "known_cache_miss_plus_output_tokens": 1821417,
+      "total_tokens": null,
+      "known_total_tokens": 58126633,
       "tasks": [
         {
           "task_id": "T01",
-          "tokens": 3004677
+          "cache_miss_plus_output_tokens": null,
+          "total_tokens": null
         },
         {
           "task_id": "T02",
-          "tokens": 2492360
+          "cache_miss_plus_output_tokens": 143500,
+          "total_tokens": 3342476
         },
         {
           "task_id": "T03",
-          "tokens": 6377351
+          "cache_miss_plus_output_tokens": 214364,
+          "total_tokens": 6326684
         },
         {
           "task_id": "T04",
-          "tokens": 4736495
+          "cache_miss_plus_output_tokens": 203274,
+          "total_tokens": 6725450
         },
         {
           "task_id": "T05",
-          "tokens": 3979374
+          "cache_miss_plus_output_tokens": 187997,
+          "total_tokens": 5172061
         },
         {
           "task_id": "T06",
-          "tokens": 2596129
+          "cache_miss_plus_output_tokens": 469833,
+          "total_tokens": 12829577
         },
         {
           "task_id": "T07",
-          "tokens": 5967312
+          "cache_miss_plus_output_tokens": 191809,
+          "total_tokens": 5759553
         },
         {
           "task_id": "T08",
-          "tokens": 36133156
+          "cache_miss_plus_output_tokens": 410640,
+          "total_tokens": 17970832
         },
         {
           "task_id": "T09",
-          "tokens": 24805811
+          "cache_miss_plus_output_tokens": null,
+          "total_tokens": null
         },
         {
           "task_id": "T10",
-          "tokens": 85252983
-        }
-      ]
-    },
-    {
-      "model": "gemini-4-carbon",
-      "reasoning_effort": "high",
-      "total_tokens": 7972789,
-      "tasks": [
-        {
-          "task_id": "T01",
-          "tokens": 221715
-        },
-        {
-          "task_id": "T02",
-          "tokens": 603821
-        },
-        {
-          "task_id": "T03",
-          "tokens": 782328
-        },
-        {
-          "task_id": "T04",
-          "tokens": 424163
-        },
-        {
-          "task_id": "T05",
-          "tokens": 537009
-        },
-        {
-          "task_id": "T06",
-          "tokens": 676254
-        },
-        {
-          "task_id": "T07",
-          "tokens": 748164
-        },
-        {
-          "task_id": "T08",
-          "tokens": 775621
-        },
-        {
-          "task_id": "T09",
-          "tokens": 1180670
-        },
-        {
-          "task_id": "T10",
-          "tokens": 2023044
-        }
-      ]
-    },
-    {
-      "model": "gemini-4-neon",
-      "reasoning_effort": "high",
-      "total_tokens": 6369978,
-      "tasks": [
-        {
-          "task_id": "T01",
-          "tokens": 354725
-        },
-        {
-          "task_id": "T02",
-          "tokens": 296461
-        },
-        {
-          "task_id": "T03",
-          "tokens": 358961
-        },
-        {
-          "task_id": "T04",
-          "tokens": 359571
-        },
-        {
-          "task_id": "T05",
-          "tokens": 381496
-        },
-        {
-          "task_id": "T06",
-          "tokens": 327016
-        },
-        {
-          "task_id": "T07",
-          "tokens": 409984
-        },
-        {
-          "task_id": "T08",
-          "tokens": 908649
-        },
-        {
-          "task_id": "T09",
-          "tokens": 528279
-        },
-        {
-          "task_id": "T10",
-          "tokens": 2444836
+          "cache_miss_plus_output_tokens": null,
+          "total_tokens": null
         }
       ]
     },
     {
       "model": "glm-5.4",
       "reasoning_effort": "max",
+      "accounting": "ZCode terminal or per-request usage, including recorded usage before interruption.",
+      "cache_miss_plus_output_tokens": 6608889,
       "total_tokens": 162355961,
       "tasks": [
         {
           "task_id": "T01",
-          "tokens": 2121289
+          "cache_miss_plus_output_tokens": 163529,
+          "total_tokens": 2121289
         },
         {
           "task_id": "T02",
-          "tokens": 4120504
+          "cache_miss_plus_output_tokens": 202104,
+          "total_tokens": 4120504
         },
         {
           "task_id": "T03",
-          "tokens": 7898489
+          "cache_miss_plus_output_tokens": 360185,
+          "total_tokens": 7898489
         },
         {
           "task_id": "T04",
-          "tokens": 8696047
+          "cache_miss_plus_output_tokens": 454575,
+          "total_tokens": 8696047
         },
         {
           "task_id": "T05",
-          "tokens": 12562080
+          "cache_miss_plus_output_tokens": 512864,
+          "total_tokens": 12562080
         },
         {
           "task_id": "T06",
-          "tokens": 13145318
+          "cache_miss_plus_output_tokens": 563750,
+          "total_tokens": 13145318
         },
         {
           "task_id": "T07",
-          "tokens": 15918781
+          "cache_miss_plus_output_tokens": 470845,
+          "total_tokens": 15918781
         },
         {
           "task_id": "T08",
-          "tokens": 17401447
+          "cache_miss_plus_output_tokens": 697831,
+          "total_tokens": 17401447
         },
         {
           "task_id": "T09",
-          "tokens": 24247845
+          "cache_miss_plus_output_tokens": 1025957,
+          "total_tokens": 24247845
         },
         {
           "task_id": "T10",
-          "tokens": 56244161
+          "cache_miss_plus_output_tokens": 2157249,
+          "total_tokens": 56244161
+        }
+      ]
+    },
+    {
+      "model": "gpt-5.6-sol",
+      "reasoning_effort": "high",
+      "accounting": "Final Codex CLI input, cached input and output counters.",
+      "cache_miss_plus_output_tokens": 1951018,
+      "total_tokens": 132601002,
+      "tasks": [
+        {
+          "task_id": "T01",
+          "cache_miss_plus_output_tokens": 85799,
+          "total_tokens": 1348903
+        },
+        {
+          "task_id": "T02",
+          "cache_miss_plus_output_tokens": 110760,
+          "total_tokens": 2097320
+        },
+        {
+          "task_id": "T03",
+          "cache_miss_plus_output_tokens": 100012,
+          "total_tokens": 1478444
+        },
+        {
+          "task_id": "T04",
+          "cache_miss_plus_output_tokens": 80730,
+          "total_tokens": 1530330
+        },
+        {
+          "task_id": "T05",
+          "cache_miss_plus_output_tokens": 88701,
+          "total_tokens": 1535741
+        },
+        {
+          "task_id": "T06",
+          "cache_miss_plus_output_tokens": 128569,
+          "total_tokens": 2203705
+        },
+        {
+          "task_id": "T07",
+          "cache_miss_plus_output_tokens": 119567,
+          "total_tokens": 1557519
+        },
+        {
+          "task_id": "T08",
+          "cache_miss_plus_output_tokens": 265527,
+          "total_tokens": 23516599
+        },
+        {
+          "task_id": "T09",
+          "cache_miss_plus_output_tokens": 558164,
+          "total_tokens": 56065620
+        },
+        {
+          "task_id": "T10",
+          "cache_miss_plus_output_tokens": 413189,
+          "total_tokens": 41266821
+        }
+      ]
+    },
+    {
+      "model": "gpt-6-astra",
+      "reasoning_effort": "high",
+      "accounting": "Legacy Codex CLI tokens used counter with unverified cache semantics.",
+      "cache_miss_plus_output_tokens": null,
+      "total_tokens": null,
+      "legacy_cli_tokens": 1448009,
+      "tasks": [
+        {
+          "task_id": "T01",
+          "cache_miss_plus_output_tokens": null,
+          "total_tokens": null,
+          "legacy_cli_tokens": 86934
+        },
+        {
+          "task_id": "T02",
+          "cache_miss_plus_output_tokens": null,
+          "total_tokens": null,
+          "legacy_cli_tokens": 153013
+        },
+        {
+          "task_id": "T03",
+          "cache_miss_plus_output_tokens": null,
+          "total_tokens": null,
+          "legacy_cli_tokens": 103085
+        },
+        {
+          "task_id": "T04",
+          "cache_miss_plus_output_tokens": null,
+          "total_tokens": null,
+          "legacy_cli_tokens": 100697
+        },
+        {
+          "task_id": "T05",
+          "cache_miss_plus_output_tokens": null,
+          "total_tokens": null,
+          "legacy_cli_tokens": 116431
+        },
+        {
+          "task_id": "T06",
+          "cache_miss_plus_output_tokens": null,
+          "total_tokens": null,
+          "legacy_cli_tokens": 111688
+        },
+        {
+          "task_id": "T07",
+          "cache_miss_plus_output_tokens": null,
+          "total_tokens": null,
+          "legacy_cli_tokens": 133372
+        },
+        {
+          "task_id": "T08",
+          "cache_miss_plus_output_tokens": null,
+          "total_tokens": null,
+          "legacy_cli_tokens": 134217
+        },
+        {
+          "task_id": "T09",
+          "cache_miss_plus_output_tokens": null,
+          "total_tokens": null,
+          "legacy_cli_tokens": 179574
+        },
+        {
+          "task_id": "T10",
+          "cache_miss_plus_output_tokens": null,
+          "total_tokens": null,
+          "legacy_cli_tokens": 328998
+        }
+      ]
+    },
+    {
+      "model": "gpt-6-sol",
+      "reasoning_effort": "high",
+      "accounting": "No token counters with verified cache semantics were found for the published trial.",
+      "cache_miss_plus_output_tokens": null,
+      "total_tokens": null,
+      "tasks": [
+        {
+          "task_id": "T01",
+          "cache_miss_plus_output_tokens": null,
+          "total_tokens": null
+        },
+        {
+          "task_id": "T02",
+          "cache_miss_plus_output_tokens": null,
+          "total_tokens": null
+        },
+        {
+          "task_id": "T03",
+          "cache_miss_plus_output_tokens": null,
+          "total_tokens": null
+        },
+        {
+          "task_id": "T04",
+          "cache_miss_plus_output_tokens": null,
+          "total_tokens": null
+        },
+        {
+          "task_id": "T05",
+          "cache_miss_plus_output_tokens": null,
+          "total_tokens": null
+        },
+        {
+          "task_id": "T06",
+          "cache_miss_plus_output_tokens": null,
+          "total_tokens": null
+        },
+        {
+          "task_id": "T07",
+          "cache_miss_plus_output_tokens": null,
+          "total_tokens": null
+        },
+        {
+          "task_id": "T08",
+          "cache_miss_plus_output_tokens": null,
+          "total_tokens": null
+        },
+        {
+          "task_id": "T09",
+          "cache_miss_plus_output_tokens": null,
+          "total_tokens": null
+        },
+        {
+          "task_id": "T10",
+          "cache_miss_plus_output_tokens": null,
+          "total_tokens": null
+        }
+      ]
+    },
+    {
+      "model": "gpt-6.1-sol",
+      "reasoning_effort": "high",
+      "accounting": "Legacy Codex CLI tokens used counter with unverified cache semantics.",
+      "cache_miss_plus_output_tokens": null,
+      "total_tokens": null,
+      "legacy_cli_tokens": 1780737,
+      "tasks": [
+        {
+          "task_id": "T01",
+          "cache_miss_plus_output_tokens": null,
+          "total_tokens": null,
+          "legacy_cli_tokens": 87730
+        },
+        {
+          "task_id": "T02",
+          "cache_miss_plus_output_tokens": null,
+          "total_tokens": null,
+          "legacy_cli_tokens": 160278
+        },
+        {
+          "task_id": "T03",
+          "cache_miss_plus_output_tokens": null,
+          "total_tokens": null,
+          "legacy_cli_tokens": 171774
+        },
+        {
+          "task_id": "T04",
+          "cache_miss_plus_output_tokens": null,
+          "total_tokens": null,
+          "legacy_cli_tokens": 109531
+        },
+        {
+          "task_id": "T05",
+          "cache_miss_plus_output_tokens": null,
+          "total_tokens": null,
+          "legacy_cli_tokens": 157175
+        },
+        {
+          "task_id": "T06",
+          "cache_miss_plus_output_tokens": null,
+          "total_tokens": null,
+          "legacy_cli_tokens": 150130
+        },
+        {
+          "task_id": "T07",
+          "cache_miss_plus_output_tokens": null,
+          "total_tokens": null,
+          "legacy_cli_tokens": 131555
+        },
+        {
+          "task_id": "T08",
+          "cache_miss_plus_output_tokens": null,
+          "total_tokens": null,
+          "legacy_cli_tokens": 216774
+        },
+        {
+          "task_id": "T09",
+          "cache_miss_plus_output_tokens": null,
+          "total_tokens": null,
+          "legacy_cli_tokens": 170598
+        },
+        {
+          "task_id": "T10",
+          "cache_miss_plus_output_tokens": null,
+          "total_tokens": null,
+          "legacy_cli_tokens": 425192
+        }
+      ]
+    },
+    {
+      "model": "gpt-6.1-terra",
+      "reasoning_effort": "max",
+      "accounting": "Final Codex CLI input, cached input and output counters.",
+      "cache_miss_plus_output_tokens": 4202466,
+      "total_tokens": 479595580,
+      "tasks": [
+        {
+          "task_id": "T01",
+          "cache_miss_plus_output_tokens": 205875,
+          "total_tokens": 7677835
+        },
+        {
+          "task_id": "T02",
+          "cache_miss_plus_output_tokens": 222869,
+          "total_tokens": 8380216
+        },
+        {
+          "task_id": "T03",
+          "cache_miss_plus_output_tokens": 209730,
+          "total_tokens": 8789511
+        },
+        {
+          "task_id": "T04",
+          "cache_miss_plus_output_tokens": 243242,
+          "total_tokens": 11891261
+        },
+        {
+          "task_id": "T05",
+          "cache_miss_plus_output_tokens": 201623,
+          "total_tokens": 6851553
+        },
+        {
+          "task_id": "T06",
+          "cache_miss_plus_output_tokens": 203243,
+          "total_tokens": 3825860
+        },
+        {
+          "task_id": "T07",
+          "cache_miss_plus_output_tokens": 248895,
+          "total_tokens": 13370833
+        },
+        {
+          "task_id": "T08",
+          "cache_miss_plus_output_tokens": 412943,
+          "total_tokens": 52616033
+        },
+        {
+          "task_id": "T09",
+          "cache_miss_plus_output_tokens": 603083,
+          "total_tokens": 80644683
+        },
+        {
+          "task_id": "T10",
+          "cache_miss_plus_output_tokens": 1650963,
+          "total_tokens": 285547795
+        }
+      ]
+    },
+    {
+      "model": "gpt-6.2-astra",
+      "reasoning_effort": "high",
+      "accounting": "Final Codex CLI counters. T08 timed out without a retained usage event.",
+      "cache_miss_plus_output_tokens": null,
+      "known_cache_miss_plus_output_tokens": 2849062,
+      "total_tokens": null,
+      "known_total_tokens": 127316134,
+      "tasks": [
+        {
+          "task_id": "T01",
+          "cache_miss_plus_output_tokens": 150104,
+          "total_tokens": 3867608
+        },
+        {
+          "task_id": "T02",
+          "cache_miss_plus_output_tokens": 224575,
+          "total_tokens": 5497023
+        },
+        {
+          "task_id": "T03",
+          "cache_miss_plus_output_tokens": 185585,
+          "total_tokens": 6342769
+        },
+        {
+          "task_id": "T04",
+          "cache_miss_plus_output_tokens": 252687,
+          "total_tokens": 8591887
+        },
+        {
+          "task_id": "T05",
+          "cache_miss_plus_output_tokens": 275645,
+          "total_tokens": 6778301
+        },
+        {
+          "task_id": "T06",
+          "cache_miss_plus_output_tokens": 216702,
+          "total_tokens": 5592446
+        },
+        {
+          "task_id": "T07",
+          "cache_miss_plus_output_tokens": 222981,
+          "total_tokens": 6472069
+        },
+        {
+          "task_id": "T08",
+          "cache_miss_plus_output_tokens": null,
+          "total_tokens": null
+        },
+        {
+          "task_id": "T09",
+          "cache_miss_plus_output_tokens": 271388,
+          "total_tokens": 14690204
+        },
+        {
+          "task_id": "T10",
+          "cache_miss_plus_output_tokens": 1049395,
+          "total_tokens": 69483827
+        }
+      ]
+    },
+    {
+      "model": "gpt-6.2-sol",
+      "reasoning_effort": "high",
+      "accounting": "Final Codex CLI input, cached input and output counters.",
+      "cache_miss_plus_output_tokens": 3039088,
+      "total_tokens": 175345648,
+      "tasks": [
+        {
+          "task_id": "T01",
+          "cache_miss_plus_output_tokens": 151941,
+          "total_tokens": 3004677
+        },
+        {
+          "task_id": "T02",
+          "cache_miss_plus_output_tokens": 151240,
+          "total_tokens": 2492360
+        },
+        {
+          "task_id": "T03",
+          "cache_miss_plus_output_tokens": 221575,
+          "total_tokens": 6377351
+        },
+        {
+          "task_id": "T04",
+          "cache_miss_plus_output_tokens": 220655,
+          "total_tokens": 4736495
+        },
+        {
+          "task_id": "T05",
+          "cache_miss_plus_output_tokens": 176366,
+          "total_tokens": 3979374
+        },
+        {
+          "task_id": "T06",
+          "cache_miss_plus_output_tokens": 176673,
+          "total_tokens": 2596129
+        },
+        {
+          "task_id": "T07",
+          "cache_miss_plus_output_tokens": 231120,
+          "total_tokens": 5967312
+        },
+        {
+          "task_id": "T08",
+          "cache_miss_plus_output_tokens": 471588,
+          "total_tokens": 36133156
+        },
+        {
+          "task_id": "T09",
+          "cache_miss_plus_output_tokens": 459955,
+          "total_tokens": 24805811
+        },
+        {
+          "task_id": "T10",
+          "cache_miss_plus_output_tokens": 777975,
+          "total_tokens": 85252983
+        }
+      ]
+    },
+    {
+      "model": "gpt-6.3-astra",
+      "reasoning_effort": "high",
+      "accounting": "Final Codex CLI input, cached input and output counters.",
+      "cache_miss_plus_output_tokens": 1742456,
+      "total_tokens": 132497400,
+      "tasks": [
+        {
+          "task_id": "T01",
+          "cache_miss_plus_output_tokens": 91273,
+          "total_tokens": 3555209
+        },
+        {
+          "task_id": "T02",
+          "cache_miss_plus_output_tokens": 94330,
+          "total_tokens": 3775098
+        },
+        {
+          "task_id": "T03",
+          "cache_miss_plus_output_tokens": 90803,
+          "total_tokens": 3162675
+        },
+        {
+          "task_id": "T04",
+          "cache_miss_plus_output_tokens": 85657,
+          "total_tokens": 3159193
+        },
+        {
+          "task_id": "T05",
+          "cache_miss_plus_output_tokens": 90558,
+          "total_tokens": 3460542
+        },
+        {
+          "task_id": "T06",
+          "cache_miss_plus_output_tokens": 83624,
+          "total_tokens": 3522088
+        },
+        {
+          "task_id": "T07",
+          "cache_miss_plus_output_tokens": 96284,
+          "total_tokens": 4437276
+        },
+        {
+          "task_id": "T08",
+          "cache_miss_plus_output_tokens": 253832,
+          "total_tokens": 25055880
+        },
+        {
+          "task_id": "T09",
+          "cache_miss_plus_output_tokens": 479478,
+          "total_tokens": 30266998
+        },
+        {
+          "task_id": "T10",
+          "cache_miss_plus_output_tokens": 376617,
+          "total_tokens": 52102441
+        }
+      ]
+    },
+    {
+      "model": "claude-fable-5.2",
+      "reasoning_effort": "high",
+      "accounting": "Claude result and deduplicated message counters from recorded attempts, including quota resumes. Manual native compaction has no separate counter.",
+      "cache_miss_plus_output_tokens": 7459160,
+      "total_tokens": 102366910,
+      "tasks": [
+        {
+          "task_id": "T01",
+          "cache_miss_plus_output_tokens": 174805,
+          "total_tokens": 1283532
+        },
+        {
+          "task_id": "T02",
+          "cache_miss_plus_output_tokens": 339322,
+          "total_tokens": 3783767
+        },
+        {
+          "task_id": "T03",
+          "cache_miss_plus_output_tokens": 370794,
+          "total_tokens": 4510128
+        },
+        {
+          "task_id": "T04",
+          "cache_miss_plus_output_tokens": 308127,
+          "total_tokens": 4669751
+        },
+        {
+          "task_id": "T05",
+          "cache_miss_plus_output_tokens": 618877,
+          "total_tokens": 9309242
+        },
+        {
+          "task_id": "T06",
+          "cache_miss_plus_output_tokens": 839280,
+          "total_tokens": 8986438
+        },
+        {
+          "task_id": "T07",
+          "cache_miss_plus_output_tokens": 446730,
+          "total_tokens": 6423039
+        },
+        {
+          "task_id": "T08",
+          "cache_miss_plus_output_tokens": 932344,
+          "total_tokens": 14376300
+        },
+        {
+          "task_id": "T09",
+          "cache_miss_plus_output_tokens": 1409917,
+          "total_tokens": 30310059
+        },
+        {
+          "task_id": "T10",
+          "cache_miss_plus_output_tokens": 2018964,
+          "total_tokens": 18714654
+        }
+      ]
+    },
+    {
+      "model": "claude-sonnet-5.5",
+      "reasoning_effort": "high",
+      "accounting": "Claude deduplicated message usage from all recorded attempts, including quota resumes.",
+      "cache_miss_plus_output_tokens": 1898021,
+      "total_tokens": 126323951,
+      "tasks": [
+        {
+          "task_id": "T01",
+          "cache_miss_plus_output_tokens": 69058,
+          "total_tokens": 866000
+        },
+        {
+          "task_id": "T02",
+          "cache_miss_plus_output_tokens": 49926,
+          "total_tokens": 743961
+        },
+        {
+          "task_id": "T03",
+          "cache_miss_plus_output_tokens": 82243,
+          "total_tokens": 2686742
+        },
+        {
+          "task_id": "T04",
+          "cache_miss_plus_output_tokens": 68125,
+          "total_tokens": 1345887
+        },
+        {
+          "task_id": "T05",
+          "cache_miss_plus_output_tokens": 91611,
+          "total_tokens": 1570529
+        },
+        {
+          "task_id": "T06",
+          "cache_miss_plus_output_tokens": 117460,
+          "total_tokens": 2890476
+        },
+        {
+          "task_id": "T07",
+          "cache_miss_plus_output_tokens": 110701,
+          "total_tokens": 2328942
+        },
+        {
+          "task_id": "T08",
+          "cache_miss_plus_output_tokens": 281021,
+          "total_tokens": 27451020
+        },
+        {
+          "task_id": "T09",
+          "cache_miss_plus_output_tokens": 309650,
+          "total_tokens": 22103645
+        },
+        {
+          "task_id": "T10",
+          "cache_miss_plus_output_tokens": 718226,
+          "total_tokens": 64336749
+        }
+      ]
+    },
+    {
+      "model": "claude-opus-5.5",
+      "reasoning_effort": "high",
+      "accounting": "Claude deduplicated message usage from all recorded attempts, including quota resumes.",
+      "cache_miss_plus_output_tokens": 2693748,
+      "total_tokens": 126636800,
+      "tasks": [
+        {
+          "task_id": "T01",
+          "cache_miss_plus_output_tokens": 88186,
+          "total_tokens": 2405213
+        },
+        {
+          "task_id": "T02",
+          "cache_miss_plus_output_tokens": 59463,
+          "total_tokens": 898474
+        },
+        {
+          "task_id": "T03",
+          "cache_miss_plus_output_tokens": 79265,
+          "total_tokens": 1739526
+        },
+        {
+          "task_id": "T04",
+          "cache_miss_plus_output_tokens": 187889,
+          "total_tokens": 3283658
+        },
+        {
+          "task_id": "T05",
+          "cache_miss_plus_output_tokens": 169974,
+          "total_tokens": 7879041
+        },
+        {
+          "task_id": "T06",
+          "cache_miss_plus_output_tokens": 156968,
+          "total_tokens": 5646928
+        },
+        {
+          "task_id": "T07",
+          "cache_miss_plus_output_tokens": 109363,
+          "total_tokens": 3439676
+        },
+        {
+          "task_id": "T08",
+          "cache_miss_plus_output_tokens": 449636,
+          "total_tokens": 13015319
+        },
+        {
+          "task_id": "T09",
+          "cache_miss_plus_output_tokens": 277675,
+          "total_tokens": 23135127
+        },
+        {
+          "task_id": "T10",
+          "cache_miss_plus_output_tokens": 1115329,
+          "total_tokens": 65193838
+        }
+      ]
+    },
+    {
+      "model": "gemini-4-carbon",
+      "reasoning_effort": "high",
+      "accounting": "Antigravity CLI total_tokens excludes reads. Add cache_read_tokens to obtain the inclusive total.",
+      "cache_miss_plus_output_tokens": 7972789,
+      "total_tokens": 165781252,
+      "tasks": [
+        {
+          "task_id": "T01",
+          "cache_miss_plus_output_tokens": 221715,
+          "total_tokens": 1743241
+        },
+        {
+          "task_id": "T02",
+          "cache_miss_plus_output_tokens": 603821,
+          "total_tokens": 3804893
+        },
+        {
+          "task_id": "T03",
+          "cache_miss_plus_output_tokens": 782328,
+          "total_tokens": 9344904
+        },
+        {
+          "task_id": "T04",
+          "cache_miss_plus_output_tokens": 424163,
+          "total_tokens": 3635622
+        },
+        {
+          "task_id": "T05",
+          "cache_miss_plus_output_tokens": 537009,
+          "total_tokens": 11125832
+        },
+        {
+          "task_id": "T06",
+          "cache_miss_plus_output_tokens": 676254,
+          "total_tokens": 11071111
+        },
+        {
+          "task_id": "T07",
+          "cache_miss_plus_output_tokens": 748164,
+          "total_tokens": 6825870
+        },
+        {
+          "task_id": "T08",
+          "cache_miss_plus_output_tokens": 775621,
+          "total_tokens": 32574156
+        },
+        {
+          "task_id": "T09",
+          "cache_miss_plus_output_tokens": 1180670,
+          "total_tokens": 27023352
+        },
+        {
+          "task_id": "T10",
+          "cache_miss_plus_output_tokens": 2023044,
+          "total_tokens": 58632271
+        }
+      ]
+    },
+    {
+      "model": "gemini-4-neon",
+      "reasoning_effort": "high",
+      "accounting": "Antigravity CLI total_tokens excludes reads. Add cache_read_tokens to obtain the inclusive total.",
+      "cache_miss_plus_output_tokens": 6369978,
+      "total_tokens": 158630704,
+      "tasks": [
+        {
+          "task_id": "T01",
+          "cache_miss_plus_output_tokens": 354725,
+          "total_tokens": 5159700
+        },
+        {
+          "task_id": "T02",
+          "cache_miss_plus_output_tokens": 296461,
+          "total_tokens": 4678338
+        },
+        {
+          "task_id": "T03",
+          "cache_miss_plus_output_tokens": 358961,
+          "total_tokens": 4496380
+        },
+        {
+          "task_id": "T04",
+          "cache_miss_plus_output_tokens": 359571,
+          "total_tokens": 6984385
+        },
+        {
+          "task_id": "T05",
+          "cache_miss_plus_output_tokens": 381496,
+          "total_tokens": 6977791
+        },
+        {
+          "task_id": "T06",
+          "cache_miss_plus_output_tokens": 327016,
+          "total_tokens": 4400188
+        },
+        {
+          "task_id": "T07",
+          "cache_miss_plus_output_tokens": 409984,
+          "total_tokens": 6998122
+        },
+        {
+          "task_id": "T08",
+          "cache_miss_plus_output_tokens": 908649,
+          "total_tokens": 46505899
+        },
+        {
+          "task_id": "T09",
+          "cache_miss_plus_output_tokens": 528279,
+          "total_tokens": 11988770
+        },
+        {
+          "task_id": "T10",
+          "cache_miss_plus_output_tokens": 2444836,
+          "total_tokens": 60441131
         }
       ]
     },
     {
       "model": "minimax-m4",
       "reasoning_effort": "max",
-      "accounting": "Recorded API input + cache creation + cache read + output. Incomplete response usage is counted as reported.",
+      "accounting": "MiniMax API usage from recorded requests. Partial responses contribute the counters actually received.",
+      "cache_miss_plus_output_tokens": 2947386,
       "total_tokens": 223094990,
       "tasks": [
         {
           "task_id": "T01",
-          "tokens": 3131200
+          "cache_miss_plus_output_tokens": 124896,
+          "total_tokens": 3131200
         },
         {
           "task_id": "T02",
-          "tokens": 2862111
+          "cache_miss_plus_output_tokens": 80595,
+          "total_tokens": 2862111
         },
         {
           "task_id": "T03",
-          "tokens": 16543197
+          "cache_miss_plus_output_tokens": 190073,
+          "total_tokens": 16543197
         },
         {
           "task_id": "T04",
-          "tokens": 4198959
+          "cache_miss_plus_output_tokens": 102627,
+          "total_tokens": 4198959
         },
         {
           "task_id": "T05",
-          "tokens": 15345338
+          "cache_miss_plus_output_tokens": 221402,
+          "total_tokens": 15345338
         },
         {
           "task_id": "T06",
-          "tokens": 14791488
+          "cache_miss_plus_output_tokens": 174716,
+          "total_tokens": 14791488
         },
         {
           "task_id": "T07",
-          "tokens": 12018299
+          "cache_miss_plus_output_tokens": 175619,
+          "total_tokens": 12018299
         },
         {
           "task_id": "T08",
-          "tokens": 31860881
+          "cache_miss_plus_output_tokens": 298709,
+          "total_tokens": 31860881
         },
         {
           "task_id": "T09",
-          "tokens": 34185977
+          "cache_miss_plus_output_tokens": 672521,
+          "total_tokens": 34185977
         },
         {
           "task_id": "T10",
-          "tokens": 88157540
+          "cache_miss_plus_output_tokens": 906228,
+          "total_tokens": 88157540
         }
       ]
     }

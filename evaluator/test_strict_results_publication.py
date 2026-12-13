@@ -26,7 +26,8 @@ class StrictPublicationTest(unittest.TestCase):
         groups = [node for node in ET.parse(RESULTS / 'model-score-leaderboard.svg').iter()
                   if 'data-model' in node.attrib]
         expected = sorted(summaries, key=lambda model: -summaries[model]['weighted_display_score'])
-        self.assertEqual([node.attrib['data-model'] for node in groups], expected)
+        chart_models = [model for model in expected if model != 'gpt-6.1-terra']
+        self.assertEqual([node.attrib['data-model'] for node in groups], chart_models)
         for node in groups:
             summary = summaries[node.attrib['data-model']]
             labels = [part.strip() for part in node.itertext() if part.strip()]
@@ -43,10 +44,10 @@ class StrictPublicationTest(unittest.TestCase):
             self.assertIn('results/model-score-leaderboard.svg', readme)
             self.assertIn('results/model-score-comparison.md', readme)
         overview = (RESULTS / 'README.md').read_text()
-        published = re.findall(r'^\| (\S+) \| \[summary\.json\]\(([^)]+)\) \| (\d+\.\d{6}) \|$',
+        published = re.findall(r'^\| [^|]+ \| \[summary\.json\]\(([^)]+)\) \| (\d+\.\d{6}) \|$',
                                overview, re.MULTILINE)
-        self.assertEqual(published, [(model, f'{model}/summary.json',
-                                     f"{summaries[model]['weighted_display_score']:.6f}")
+        self.assertEqual(published, [(f'{model}/summary.json',
+                                      f"{summaries[model]['weighted_display_score']:.6f}")
                                     for model in expected])
 
     def test_strict_scores_recompute_from_final_counts_inside_summary(self):
@@ -87,26 +88,59 @@ class StrictPublicationTest(unittest.TestCase):
         self.assertNotIn('previous_results_backup', inventory)
 
     def test_token_totals_preserve_complete_and_partial_final_counters(self):
-        records = {r['model']:r for r in read(RESULTS / 'token-usage.json')['models']}
+        usage = read(RESULTS / 'token-usage.json')
+        self.assertEqual(usage['schema_version'], 2)
+        records = {row['model']: row for row in usage['models']}
+        self.assertEqual(len(records), len(usage['models']))
+        self.assertLessEqual({path.parent.name for path in RESULTS.glob('*/summary.json')}, set(records))
+
+        miss = 'cache_miss_plus_output_tokens'
+        total = 'total_tokens'
         self.assertEqual(records['kimi-k3.1-pro']['reasoning_effort'], 'max')
-        self.assertEqual(records['kimi-k3.1-pro']['total_tokens'], 405087147)
-        self.assertEqual(records['claude-opus-5.5']['total_tokens'], 126636800)
-        self.assertEqual(records['claude-fable-5.2']['total_tokens'], 102366910)
-        self.assertIsNone(records['gpt-6.2-astra']['total_tokens'])
-        self.assertEqual(records['gpt-6.2-astra']['known_tokens_total'], 127316134)
-        self.assertEqual(records['gpt-6.2-astra']['missing_tasks'], ['T08'])
-        for model in records.values():
-            missing = [row['task_id'] for row in model['tasks'] if row['tokens'] is None]
-            known = sum(row['tokens'] for row in model['tasks'] if row['tokens'] is not None)
-            if missing:
-                self.assertIsNone(model['total_tokens'])
-                self.assertEqual(model['missing_tasks'], missing)
-                self.assertEqual(model['known_tokens_total'], known)
-            else:
-                self.assertEqual(model['total_tokens'], known)
-            self.assertEqual([r['task_id'] for r in model['tasks']], [f'T{i:02}' for i in range(1,11)])
-            for row in model['tasks']:
-                self.assertEqual(set(row), {'task_id', 'tokens'})
-                if row['tokens'] is not None:
-                    self.assertIs(type(row['tokens']), int)
-                    self.assertGreater(row['tokens'], 0)
+        self.assertEqual((records['kimi-k3.1-pro'][miss], records['kimi-k3.1-pro'][total]),
+                         (4311211, 405087147))
+        self.assertEqual((records['claude-opus-5.5'][miss], records['claude-opus-5.5'][total]),
+                         (2693748, 126636800))
+        self.assertEqual((records['claude-sonnet-5.5'][miss], records['claude-sonnet-5.5'][total]),
+                         (1898021, 126323951))
+        self.assertEqual((records['claude-fable-5.2'][miss], records['claude-fable-5.2'][total]),
+                         (7459160, 102366910))
+        self.assertEqual((records['gemini-4-carbon'][miss], records['gemini-4-carbon'][total]),
+                         (7972789, 165781252))
+        self.assertEqual((records['gemini-4-neon'][miss], records['gemini-4-neon'][total]),
+                         (6369978, 158630704))
+        astra = records['gpt-6.2-astra']
+        self.assertEqual(astra[f'known_{miss}'], 2849062)
+        self.assertEqual(astra[f'known_{total}'], 127316134)
+        self.assertEqual([row['task_id'] for row in astra['tasks'] if row[total] is None], ['T08'])
+
+        flash1017 = records['deepseek-v4.1-flash-1017']
+        self.assertEqual(flash1017['incomplete_usage_tasks'], ['T03', 'T09'])
+        self.assertEqual((flash1017[miss], flash1017[total]), (2765652, 248083156))
+
+        for name, model in records.items():
+            with self.subTest(model=name):
+                tasks = model['tasks']
+                self.assertEqual([row['task_id'] for row in tasks], [f'T{i:02}' for i in range(1, 11)])
+                expected_keys = {'task_id', miss, total}
+                if 'legacy_cli_tokens' in model:
+                    expected_keys.add('legacy_cli_tokens')
+                    self.assertEqual(model['legacy_cli_tokens'], sum(row['legacy_cli_tokens'] for row in tasks))
+                for row in tasks:
+                    self.assertEqual(set(row), expected_keys)
+                    if row[miss] is not None and row[total] is not None:
+                        self.assertLessEqual(row[miss], row[total])
+                for metric in (miss, total):
+                    known = [row[metric] for row in tasks if row[metric] is not None]
+                    for value in known:
+                        self.assertIs(type(value), int)
+                        self.assertGreaterEqual(value, 0)
+                    if len(known) == len(tasks):
+                        self.assertEqual(model[metric], sum(known))
+                        self.assertNotIn(f'known_{metric}', model)
+                    else:
+                        self.assertIsNone(model[metric])
+                        if known:
+                            self.assertEqual(model[f'known_{metric}'], sum(known))
+                        else:
+                            self.assertNotIn(f'known_{metric}', model)

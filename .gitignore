@@ -28,6 +28,8 @@ benchmark/npu-quality-gates.md
 !/results/claude-fable-5.2/summary.json
 !/results/gpt-6.2-astra/
 !/results/gpt-6.2-astra/summary.json
+!/results/gpt-6.3-astra/
+!/results/gpt-6.3-astra/summary.json
 !/results/gpt-6.2-sol/
 !/results/gpt-6.2-sol/summary.json
 !/results/gemini-4-carbon/
@@ -40,6 +42,8 @@ benchmark/npu-quality-gates.md
 !/results/claude-sonnet-5.5/summary.json
 !/results/deepseek-flash/
 !/results/deepseek-flash/summary.json
+!/results/deepseek-v4.1-flash-1017/
+!/results/deepseek-v4.1-flash-1017/summary.json
 !/results/glm-5.4/
 !/results/glm-5.4/summary.json
 !/results/minimax-m4/
@@ -56,6 +60,8 @@ benchmark/npu-quality-gates.md
 !/results/gpt-6-sol/summary.json
 !/results/gpt-6.1-sol/
 !/results/gpt-6.1-sol/summary.json
+!/results/gpt-6.1-terra/
+!/results/gpt-6.1-terra/summary.json
 !/results/kimi-k3/
 !/results/kimi-k3/summary.json
 !/results/kimi-k3.1-pro/

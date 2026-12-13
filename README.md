@@ -42,7 +42,9 @@
 
 [![Model weighted score leaderboard](results/model-score-leaderboard.svg)](https://dicd.easysilicon.top)
 
-Weighted display scores across T01–T10 for 18 models (out of 125, including delivery deductions; T10 uses strict V1 numerical precision and the v16 whole-design area/energy + PE-internal timing scope).
+The chart shows weighted T01–T10 scores for 20 of the 21 evaluated models (out of 125, including delivery deductions; T10 uses strict V1 numerical precision and the v16 whole-design area/energy + PE-internal timing scope).
+
+GPT-6.3-Astra (`high`, Codex CLI 0.177.3) leads the current leaderboard with **93.15/125**. [Final scores](results/gpt-6.3-astra/summary.json)
 
 Details: [live leaderboard](https://dicd.easysilicon.top) · [per-task comparison & failure analysis](results/model-score-comparison.md) · [token usage](results/token-usage.md) · [result archive & dev time](results/README.md) · [PPA formula audit](results/ppa-formula-audit-20261021.json)
 
