@@ -1,7 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1361" viewBox="0 0 1200 1361" role="img" aria-labelledby="title desc">
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1420" viewBox="0 0 1200 1420" role="img" aria-labelledby="title desc">
 <title id="title">Digital IC Design Benchmark: weighted model scores</title>
 <desc id="desc">Selected historical pilot results sorted by unrounded weighted score.</desc>
-<rect width="1200" height="1302" rx="18" fill="#ffffff"/>
+<rect width="1200" height="1420" rx="18" fill="#ffffff"/>
 <g font-family="Inter, Arial, sans-serif">
 <text x="48" y="61" fill="#18212f" font-size="30" font-weight="700">Digital IC Design Benchmark</text>
 <text x="48" y="93" fill="#526174" font-size="16">Historical pilot · weighted score / 125 · T01–T10 · T10 v16</text>
@@ -69,101 +69,109 @@
 <rect x="430" y="548" width="402.16" height="25" rx="6" fill="#d78565"/>
 <text x="1090" y="567" fill="#18212f" font-size="19" font-weight="700">78.55</text>
 </g>
-<g data-model="gpt-6-astra" data-status="complete" data-score="75.9660695345913">
+<g data-model="deepseek-v4.1-flash-1214" data-status="complete" data-score="78.46193414096518">
 <text x="50" y="626" fill="#586779" font-size="16">09</text>
-<text x="92" y="619" fill="#18212f" font-size="19" font-weight="600">GPT-6-Astra</text>
-<text x="92" y="640" fill="#586779" font-size="14">Codex CLI 0.160.0 · effort: high</text>
+<text x="92" y="619" fill="#18212f" font-size="19" font-weight="600">DS V4.1 Flash 1214</text>
+<text x="92" y="640" fill="#586779" font-size="14">DSH CLI 0.2.2 · effort: max</text>
 <rect x="430" y="607" width="640" height="25" rx="6" fill="#edf1f5"/>
-<rect x="430" y="607" width="388.95" height="25" rx="6" fill="#10A37F"/>
-<text x="1090" y="626" fill="#18212f" font-size="19" font-weight="700">75.97</text>
+<rect x="430" y="607" width="401.73" height="25" rx="6" fill="#7460bf"/>
+<text x="1090" y="626" fill="#18212f" font-size="19" font-weight="700">78.46</text>
 </g>
-<g data-model="gpt-6.1-sol" data-status="complete" data-score="74.7232258783298">
+<g data-model="gpt-6-astra" data-status="complete" data-score="75.9660695345913">
 <text x="50" y="685" fill="#586779" font-size="16">10</text>
-<text x="92" y="678" fill="#18212f" font-size="19" font-weight="600">GPT-6.1-Sol</text>
+<text x="92" y="678" fill="#18212f" font-size="19" font-weight="600">GPT-6-Astra</text>
 <text x="92" y="699" fill="#586779" font-size="14">Codex CLI 0.160.0 · effort: high</text>
 <rect x="430" y="666" width="640" height="25" rx="6" fill="#edf1f5"/>
-<rect x="430" y="666" width="382.58" height="25" rx="6" fill="#10A37F"/>
-<text x="1090" y="685" fill="#18212f" font-size="19" font-weight="700">74.72</text>
+<rect x="430" y="666" width="388.95" height="25" rx="6" fill="#10A37F"/>
+<text x="1090" y="685" fill="#18212f" font-size="19" font-weight="700">75.97</text>
+</g>
+<g data-model="gpt-6.1-sol" data-status="complete" data-score="74.7232258783298">
+<text x="50" y="744" fill="#586779" font-size="16">11</text>
+<text x="92" y="737" fill="#18212f" font-size="19" font-weight="600">GPT-6.1-Sol</text>
+<text x="92" y="758" fill="#586779" font-size="14">Codex CLI 0.160.0 · effort: high</text>
+<rect x="430" y="725" width="640" height="25" rx="6" fill="#edf1f5"/>
+<rect x="430" y="725" width="382.58" height="25" rx="6" fill="#10A37F"/>
+<text x="1090" y="744" fill="#18212f" font-size="19" font-weight="700">74.72</text>
 </g>
 <g data-model="kimi-k3.1-pro" data-status="complete" data-score="74.5766799319793">
-<text x="50" y="744" fill="#586779" font-size="16">11</text>
-<text x="92" y="737" fill="#18212f" font-size="19" font-weight="600">Kimi K3.1 Pro</text>
-<text x="92" y="758" fill="#586779" font-size="14">Kimi CLI 2.3.1 · effort: max</text>
-<rect x="430" y="725" width="640" height="25" rx="6" fill="#edf1f5"/>
-<rect x="430" y="725" width="381.83" height="25" rx="6" fill="#7460bf"/>
-<text x="1090" y="744" fill="#18212f" font-size="19" font-weight="700">74.58</text>
+<text x="50" y="803" fill="#586779" font-size="16">12</text>
+<text x="92" y="796" fill="#18212f" font-size="19" font-weight="600">Kimi K3.1 Pro</text>
+<text x="92" y="817" fill="#586779" font-size="14">Kimi CLI 2.3.1 · effort: max</text>
+<rect x="430" y="784" width="640" height="25" rx="6" fill="#edf1f5"/>
+<rect x="430" y="784" width="381.83" height="25" rx="6" fill="#7460bf"/>
+<text x="1090" y="803" fill="#18212f" font-size="19" font-weight="700">74.58</text>
 </g>
 <g data-model="gpt-6-sol" data-status="complete" data-score="73.041966385773">
-<text x="50" y="803" fill="#586779" font-size="16">12</text>
-<text x="92" y="796" fill="#18212f" font-size="19" font-weight="600">GPT-6-Sol</text>
-<text x="92" y="817" fill="#586779" font-size="14">Codex CLI 0.160.0 · effort: high</text>
-<rect x="430" y="784" width="640" height="25" rx="6" fill="#edf1f5"/>
-<rect x="430" y="784" width="373.97" height="25" rx="6" fill="#10A37F"/>
-<text x="1090" y="803" fill="#18212f" font-size="19" font-weight="700">73.04</text>
+<text x="50" y="862" fill="#586779" font-size="16">13</text>
+<text x="92" y="855" fill="#18212f" font-size="19" font-weight="600">GPT-6-Sol</text>
+<text x="92" y="876" fill="#586779" font-size="14">Codex CLI 0.160.0 · effort: high</text>
+<rect x="430" y="843" width="640" height="25" rx="6" fill="#edf1f5"/>
+<rect x="430" y="843" width="373.97" height="25" rx="6" fill="#10A37F"/>
+<text x="1090" y="862" fill="#18212f" font-size="19" font-weight="700">73.04</text>
 </g>
 <g data-model="gpt-5.6-sol" data-status="complete" data-score="72.5314561217266">
-<text x="50" y="862" fill="#586779" font-size="16">13</text>
-<text x="92" y="855" fill="#18212f" font-size="19" font-weight="600">GPT-5.6-Sol</text>
-<text x="92" y="876" fill="#586779" font-size="14">Codex CLI 0.162.1 · effort: high</text>
-<rect x="430" y="843" width="640" height="25" rx="6" fill="#edf1f5"/>
-<rect x="430" y="843" width="371.36" height="25" rx="6" fill="#10A37F"/>
-<text x="1090" y="862" fill="#18212f" font-size="19" font-weight="700">72.53</text>
+<text x="50" y="921" fill="#586779" font-size="16">14</text>
+<text x="92" y="914" fill="#18212f" font-size="19" font-weight="600">GPT-5.6-Sol</text>
+<text x="92" y="935" fill="#586779" font-size="14">Codex CLI 0.162.1 · effort: high</text>
+<rect x="430" y="902" width="640" height="25" rx="6" fill="#edf1f5"/>
+<rect x="430" y="902" width="371.36" height="25" rx="6" fill="#10A37F"/>
+<text x="1090" y="921" fill="#18212f" font-size="19" font-weight="700">72.53</text>
 </g>
 <g data-model="glm-5.4" data-status="complete" data-score="69.40240963660818">
-<text x="50" y="921" fill="#586779" font-size="16">14</text>
-<text x="92" y="914" fill="#18212f" font-size="19" font-weight="600">GLM-5.4</text>
-<text x="92" y="935" fill="#586779" font-size="14">ZCode CLI 4.0.0-50 · effort: max</text>
-<rect x="430" y="902" width="640" height="25" rx="6" fill="#edf1f5"/>
-<rect x="430" y="902" width="355.34" height="25" rx="6" fill="#2386ee"/>
-<text x="1090" y="921" fill="#18212f" font-size="19" font-weight="700">69.40</text>
+<text x="50" y="980" fill="#586779" font-size="16">15</text>
+<text x="92" y="973" fill="#18212f" font-size="19" font-weight="600">GLM-5.4</text>
+<text x="92" y="994" fill="#586779" font-size="14">ZCode CLI 4.0.0-50 · effort: max</text>
+<rect x="430" y="961" width="640" height="25" rx="6" fill="#edf1f5"/>
+<rect x="430" y="961" width="355.34" height="25" rx="6" fill="#2386ee"/>
+<text x="1090" y="980" fill="#18212f" font-size="19" font-weight="700">69.40</text>
 </g>
 <g data-model="glm-5.3" data-status="complete" data-score="66.7121087238878">
-<text x="50" y="980" fill="#586779" font-size="16">15</text>
-<text x="92" y="973" fill="#18212f" font-size="19" font-weight="600">GLM-5.3</text>
-<text x="92" y="994" fill="#586779" font-size="14">ZCode CLI 0.17.0 · effort: max</text>
-<rect x="430" y="961" width="640" height="25" rx="6" fill="#edf1f5"/>
-<rect x="430" y="961" width="341.57" height="25" rx="6" fill="#2386ee"/>
-<text x="1090" y="980" fill="#18212f" font-size="19" font-weight="700">66.71</text>
+<text x="50" y="1039" fill="#586779" font-size="16">16</text>
+<text x="92" y="1032" fill="#18212f" font-size="19" font-weight="600">GLM-5.3</text>
+<text x="92" y="1053" fill="#586779" font-size="14">ZCode CLI 0.17.0 · effort: max</text>
+<rect x="430" y="1020" width="640" height="25" rx="6" fill="#edf1f5"/>
+<rect x="430" y="1020" width="341.57" height="25" rx="6" fill="#2386ee"/>
+<text x="1090" y="1039" fill="#18212f" font-size="19" font-weight="700">66.71</text>
 </g>
 <g data-model="deepseek-v4.1-flash-1017" data-status="complete" data-score="65.60350530202847">
-<text x="50" y="1039" fill="#586779" font-size="16">16</text>
-<text x="92" y="1032" fill="#18212f" font-size="19" font-weight="600">DS V4.1 Flash 1017</text>
-<text x="92" y="1053" fill="#586779" font-size="14">DSH CLI 0.2.2 · effort: max</text>
-<rect x="430" y="1020" width="640" height="25" rx="6" fill="#edf1f5"/>
-<rect x="430" y="1020" width="335.89" height="25" rx="6" fill="#7460bf"/>
-<text x="1090" y="1039" fill="#18212f" font-size="19" font-weight="700">65.60</text>
+<text x="50" y="1098" fill="#586779" font-size="16">17</text>
+<text x="92" y="1091" fill="#18212f" font-size="19" font-weight="600">DS V4.1 Flash 1017</text>
+<text x="92" y="1112" fill="#586779" font-size="14">DSH CLI 0.2.2 · effort: max</text>
+<rect x="430" y="1079" width="640" height="25" rx="6" fill="#edf1f5"/>
+<rect x="430" y="1079" width="335.89" height="25" rx="6" fill="#7460bf"/>
+<text x="1090" y="1098" fill="#18212f" font-size="19" font-weight="700">65.60</text>
 </g>
 <g data-model="minimax-m4" data-status="complete" data-score="62.91843713627592">
-<text x="50" y="1098" fill="#586779" font-size="16">17</text>
-<text x="92" y="1091" fill="#18212f" font-size="19" font-weight="600">MiniMax M4</text>
-<text x="92" y="1112" fill="#586779" font-size="14">mcode 0.8.2 · effort: max</text>
-<rect x="430" y="1079" width="640" height="25" rx="6" fill="#edf1f5"/>
-<rect x="430" y="1079" width="322.14" height="25" rx="6" fill="#d55d79"/>
-<text x="1090" y="1098" fill="#18212f" font-size="19" font-weight="700">62.92</text>
+<text x="50" y="1157" fill="#586779" font-size="16">18</text>
+<text x="92" y="1150" fill="#18212f" font-size="19" font-weight="600">MiniMax M4</text>
+<text x="92" y="1171" fill="#586779" font-size="14">mcode 0.8.2 · effort: max</text>
+<rect x="430" y="1138" width="640" height="25" rx="6" fill="#edf1f5"/>
+<rect x="430" y="1138" width="322.14" height="25" rx="6" fill="#d55d79"/>
+<text x="1090" y="1157" fill="#18212f" font-size="19" font-weight="700">62.92</text>
 </g>
 <g data-model="kimi-k3" data-status="complete" data-score="55.6185027263406">
-<text x="50" y="1157" fill="#586779" font-size="16">18</text>
-<text x="92" y="1150" fill="#18212f" font-size="19" font-weight="600">Kimi K3</text>
-<text x="92" y="1171" fill="#586779" font-size="14">Kimi CLI 2.1.1 · effort: max</text>
-<rect x="430" y="1138" width="640" height="25" rx="6" fill="#edf1f5"/>
-<rect x="430" y="1138" width="284.77" height="25" rx="6" fill="#7460bf"/>
-<text x="1090" y="1157" fill="#18212f" font-size="19" font-weight="700">55.62</text>
+<text x="50" y="1216" fill="#586779" font-size="16">19</text>
+<text x="92" y="1209" fill="#18212f" font-size="19" font-weight="600">Kimi K3</text>
+<text x="92" y="1230" fill="#586779" font-size="14">Kimi CLI 2.1.1 · effort: max</text>
+<rect x="430" y="1197" width="640" height="25" rx="6" fill="#edf1f5"/>
+<rect x="430" y="1197" width="284.77" height="25" rx="6" fill="#7460bf"/>
+<text x="1090" y="1216" fill="#18212f" font-size="19" font-weight="700">55.62</text>
 </g>
 <g data-model="deepseek-flash" data-status="complete" data-score="52.4497601698073">
-<text x="50" y="1216" fill="#586779" font-size="16">19</text>
-<text x="92" y="1209" fill="#18212f" font-size="19" font-weight="600">DS V4.1 Flash</text>
-<text x="92" y="1230" fill="#586779" font-size="14">Claude Code 2.1.183 · effort: high</text>
-<rect x="430" y="1197" width="640" height="25" rx="6" fill="#edf1f5"/>
-<rect x="430" y="1197" width="268.54" height="25" rx="6" fill="#7460bf"/>
-<text x="1090" y="1216" fill="#18212f" font-size="19" font-weight="700">52.45</text>
+<text x="50" y="1275" fill="#586779" font-size="16">20</text>
+<text x="92" y="1268" fill="#18212f" font-size="19" font-weight="600">DS V4.1 Flash</text>
+<text x="92" y="1289" fill="#586779" font-size="14">Claude Code 2.1.183 · effort: high</text>
+<rect x="430" y="1256" width="640" height="25" rx="6" fill="#edf1f5"/>
+<rect x="430" y="1256" width="268.54" height="25" rx="6" fill="#7460bf"/>
+<text x="1090" y="1275" fill="#18212f" font-size="19" font-weight="700">52.45</text>
 </g>
 <g data-model="glm-5.3-flash" data-status="complete" data-score="45.5544398131816">
-<text x="50" y="1275" fill="#586779" font-size="16">20</text>
-<text x="92" y="1268" fill="#18212f" font-size="19" font-weight="600">GLM-5.3-Flash</text>
-<text x="92" y="1289" fill="#586779" font-size="14">ZCode CLI 0.17.0 · effort: max</text>
-<rect x="430" y="1256" width="640" height="25" rx="6" fill="#edf1f5"/>
-<rect x="430" y="1256" width="233.24" height="25" rx="6" fill="#2386ee"/>
-<text x="1090" y="1275" fill="#18212f" font-size="19" font-weight="700">45.55</text>
+<text x="50" y="1334" fill="#586779" font-size="16">21</text>
+<text x="92" y="1327" fill="#18212f" font-size="19" font-weight="600">GLM-5.3-Flash</text>
+<text x="92" y="1348" fill="#586779" font-size="14">ZCode CLI 0.17.0 · effort: max</text>
+<rect x="430" y="1315" width="640" height="25" rx="6" fill="#edf1f5"/>
+<rect x="430" y="1315" width="233.24" height="25" rx="6" fill="#2386ee"/>
+<text x="1090" y="1334" fill="#18212f" font-size="19" font-weight="700">45.55</text>
 </g>
-<text x="48" y="1336" fill="#586779" font-size="14">Strict exact-dot-v1 · T10 v16: whole-design area/energy, PE-internal timing.</text>
+<text x="48" y="1395" fill="#586779" font-size="14">Strict exact-dot-v1 · T10 v16: whole-design area/energy, PE-internal timing.</text>
 </g></svg>

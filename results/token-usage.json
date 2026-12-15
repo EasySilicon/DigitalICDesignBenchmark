@@ -129,6 +129,65 @@
       ]
     },
     {
+      "model": "deepseek-v4.1-flash-1214",
+      "reasoning_effort": "max",
+      "accounting": "DeepSeek API returned usage counters for every request across all ten tasks.",
+      "cache_miss_plus_output_tokens": 4132413,
+      "total_tokens": 386723389,
+      "tasks": [
+        {
+          "task_id": "T01",
+          "cache_miss_plus_output_tokens": 128215,
+          "total_tokens": 2530391
+        },
+        {
+          "task_id": "T02",
+          "cache_miss_plus_output_tokens": 136584,
+          "total_tokens": 4888456
+        },
+        {
+          "task_id": "T03",
+          "cache_miss_plus_output_tokens": 164753,
+          "total_tokens": 6519569
+        },
+        {
+          "task_id": "T04",
+          "cache_miss_plus_output_tokens": 203417,
+          "total_tokens": 8904345
+        },
+        {
+          "task_id": "T05",
+          "cache_miss_plus_output_tokens": 219445,
+          "total_tokens": 9106485
+        },
+        {
+          "task_id": "T06",
+          "cache_miss_plus_output_tokens": 324567,
+          "total_tokens": 11683927
+        },
+        {
+          "task_id": "T07",
+          "cache_miss_plus_output_tokens": 209848,
+          "total_tokens": 8475064
+        },
+        {
+          "task_id": "T08",
+          "cache_miss_plus_output_tokens": 527591,
+          "total_tokens": 77160935
+        },
+        {
+          "task_id": "T09",
+          "cache_miss_plus_output_tokens": 685782,
+          "total_tokens": 126945238
+        },
+        {
+          "task_id": "T10",
+          "cache_miss_plus_output_tokens": 1532211,
+          "total_tokens": 130508979
+        }
+      ]
+    },
+    {
       "model": "kimi-k3",
       "reasoning_effort": "max",
       "accounting": "Native Kimi usage events, including cache creation and cache reads.",

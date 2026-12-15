@@ -44,6 +44,8 @@ benchmark/npu-quality-gates.md
 !/results/deepseek-flash/summary.json
 !/results/deepseek-v4.1-flash-1017/
 !/results/deepseek-v4.1-flash-1017/summary.json
+!/results/deepseek-v4.1-flash-1214/
+!/results/deepseek-v4.1-flash-1214/summary.json
 !/results/glm-5.4/
 !/results/glm-5.4/summary.json
 !/results/minimax-m4/

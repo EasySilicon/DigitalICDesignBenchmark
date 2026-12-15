@@ -1,6 +1,6 @@
 # Published model results
 
-This directory contains twenty-one models' T01–T10 historical pilot records. Benchmark v1 retains strict `exact-dot-v1` precision. The MMA-inspired relaxed envelope is diagnostic only; relaxed official precision is reserved for benchmark v2.
+This directory contains twenty-two models' T01–T10 historical pilot records. Benchmark v1 retains strict `exact-dot-v1` precision. The MMA-inspired relaxed envelope is diagnostic only; relaxed official precision is reserved for benchmark v2.
 
 The [current T10 acceptance inventory](t10-strict-functional-retest-20261106.json) describes the strict 2,898-case stream plus a reset probe. Scores use the strict numerical profile. The T10 v16 reference measures whole-design area and energy and PE-internal timing, with mapped zero-wire peripheral power. Raw grading evidence stays outside this directory.
 
@@ -17,6 +17,7 @@ Scoring: functionality /50, PPA /70, time /5. Weights: T01/T02 3% each; T03–T0
 | gemini-4-carbon | [summary.json](gemini-4-carbon/summary.json) | 82.459929 |
 | claude-sonnet-5.5 | [summary.json](claude-sonnet-5.5/summary.json) | 80.622595 |
 | claude-opus-5.5 | [summary.json](claude-opus-5.5/summary.json) | 78.547838 |
+| DS V4.1 Flash 1214 | [summary.json](deepseek-v4.1-flash-1214/summary.json) | 78.461934 |
 | gpt-6-astra | [summary.json](gpt-6-astra/summary.json) | 75.966070 |
 | gpt-6.1-sol | [summary.json](gpt-6.1-sol/summary.json) | 74.723226 |
 | kimi-k3.1-pro | [summary.json](kimi-k3.1-pro/summary.json) | 74.576680 |
@@ -30,6 +31,8 @@ Scoring: functionality /50, PPA /70, time /5. Weights: T01/T02 3% each; T03–T0
 | DS V4.1 Flash | [summary.json](deepseek-flash/summary.json) | 52.449760 |
 | glm-5.3-flash | [summary.json](glm-5.3-flash/summary.json) | 45.554440 |
 
+The 1214 label identifies the December 14 run of `deepseek-flash`. The API returned the model alias without an independent build identifier.
+
 Each model directory publishes exactly one `summary.json`, validated by [result.schema.json](result.schema.json). It contains ten final task results, score totals, weights and experiment settings. It also records final group counts, physical metrics and T10 scoring policy and reference IDs where available. Missing historical details are represented by `null`. There are no separate `Txx.json` copies.
 
 Final summaries exclude replay history, evaluator repair notes, old scores, original report paths/hashes and archive pointers. Raw grading reports, per-case diagnostics, snapshots and measurement evidence stay outside version control. The explicit allowlist in `.gitignore` controls publication.
@@ -42,6 +45,7 @@ Each task's development duration is recorded in `tasks[].elapsed_seconds` in its
 
 | Model | T01–T10 total | T10 |
 |---|---:|---:|
+| DS V4.1 Flash 1214 | 6 h 9 min 3 s | 2 h 10 min 32 s |
 | gpt-6.3-astra | 5 h 35 min 58 s | 1 h 29 min 15 s |
 | DS V4.1 Flash 1017 | 7 h 31 min 49 s | 1 h 55 min 4 s |
 | gpt-6.1-terra | 9 h 30 min 6 s | 3 h 58 min 47 s |
