@@ -1,0 +1,6 @@
+{
+  "top": "transactional_store",
+  "scenarios": 20,
+  "case_select": true,
+  "clock_ns": 12
+}

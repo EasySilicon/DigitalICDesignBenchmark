@@ -1,0 +1,6 @@
+{
+  "top": "rate_fir",
+  "scenarios": 10,
+  "case_select": true,
+  "clock_ns": 12
+}

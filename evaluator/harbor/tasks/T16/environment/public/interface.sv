@@ -1,0 +1,26 @@
+module sparse_mac (
+    input  logic        clk, rst_n,
+    input  logic        job_valid,
+    output logic        job_ready,
+    input  logic [4:0]  job_rows,
+    input  logic [5:0]  job_b_count,
+    input  logic [6:0]  job_a0_count, job_a1_count,
+    input  logic        b_valid,
+    output logic        b_ready,
+    input  logic [3:0]  b_col,
+    input  logic signed [7:0] b_value,
+    input  logic        a0_valid,
+    output logic        a0_ready,
+    input  logic [3:0]  a0_row, a0_col,
+    input  logic signed [7:0] a0_value,
+    input  logic        a1_valid,
+    output logic        a1_ready,
+    input  logic [3:0]  a1_row, a1_col,
+    input  logic signed [7:0] a1_value,
+    output logic        out_valid,
+    input  logic        out_ready,
+    output logic [3:0]  out_row,
+    output logic signed [15:0] out_value,
+    output logic        out_last
+);
+endmodule

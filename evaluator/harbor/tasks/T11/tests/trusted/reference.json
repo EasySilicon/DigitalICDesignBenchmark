@@ -1,0 +1,72 @@
+{
+  "task": "T11",
+  "profile": {
+    "tests": {
+      "check.cpp": "ac60e00f09e8412956117c82bab4cf799c42565f2cf7e8fc8d47e05a9a54d206",
+      "dma.py": "25be4d602b94694767f3c76ecc81cd88cff47f59ccb3f54fe7d43e3d141d132d",
+      "formal.json": "0e467d181cb4ef3e9fb171d469390cafb4ab5183ccac76e8a9da2e3b8e25e1da",
+      "formal.sv": "cab2be95c39f9d0bcb66914aa856e9a9ff27652095df25950de3a7774eba9101",
+      "interface.sv": "570d410de8a5eaa543833eeb7fccff535fe4094264db6ec34190913404ce8e18",
+      "oracle.py": "8ebbb86963a137e243fca31a7e3b585f487c5cd6027d3a4f4bb773c8c32ddd93",
+      "task.json": "884411c715aeddbec86884a160664c055065cc9a98e55767e8887b39c347890f",
+      "vectors.py": "16d2afaa96e00b6ed23384a220951b51547519af847637d09fb7da6b7f11baf4"
+    },
+    "engine": {
+      "common.py": "99512fecc449e0e3897c8c9ec29ef6bea557f2f98d6c061e605abf73265f8e61",
+      "fanout.py": "b764fedbb8a21c151b436f2b1c97df8c23a03671b3f2ff1288aac53173c64195",
+      "formal.py": "2104334f29f0dab824be848fe57b927019e9e899b3815f9ea80dcd1ca4c2ff9e",
+      "grade130.py": "ca50f8bb4b7dffad71be90c43fce8fce4d2e4396ffef3ebee1ea16fb8d29bcd2",
+      "map.py": "314968849318f56022fb55a9a443fbbf7d14dee252f1db0287119f3a89bff1cd",
+      "simulate.py": "9c9c1f91d842bf2d9ef7617443a6b8c371693abae2e03576ec79b9a7c8e5e510",
+      "timing.tcl": "87337e6666556e9f72a889639233aace2dfae4a4dec47b2c37817ea20cb42da4"
+    },
+    "tools": [
+      "0192f63913bdff347912602315504d5a6ed9e3ff8fbf0dbcdc7c33e5b66681d9",
+      "c431fcbda03829b2e06955be1b52186de2fcbd40415e86abad4704fb994bf40a",
+      "56e0d554ed1b7940883eda3456f92f310b3a55d49507771042ad9069afec68e4",
+      "4a9360b42b32578715f5050362b6a44bdd67cfdd1c7f89605f22210c2c55b15d",
+      "d047da5aeaf745dac4446ed52a477573102dd982de9b53be15030738b19975ee",
+      "83d8e9d1dbbf988a8e11e1d0489ec604a7036194ec9987b61c914d4db8147efa",
+      "4cdcd277af9fee58ecbc919e8072170c9b9873034a45659ea26d9e6b16698249",
+      "ec0e1067a35c8bf20b11e58d1e8ac53326067e4dac84a125cc1b917a3518d0d9"
+    ]
+  },
+  "functional_points": 60.0,
+  "ppa_points": 30.0,
+  "total": 90.0,
+  "passed": true,
+  "functional": {
+    "scenarios": 52,
+    "passed_scenarios": 52,
+    "all_passed": true,
+    "perf_cycles": 24067
+  },
+  "formal": {
+    "depth": 18,
+    "properties": "cab2be95c39f9d0bcb66914aa856e9a9ff27652095df25950de3a7774eba9101",
+    "assertions": 7,
+    "covers": 1,
+    "safety": "pass",
+    "cover": "pass"
+  },
+  "dynamic_points": 45.0,
+  "formal_points": 15.0,
+  "metrics": {
+    "area_um2": 263599.0624,
+    "setup_wns_ns": 5.327892,
+    "period_ns": 6.672108,
+    "power_w": 0.08599665,
+    "netlist": "752e7f0d5a48cee6208bad5aa3999564e0836872c125c4c74a5d3f96e1dff9f7",
+    "perf_time_ns": 160577.62323599998
+  },
+  "points": {
+    "area_um2": 11.25,
+    "perf_time_ns": 11.25,
+    "power_w": 7.5
+  },
+  "status": "measured",
+  "source": {
+    "dma_2d.sv": "05eb0bf72f3307610da447cad67bfdb6efe9a379849b1a86ec1ca14e85e34873",
+    "filelist.f": "efa432d828c4f6f5bfde45cc4c702412469bc44ead0d8ec2329ff4944ae0fb24"
+  }
+}

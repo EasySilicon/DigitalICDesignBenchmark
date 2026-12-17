@@ -1,0 +1,6 @@
+{
+  "top": "canonical_decoder",
+  "scenarios": 24,
+  "case_select": true,
+  "clock_ns": 12
+}

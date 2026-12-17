@@ -1,5 +1,7 @@
 # Public executable examples for independent port-level checking
 
+The [T11–T20 Harbor pilot](harbor/README.md) includes SKY130HD reference RTL, simulation, bounded formal checks and PPA scoring. It is separate from the frozen ASAP7 leaderboard.
+
 Current physical evaluations use a **60-minute wall-clock limit per seed for T01–T09 and 120 minutes for T10**. A timeout retains artifacts and does not discard other completed seeds. Score valid completed measurements; with none available, PPA and time points are zero. See the [physical runtime policy](../benchmark/physical-runtime-policy.md).
 
 [中文](README.md)

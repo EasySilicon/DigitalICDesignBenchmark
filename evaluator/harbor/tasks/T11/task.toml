@@ -1,0 +1,32 @@
+schema_version = "1.4"
+artifacts = ["/work/rtl"]
+[task]
+name = "digitalic-pilot/dma-2d"
+description = "二维多队列 DMA · 从规格实现 RTL"
+[metadata]
+task_id = "T11"
+task_version = 2
+category = "digital-rtl"
+difficulty = "hard"
+language = "zh-CN"
+top_module = "dma_2d"
+pdk_profile = "sky130hd-post-synth-ppa"
+[agent]
+timeout_sec = 14400.0
+[environment]
+docker_image = "digitalic-pilot/sky130-solver:1"
+workdir = "/work"
+network_mode = "no-network"
+cpus = 3
+memory_mb = 16384
+storage_mb = 16384
+[verifier]
+timeout_sec = 3600.0
+environment_mode = "separate"
+[verifier.environment]
+docker_image = "digitalic-pilot/sky130-verifier:1"
+workdir = "/tests"
+network_mode = "no-network"
+cpus = 3
+memory_mb = 16384
+storage_mb = 16384

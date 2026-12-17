@@ -1,0 +1,69 @@
+{
+  "task": "T16",
+  "profile": {
+    "tests": {
+      "formal.json": "c968ae3a65c9effdd309ca994aec1e990e90ffe72f187277a562518183178653",
+      "formal.sv": "74ead109f2d032734234958cf7d1c2c6ac2577e62822d2589def7754f91f356e",
+      "interface.sv": "84129453c7b5ad1baa33690eaf500b7a2ea240b18cef34173c02784dc8ec547a",
+      "task.json": "35c8fd68428e3a64ea46543312eeee7de2f3a6f3a6cd9b5f3a48fd27c515c34c",
+      "tb.sv": "e09fa0efc3efad7de3392e643bb6f5bb0e3d78569a65ea295d123df09d032211"
+    },
+    "engine": {
+      "common.py": "99512fecc449e0e3897c8c9ec29ef6bea557f2f98d6c061e605abf73265f8e61",
+      "fanout.py": "b764fedbb8a21c151b436f2b1c97df8c23a03671b3f2ff1288aac53173c64195",
+      "formal.py": "2104334f29f0dab824be848fe57b927019e9e899b3815f9ea80dcd1ca4c2ff9e",
+      "grade130.py": "ca50f8bb4b7dffad71be90c43fce8fce4d2e4396ffef3ebee1ea16fb8d29bcd2",
+      "map.py": "314968849318f56022fb55a9a443fbbf7d14dee252f1db0287119f3a89bff1cd",
+      "simulate.py": "9c9c1f91d842bf2d9ef7617443a6b8c371693abae2e03576ec79b9a7c8e5e510",
+      "timing.tcl": "87337e6666556e9f72a889639233aace2dfae4a4dec47b2c37817ea20cb42da4"
+    },
+    "tools": [
+      "0192f63913bdff347912602315504d5a6ed9e3ff8fbf0dbcdc7c33e5b66681d9",
+      "c431fcbda03829b2e06955be1b52186de2fcbd40415e86abad4704fb994bf40a",
+      "56e0d554ed1b7940883eda3456f92f310b3a55d49507771042ad9069afec68e4",
+      "4a9360b42b32578715f5050362b6a44bdd67cfdd1c7f89605f22210c2c55b15d",
+      "d047da5aeaf745dac4446ed52a477573102dd982de9b53be15030738b19975ee",
+      "83d8e9d1dbbf988a8e11e1d0489ec604a7036194ec9987b61c914d4db8147efa",
+      "4cdcd277af9fee58ecbc919e8072170c9b9873034a45659ea26d9e6b16698249",
+      "ec0e1067a35c8bf20b11e58d1e8ac53326067e4dac84a125cc1b917a3518d0d9"
+    ]
+  },
+  "functional_points": 60.0,
+  "ppa_points": 30.0,
+  "total": 90.0,
+  "passed": true,
+  "functional": {
+    "scenarios": 11,
+    "passed_scenarios": 11,
+    "all_passed": true,
+    "perf_cycles": 135
+  },
+  "formal": {
+    "depth": 24,
+    "properties": "74ead109f2d032734234958cf7d1c2c6ac2577e62822d2589def7754f91f356e",
+    "assertions": 3,
+    "covers": 1,
+    "safety": "pass",
+    "cover": "pass"
+  },
+  "dynamic_points": 45.0,
+  "formal_points": 15.0,
+  "metrics": {
+    "area_um2": 54081.8688,
+    "setup_wns_ns": 6.935461,
+    "period_ns": 5.064539,
+    "power_w": 0.0047116368,
+    "netlist": "4a85bc9cd91b0a141367923d4764a6df7eade51880041d7b72b9afe72a2ce324",
+    "perf_time_ns": 683.712765
+  },
+  "points": {
+    "area_um2": 11.25,
+    "perf_time_ns": 11.249999999999998,
+    "power_w": 7.5
+  },
+  "status": "measured",
+  "source": {
+    "filelist.f": "6608bcbc9d6c994e964d4a50f59de2580e4f85ef8f21d91a2f301aeec191e3e7",
+    "sparse_mac.sv": "8d9e7dd622537551d5c468c315dd64725e541035fa202336a5198baacf61447c"
+  }
+}
