@@ -18,8 +18,9 @@ models, not silicon signoff. Full macro area, per-instance active power and plac
 input connectivity are audited. DRC covers routing/pin access, not macro internal
 DRC/LVS. Freeze requires three passing setup/hold/DRC seeds and fresh replay.
 Each physical seed waits for at least 50 GiB available host memory. `state.json`
-records progress/errors without changing historical scores. See the
-[author guide](../benchmark/tasks/T08/AUTHOR_GUIDE.md) for policy and limitations.
+records progress/errors without changing historical scores. See
+[T08 section 1.5](../benchmark/tasks/T08/task.md#15-fifo-memory-implementation-and-physical-evaluation)
+for SRAM mapping requirements and model limitations.
 
 ## T08 checker qualification
 

@@ -10,11 +10,6 @@ hardware_limit:
   disk_gib: 100
   gpu: false
 score:
-  functional_raw_basic_weight: 60
-  functional_raw_edge_weight: 15
-  task_raw_allocations:
-    T09: {F: 48, P: 27}
-    T10: {F: 50, P: 25}
   functional: 50
   ppa: 70
   completion_time: 5
@@ -22,17 +17,6 @@ score:
   candidate_delivery_error_penalty: 5
   candidate_delivery_max_penalty: 10
   delivery_penalty_policy: delivery-contract-cap10-v1
-  task_weights:
-    T01: 0.03
-    T02: 0.03
-    T03: 0.06
-    T04: 0.06
-    T05: 0.06
-    T06: 0.1
-    T07: 0.1
-    T08: 0.11
-    T09: 0.2
-    T10: 0.25
   rank_order:
   - functional_total
   - ppa_rank_bucket
@@ -90,90 +74,36 @@ tasks:
   title: serdes_rx_comma_aligner
   origin: original
   time_limit_minutes: 30
-  f_points:
-  - 25
-  - 15
-  - 20
-  p_points:
-  - 10
-  - 5
 - id: T02
   level_hypothesis: 2
   title: synchronous_fifo
   origin: original
   time_limit_minutes: 60
-  f_points:
-  - 25
-  - 15
-  - 10
-  - 10
-  p_points:
-  - 5
-  - 5
-  - 5
 - id: T03
   level_hypothesis: 3
   title: apb4_timer
   origin: original
   time_limit_minutes: 90
-  f_points:
-  - 20
-  - 20
-  - 20
-  p_points:
-  - 10
-  - 5
 - id: T04
   level_hypothesis: 4
   title: round_robin_stream_arbiter
   origin: original
   time_limit_minutes: 90
-  f_points:
-  - 20
-  - 20
-  - 20
-  p_points:
-  - 10
-  - 5
 - id: T05
   level_hypothesis: 5
   title: asynchronous_fifo
   origin: original
   time_limit_minutes: 120
-  f_points:
-  - 25
-  - 15
-  - 10
-  - 10
-  p_points:
-  - 7
-  - 8
 - id: T06
   level_hypothesis: 6
   title: axi4lite_to_apb4_bridge
   origin: original
   time_limit_minutes: 120
-  f_points:
-  - 20
-  - 20
-  - 20
-  p_points:
-  - 5
-  - 5
-  - 5
 - id: T07
   level_hypothesis: 7
   title: direct_mapped_writeback_cache
   origin: original
   time_limit_minutes: 120
-  f_points:
-  - 15
-  - 15
-  - 15
-  - 15
-  p_points:
-  - 10
-  - 5
 - id: T08
   title: mac_1gbe_bug_repair_vlan_admission
   status: frozen
@@ -183,15 +113,6 @@ tasks:
   level_hypothesis: 8
   origin: MIT-licensed brownfield fixture plus original specification
   time_limit_minutes: 120
-  f_points:
-  - 12
-  - 12
-  - 15
-  - 15
-  - 6
-  p_points:
-  - 9
-  - 6
 - id: T09
   status: frozen
   spec_revision: port_timing_v1
@@ -201,29 +122,8 @@ tasks:
   title: rv32i_five_stage_cpu
   origin: original
   time_limit_minutes: 120
-  f_points:
-  - 20
-  - 12
-  - 8
-  - 8
-  p_points:
-  - 4.8
-  - 4
-  - 3.2
-  - 15
 - id: T10
   level_hypothesis: 10
   title: mixed_precision_systolic_matmul_16x16_stream
   origin: original
   time_limit_minutes: 240
-  f_points:
-  - 6
-  - 6
-  - 6
-  - 6
-  - 6
-  - 6
-  - 6
-  - 8
-  p_points:
-  - 25

@@ -4,6 +4,8 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
+import json
 import shutil
 import sys
 from pathlib import Path
@@ -19,49 +21,67 @@ CPU_PUBLIC = (
     "cpu_latency_check.py",
     "verify_act4_artifacts.py",
 )
-SHARED_BENCHMARK_FILES = {"candidate-rules.md": "README.md"}
 TASK_BENCHMARK_FILES = {
     "T09": ("sources.lock.yaml",),
     "T10": ("npu-validation.md",),
 }
-# Fail closed: future author notes/private assets are not candidate inputs.
-T08_PUBLIC_FILES = (
-    "task.md", "task.yaml", "acceptance.md", "README.md", "PROVENANCE.md",
-    "starter.sha256",
-)
+TASK_FILES = ("task.md", "task.yaml", "acceptance.md", "README.md", "public/tb.sv")
+EXTRA_TASK_FILES = {
+    "T08": ("PROVENANCE.md", "starter.sha256"),
+    "T09": ("public/tb_cpu_elf.sv",),
+    "T10": ("ppa.md", "ppa-policy-v16.json", "public/matmul_oracle.py"),
+}
 
 
-def copy_public_task_materials(task: str, destination: Path) -> None:
+def copy_file(source: Path, target: Path, name: str, digest: str | None = None) -> None:
+    """Copy one named public input, including files listed by a frozen inventory."""
+    path = source / name
+    if (Path(name).is_absolute() or ".." in Path(name).parts or not path.is_file()
+            or path.resolve() != source.resolve() / name):
+        raise ValueError(f"invalid public input: {name}")
+    if digest is not None and hashlib.sha256(path.read_bytes()).hexdigest() != digest:
+        raise ValueError(f"public input hash mismatch: {name}")
+    (target / name).parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(path, target / name)
+
+
+def copy_public_task_materials(task: str, destination: Path, *, language: str = "original") -> None:
     """Copy only shared rules and the selected task's public materials."""
     benchmark = destination / "benchmark"
-    benchmark.mkdir()
-    for source_name, target_name in SHARED_BENCHMARK_FILES.items():
-        shutil.copy2(ROOT / "benchmark" / source_name, benchmark / target_name)
+    copy_file(ROOT / "benchmark", benchmark, "candidate-rules.md")
+    (benchmark / "candidate-rules.md").rename(benchmark / "README.md")
     for name in TASK_BENCHMARK_FILES.get(task, ()):
-        shutil.copy2(ROOT / "benchmark" / name, benchmark / name)
+        copy_file(ROOT / "benchmark", benchmark, name)
 
-    tasks = benchmark / "tasks"
-    tasks.mkdir()
     source = ROOT / "benchmark/tasks" / task
-    target = tasks / task
+    target = benchmark / "tasks" / task
+    for name in TASK_FILES + EXTRA_TASK_FILES.get(task, ()):
+        copy_file(source, target, name)
+    if task != "T08" or language == "en":
+        copy_file(source, target, "README.en.md")
     if task == "T08":
-        target.mkdir()
-        for name in T08_PUBLIC_FILES:
-            shutil.copy2(source / name, target / name)
-        (target / "starter").mkdir()
-        shutil.copy2(source / "starter/LICENSE.upstream", target / "starter/LICENSE.upstream")
-        (target / "starter/rtl").mkdir()
-        for path in sorted((source / "starter/rtl").iterdir()):
-            if path.suffix in {".v", ".sv"} or path.name == "files.f":
-                if not path.is_file() or path.is_symlink():
-                    raise ValueError(f"invalid public starter file: {path}")
-                shutil.copy2(path, target / "starter/rtl" / path.name)
-    else:
-        shutil.copytree(source, target,
-                        ignore=shutil.ignore_patterns("__pycache__", "*.pyc", "FREEZE.json", "PPA_FREEZE.json", "AUTHOR_GUIDE.md", "AGENTS.md"))
+        for line in (target / "starter.sha256").read_text().splitlines():
+            digest, name = line.split()
+            entry = Path(name)
+            if name not in {"starter/LICENSE.upstream", "starter/rtl/files.f"} and not (
+                    entry.parent == Path("starter/rtl") and entry.suffix in {".v", ".sv"}):
+                raise ValueError(f"invalid starter path: {name}")
+            copy_file(source, target, name, digest)
 
     if task == "T09":
-        shutil.copytree(ROOT / "benchmark/cpu/act4", benchmark / "cpu/act4")
+        elfs = ROOT / "evaluator/act4_elfs"
+        public_elfs = destination / "evaluator/act4_elfs"
+        for name in ("MANIFEST.json", "SAIL_RESULTS.json", "LICENSE-APACHE"):
+            copy_file(elfs, public_elfs, name)
+        inventory = json.loads((public_elfs / "MANIFEST.json").read_text())
+        for row in inventory["elfs"]:
+            if not row["path"].endswith(".elf"):
+                raise ValueError("invalid ACT4 ELF path")
+            copy_file(elfs, public_elfs, row["path"], row["sha256"])
+        config = Path("benchmark/cpu/act4")
+        copy_file(ROOT / config, destination / config, "README.md")
+        for name, digest in inventory["config_sha256"].items():
+            copy_file(ROOT / config, destination / config, name, digest)
 
 
 def prepare(task: str, destination: Path, *, time_limit_minutes: int | None = None,
@@ -85,7 +105,7 @@ def prepare(task: str, destination: Path, *, time_limit_minutes: int | None = No
     if destination.exists() and any(destination.iterdir()):
         raise ValueError(f"destination is not empty: {destination}")
     destination.mkdir(parents=True, exist_ok=True)
-    copy_public_task_materials(task, destination)
+    copy_public_task_materials(task, destination, language=language)
     if task == 'T08' and time_limit_minutes is not None:
         public_task = destination / 'benchmark/tasks/T08'
         metadata_path = public_task / 'task.yaml'
@@ -107,17 +127,10 @@ def prepare(task: str, destination: Path, *, time_limit_minutes: int | None = No
                     raise ValueError(f'missing trial-budget anchor in {filename}: {old}')
                 text = text.replace(old, new)
             path.write_text(text)
-    public = destination / "evaluator/public"
-    public.mkdir(parents=True)
-    shutil.copy2(ROOT / "evaluator/public_check.py",
-                 destination / "evaluator/public_check.py")
-    shutil.copy2(ROOT / "evaluator/public" / f"tb_{task}.sv", public / f"tb_{task}.sv")
+    copy_file(ROOT / "evaluator", destination / "evaluator", "public_check.py")
     if task == "T09":
-        shutil.copy2(ROOT / "evaluator/public/tb_cpu_elf.sv", public / "tb_cpu_elf.sv")
         for name in CPU_PUBLIC:
-            shutil.copy2(ROOT / "evaluator" / name, destination / "evaluator" / name)
-        shutil.copytree(ROOT / "evaluator/act4_elfs",
-                        destination / "evaluator/act4_elfs")
+            copy_file(ROOT / "evaluator", destination / "evaluator", name)
     if task == "T08":
         public_task = destination / "benchmark/tasks/T08"
         shutil.copytree(public_task / "starter/rtl", destination / "rtl")
@@ -161,8 +174,8 @@ elapsed time; host preparation and independent grading are excluded.
         # The consolidated English document includes the complete task-specific
         # acceptance and delivery contract, including T08's long specification.
         public_task = destination / "benchmark/tasks" / task
-        english = (ROOT / "benchmark/tasks" / task / "README.en.md").read_text()
-        for name in ("README.en.md", "README.md", "task.md"):
+        english = (public_task / "README.en.md").read_text()
+        for name in ("README.md", "task.md"):
             (public_task / name).write_text(english)
         (public_task / "acceptance.md").write_text(
             f"# {task} acceptance\n\n"

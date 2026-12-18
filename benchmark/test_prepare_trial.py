@@ -1,8 +1,9 @@
 from __future__ import annotations
 
+import json
+import re
 import tempfile
 import unittest
-import re
 from pathlib import Path
 from unittest.mock import patch
 
@@ -12,19 +13,50 @@ from benchmark import prepare_trial
 
 
 class PrepareTrialIsolationTest(unittest.TestCase):
-    def test_maintainer_instructions_never_enter_task_materials(self):
+    def assert_task_scoring(self, destination: Path) -> None:
+        rules = (destination / "benchmark/README.md").read_text()
+        scoring = json.loads((prepare_trial.ROOT / "evaluator/score_rules.json").read_text())
+        components = {"Functionality": scoring["functional_total"], "PPA": scoring["ppa_points"],
+                      "Completion time": scoring["time_points"]}
+        self.assertIn(f"## Task scoring ({sum(components.values())} points)", rules)
+        for label, maximum in components.items():
+            self.assertIn(f"| {label} | {maximum} |", rules)
+        self.assertIn("requires full functional credit", rules)
+        self.assertIn("requires a positive PPA score", rules)
+        self.assertIn(f'{scoring["candidate_delivery_error_penalty"]} points per', rules)
+        self.assertIn("capped at 10 points per task", rules)
+        self.assertNotIn("task_weights", rules)
+
+    def test_only_named_materials_enter_the_public_package(self):
         with tempfile.TemporaryDirectory() as temporary:
-            root=Path(temporary);repo=root/'repo';destination=root/'workspace';destination.mkdir()
-            task=repo/'benchmark/tasks/T03';(task/'nested').mkdir(parents=True)
-            (repo/'benchmark/candidate-rules.md').write_text('public contract')
-            (repo/'benchmark/AGENTS.md').write_text('private maintainer checks')
-            (task/'task.md').write_text('public task')
-            (task/'AGENTS.md').write_text('private task notes')
-            (task/'nested/AGENTS.md').write_text('private nested notes')
-            with patch.object(prepare_trial,'ROOT',repo):
-                copy_public_task_materials('T03',destination)
-            self.assertFalse(any(destination.rglob('AGENTS.md')))
-            self.assertEqual((destination/'benchmark/tasks/T03/task.md').read_text(),'public task')
+            repo = Path(temporary) / "repo"
+            destination = Path(temporary) / "workspace"
+            destination.mkdir()
+            task = repo / "benchmark/tasks/T03"
+            (task / "public").mkdir(parents=True)
+            (repo / "benchmark/candidate-rules.md").write_text("public contract")
+            (repo / "benchmark/AGENTS.md").write_text("private maintainer checks")
+            allowed = {"task.md", "README.md", "README.en.md", "acceptance.md", "task.yaml", "public/tb.sv"}
+            for name in allowed | {"AGENTS.md", "notes.json", "public/AGENTS.md", "public/extra.sv"}:
+                (task / name).write_text(name)
+            with patch.object(prepare_trial, "ROOT", repo):
+                copy_public_task_materials("T03", destination)
+            self.assertFalse(any(destination.rglob("AGENTS.md")))
+            package = destination / "benchmark/tasks/T03"
+            self.assertEqual({str(p.relative_to(package)) for p in package.rglob("*") if p.is_file()},
+                             allowed)
+
+    def test_public_file_must_be_local_and_match_its_inventory(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "inputs"
+            source.mkdir()
+            (source / "tb.sv").write_text("changed")
+            (source / "other.sv").symlink_to(source / "tb.sv")
+            for name in ("tb.sv", "other.sv", "../inputs/tb.sv", str(source / "tb.sv")):
+                with self.subTest(name=name), self.assertRaises(ValueError):
+                    prepare_trial.copy_file(source, root / "output", name, "0" * 64 if name == "tb.sv" else None)
+            self.assertFalse((root / "output").exists())
 
     def test_english_preparation_uses_complete_english_contracts_for_all_tasks(self) -> None:
         for number in range(1, 11):
@@ -32,9 +64,13 @@ class PrepareTrialIsolationTest(unittest.TestCase):
             with self.subTest(task=task), tempfile.TemporaryDirectory() as temporary:
                 destination = Path(temporary) / "workspace"
                 prepare(task, destination, language="en")
+                self.assert_task_scoring(destination)
                 directory = destination / "benchmark/tasks" / task
                 english = (directory / "README.en.md").read_text()
                 self.assertEqual((directory / "task.md").read_text(), english)
+                self.assertEqual((directory / "public/tb.sv").read_bytes(),
+                                 (prepare_trial.ROOT / "benchmark/tasks" / task / "public/tb.sv").read_bytes())
+                self.assertFalse((destination / "evaluator/public").exists())
                 for path in (directory / "task.md", directory / "acceptance.md",
                              destination / "benchmark/README.md", destination / "PROMPT.md"):
                     self.assertIsNone(re.search(r"[\u4e00-\u9fff]", path.read_text()), str(path))
@@ -78,9 +114,7 @@ class PrepareTrialIsolationTest(unittest.TestCase):
                 self.assertNotIn("aggregate input-plus-output budget", prompt)
                 metadata = (destination / f"benchmark/tasks/{task}/task.yaml").read_text()
                 self.assertNotIn("same_model_token_cap", metadata)
-                rules = (destination / "benchmark/README.md").read_text()
-                self.assertIn("capped at 10 points per task", rules)
-                self.assertIn("two or more missing", rules)
+                self.assert_task_scoring(destination)
 
     def prepare(self, task: str) -> Path:
         temporary = tempfile.TemporaryDirectory()
@@ -94,7 +128,8 @@ class PrepareTrialIsolationTest(unittest.TestCase):
         self.assertEqual(task_dirs, [task])
         self.assertTrue((destination / f"benchmark/tasks/{task}/task.md").is_file())
         self.assertTrue((destination / f"benchmark/tasks/{task}/acceptance.md").is_file())
-        self.assertTrue((destination / f"evaluator/public/tb_{task}.sv").is_file())
+        self.assertTrue((destination / f"benchmark/tasks/{task}/public/tb.sv").is_file())
+        self.assertFalse((destination / "evaluator/public").exists())
         self.assertTrue((destination / "evaluator/public_check.py").is_file())
         self.assertFalse((destination / "benchmark/manifest.yaml").exists())
         self.assertFalse((destination / "benchmark/ppa-baselines.json").exists())
@@ -120,7 +155,7 @@ class PrepareTrialIsolationTest(unittest.TestCase):
         self.assert_common_isolation(destination, "T09")
         self.assertTrue((destination / "benchmark/cpu/act4/test_config.yaml").is_file())
         self.assertTrue((destination / "benchmark/sources.lock.yaml").is_file())
-        self.assertTrue((destination / "evaluator/public/tb_cpu_elf.sv").is_file())
+        self.assertTrue((destination / "benchmark/tasks/T09/public/tb_cpu_elf.sv").is_file())
         self.assertTrue((destination / "evaluator/act4_elfs/MANIFEST.json").is_file())
         self.assertFalse((destination / "evaluator/t09_timing_check.py").exists())
         self.assertFalse((destination / "evaluator/t09_timing_tb.sv").exists())
@@ -137,9 +172,9 @@ class PrepareTrialIsolationTest(unittest.TestCase):
     def test_t10_keeps_its_public_oracle_and_validation_contract(self) -> None:
         destination = self.prepare("T10")
         self.assert_common_isolation(destination, "T10")
-        self.assertTrue(
-            (destination / "benchmark/tasks/T10/public/matmul_oracle.py").is_file()
-        )
+        directory = destination / "benchmark/tasks/T10"
+        self.assertEqual({f.name for f in (directory / "public").iterdir()}, {"tb.sv", "matmul_oracle.py"})
+        self.assertEqual({f.name for f in directory.glob("*.json")}, {"ppa-policy-v16.json"})
         self.assertTrue((destination / "benchmark/npu-validation.md").is_file())
 
     def test_t08_initializes_only_buggy_public_starter(self) -> None:

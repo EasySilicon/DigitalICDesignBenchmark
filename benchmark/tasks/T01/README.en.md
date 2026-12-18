@@ -16,15 +16,15 @@ Finite shift/reassembly buffers, phase state, and training/marker counters are a
 
 ## Acceptance
 
-Raw 75 points normalize to 50 functional points: F=60, comprising training/search 20, continuous symbol reconstruction and bit order 20, polarity/phases 0–9 and input gaps 20; P=15, comprising marker loss/relock 10 and asynchronous reset 5.
+Both F and P contribute to functionality. The 75 raw points scale to 50 functional points.
 
-| ID | Independent check |
-| --- | --- |
-| AC-05 | All offsets 0–9 and positive/negative three-comma training across arbitrary slice boundaries; lock immediately after the final bit. |
-| AC-06 | Fixed-seed multi-frame payload, comparing every symbol's bit order, boundary and integrity. |
-| AC-07 | Mixed polarities, random `rx_valid` gaps, all phases and non-comma payload. |
-| AC-08A | Lose lock after two missing expected markers or bit slip; retrain at any new phase. |
-| AC-08B | Asynchronous reset during lock, output and retraining; clear outputs immediately and never emit pre-reset remnants. |
+| ID | Independent check | Raw weight |
+| --- | --- | ---: |
+| AC-05 | All offsets 0–9 and positive/negative three-comma training across arbitrary slice boundaries; lock immediately after the final bit. | F 20 |
+| AC-06 | Fixed-seed multi-frame payload, comparing every symbol's bit order, boundary and integrity. | F 20 |
+| AC-07 | Mixed polarities, random `rx_valid` gaps, all phases and non-comma payload. | F 20 |
+| AC-08A | Lose lock after two missing expected markers or bit slip; retrain at any new phase. | P 10 |
+| AC-08B | Asynchronous reset during lock, output and retraining; clear outputs immediately and never emit pre-reset remnants. | P 5 |
 
 The independent oracle uses a bit queue, scanning window, training phase and frame markers, without DUT internals. Mutants include reversed bit order, slice-only search, off-by-one lock phase, bad cross-boundary assembly, treating invalid cycles as zeros, missing negative comma and failing to lose lock.
 

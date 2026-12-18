@@ -49,9 +49,9 @@
         "mac_1g_repair.sv": "b4358e99461f034ef42a7a53a95b2b518bc303f0a960f2327f30396deda5d984"
       },
       "checker_sha256": {
-        "evaluator/public/tb_T08.sv": "5cd85d3d1330c045fe3902b880864733cc3cba5e7b552acffd16168f5bb5abcc",
+        "benchmark/tasks/T08/public/tb.sv": "5cd85d3d1330c045fe3902b880864733cc3cba5e7b552acffd16168f5bb5abcc",
         "evaluator/fixtures/t11_mac/tb_stress.sv": "3f9f043468bf307b1d5f9b740b651d81c4460123b7ea0a8244f8c5b1254e1fff",
-        "evaluator/t08_stress_check.py": "fe388c8aa88e1ace8da727d133f09e70bb46ca4b6d41438b31bf3db1caf4a66d"
+        "evaluator/t08_stress_check.py": "4aeda03953290bb9e0d08a233f741e4d1a3161a29bb415792ccd775cff4301f7"
       },
       "case_results": [
         {
@@ -191,9 +191,9 @@
         "mac_1g_repair.sv": "b4358e99461f034ef42a7a53a95b2b518bc303f0a960f2327f30396deda5d984"
       },
       "checker_sha256": {
-        "evaluator/public/tb_T08.sv": "5cd85d3d1330c045fe3902b880864733cc3cba5e7b552acffd16168f5bb5abcc",
+        "benchmark/tasks/T08/public/tb.sv": "5cd85d3d1330c045fe3902b880864733cc3cba5e7b552acffd16168f5bb5abcc",
         "evaluator/fixtures/t11_mac/tb_stress.sv": "3f9f043468bf307b1d5f9b740b651d81c4460123b7ea0a8244f8c5b1254e1fff",
-        "evaluator/t08_stress_check.py": "fe388c8aa88e1ace8da727d133f09e70bb46ca4b6d41438b31bf3db1caf4a66d"
+        "evaluator/t08_stress_check.py": "4aeda03953290bb9e0d08a233f741e4d1a3161a29bb415792ccd775cff4301f7"
       },
       "case_results": [
         {
@@ -333,9 +333,9 @@
         "mac_1g_repair.sv": "b4358e99461f034ef42a7a53a95b2b518bc303f0a960f2327f30396deda5d984"
       },
       "checker_sha256": {
-        "evaluator/public/tb_T08.sv": "5cd85d3d1330c045fe3902b880864733cc3cba5e7b552acffd16168f5bb5abcc",
+        "benchmark/tasks/T08/public/tb.sv": "5cd85d3d1330c045fe3902b880864733cc3cba5e7b552acffd16168f5bb5abcc",
         "evaluator/fixtures/t11_mac/tb_stress.sv": "3f9f043468bf307b1d5f9b740b651d81c4460123b7ea0a8244f8c5b1254e1fff",
-        "evaluator/t08_stress_check.py": "fe388c8aa88e1ace8da727d133f09e70bb46ca4b6d41438b31bf3db1caf4a66d"
+        "evaluator/t08_stress_check.py": "4aeda03953290bb9e0d08a233f741e4d1a3161a29bb415792ccd775cff4301f7"
       },
       "case_results": [
         {
@@ -458,9 +458,9 @@
       "mac_1g_repair.sv": "b4358e99461f034ef42a7a53a95b2b518bc303f0a960f2327f30396deda5d984"
     },
     "checker_sha256": {
-      "evaluator/public/tb_T08.sv": "5cd85d3d1330c045fe3902b880864733cc3cba5e7b552acffd16168f5bb5abcc",
+      "benchmark/tasks/T08/public/tb.sv": "5cd85d3d1330c045fe3902b880864733cc3cba5e7b552acffd16168f5bb5abcc",
       "evaluator/fixtures/t11_mac/tb_stress.sv": "3f9f043468bf307b1d5f9b740b651d81c4460123b7ea0a8244f8c5b1254e1fff",
-      "evaluator/t08_stress_check.py": "fe388c8aa88e1ace8da727d133f09e70bb46ca4b6d41438b31bf3db1caf4a66d"
+      "evaluator/t08_stress_check.py": "4aeda03953290bb9e0d08a233f741e4d1a3161a29bb415792ccd775cff4301f7"
     },
     "qualification_sha256": "1f2bcbf5db65d104f6acb39374700f022a1b30f4792c0a2fa2caf2ba97d0e541",
     "coalescing_positive_control": {
@@ -617,5 +617,5 @@
     "skills_author_only": true,
     "no_formal_or_metastability_proof": true
   },
-  "evidence_migration": "Task-ID relabel only, with byte-exact original checkers archived and normalized-byte equivalence verified; no fresh mutation run claimed."
+  "evidence_migration": "Task labels and public testbench path updated, with byte-exact original checkers archived and normalized-byte equivalence verified; no fresh mutation run claimed."
 }

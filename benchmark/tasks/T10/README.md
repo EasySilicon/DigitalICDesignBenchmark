@@ -7,6 +7,6 @@
 - [冻结任务卡](task.md)
 - [验收计划](acceptance.md)
 - [PPA 评测契约](ppa.md)
-- [历史单 PE 证据 JSON Schema](ppa-evidence.schema.json)
+- [公开冒烟测试](public/tb.sv)
 - 公开数值 oracle：`public/matmul_oracle.py`
 - [跨题共享规则](../../README.md#共享任务规则)与[通用验收规则](../../README.md#通用验收规则)

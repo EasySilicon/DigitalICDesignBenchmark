@@ -188,7 +188,9 @@ class T08SpecTest(unittest.TestCase):
         self.assertAlmostEqual(ppa_score(reference, reference), 35)
         groups = {name: {"cases_passed": len(cases), "cases_total": len(cases)}
                   for name, _, cases in GROUPS}
-        basic, edge, _ = score_functional("T08", groups, load_rules())
+        basic, edge, items = score_functional("T08", groups, load_rules())
+        self.assertEqual({i["id"].lower(): i["possible_points"] for i in items},
+                         {name: points for name, points, _ in GROUPS})
         self.assertEqual(basic + edge, 50)
         groups["metadata_headers"]["cases_passed"] -= 1
         basic, edge, _ = score_functional("T08", groups, load_rules())

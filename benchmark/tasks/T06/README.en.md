@@ -12,16 +12,16 @@ The AXI master obeys each channel's valid-hold rule. The APB slave eventually as
 
 ## Acceptance
 
-Raw 75 points normalize to 50: F=60, writes/strobes 20, reads/data 20, OKAY/SLVERR/DECERR mapping 20; P=15, independent AW/W order and read/write fairness 5, APB wait and AXI response backpressure stability 5, reset 5. Hidden checks use independent AXI master and APB slave scoreboards with randomized delay.
+Both F and P contribute to functionality. The 75 raw points scale to 50 functional points. Hidden checks use independent AXI master and APB slave scoreboards with randomized delay.
 
-| ID | Independent check |
-| --- | --- |
-| AC-32 | Full, partial and zero-strobe writes; record APB address, data, PSTRB and PPROT. |
-| AC-33 | Valid reads with varied APB data; check AXI RDATA, protection and exactly one response. |
-| AC-34 | Valid success, PSLVERR, unaligned and out-of-range map to OKAY/SLVERR/DECERR; no invalid APB side effects. |
-| AC-35 | AW first, W first and simultaneous, mixed with AR; round-robin service without starvation. |
-| AC-36 | APB ready delayed 0–15 cycles, arbitrary BREADY/RREADY stalls; hold all waiting payloads. |
-| AC-37 | Assert reset asynchronously with isolated buffered AW, APB SETUP/ACCESS or stalled response; cancel valid state before a clock edge and never produce a ghost transaction. |
+| ID | Independent check | Raw weight |
+| --- | --- | ---: |
+| AC-32 | Full, partial and zero-strobe writes; record APB address, data, PSTRB and PPROT. | F 20 |
+| AC-33 | Valid reads with varied APB data; check AXI RDATA, protection and exactly one response. | F 20 |
+| AC-34 | Valid success, PSLVERR, unaligned and out-of-range map to OKAY/SLVERR/DECERR; no invalid APB side effects. | F 20 |
+| AC-35 | AW first, W first and simultaneous, mixed with AR; round-robin service without starvation. | P 5 |
+| AC-36 | APB ready delayed 0–15 cycles, arbitrary BREADY/RREADY stalls; hold all waiting payloads. | P 5 |
+| AC-37 | Assert reset asynchronously with isolated buffered AW, APB SETUP/ACCESS or stalled response; cancel valid state before a clock edge and never produce a ghost transaction. | P 5 |
 
 The APB model accepts only `PSEL && PENABLE && PREADY` and records the full transaction; the AXI model independently drives five channels. Mutants include assuming simultaneous AW/W, committing during SETUP, wrong PSTRB mapping, overwriting a stalled response and dropping PSLVERR.
 

@@ -230,7 +230,7 @@ def run(args: argparse.Namespace) -> dict:
             raise FileNotFoundError(result_dir / file)
     tb_path = (args.testbench if args.testbench is not None else
                ROOT.parent / "benchmark/tasks/T09/public/tb_cpu_elf.sv"
-               if args.task == "T09" else ROOT / "public" / f"tb_{args.task}.sv")
+               if args.task == "T09" else ROOT.parent / "benchmark/tasks" / args.task / "public/tb.sv")
     workload_digest = hashlib.sha256()
     workload_parameters: dict[str, int | str] = {"seed": args.seed}
     for payload in (tb_path.read_bytes(), Path(__file__).read_bytes(),

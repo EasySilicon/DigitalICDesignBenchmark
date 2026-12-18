@@ -136,7 +136,7 @@ def file_inventory(task: str, root: Path = ROOT) -> list[str]:
              "vendor/asap7/SHA256SUMS", "env/orfs-26q2-compat.patch",
              "benchmark/tasks/T10/public/matmul_oracle.py"]
     if task == "T08":
-        names += ["evaluator/t08_check.py", "evaluator/public/tb_T08.sv",
+        names += ["evaluator/t08_check.py", "benchmark/tasks/T08/public/tb.sv",
                   "evaluator/t08_stress_check.py", "evaluator/t08_mutation_check.py",
                   "evaluator/t08_repair_qualification.py", "evaluator/t08_stress_qualification.py",
                   "evaluator/t08_power_probe.py", "evaluator/t08_reference_freeze.py",
@@ -144,7 +144,7 @@ def file_inventory(task: str, root: Path = ROOT) -> list[str]:
                   "evaluator/t08_qualification.json"]
     else:
         names += [str(p.relative_to(root)) for p in (root / "evaluator").glob("t09_*.py")]
-        names += ["evaluator/public/tb_T09.sv", "evaluator/public/tb_cpu_elf.sv",
+        names += ["benchmark/tasks/T09/public/tb.sv", "benchmark/tasks/T09/public/tb_cpu_elf.sv",
                   "evaluator/t09_timing_tb.sv", "evaluator/t09_qualification.json",
                   "evaluator/t09_timing_qualification.json", "evaluator/cpu_elf_check.py",
                   "evaluator/cpu_latency_check.py",
@@ -175,8 +175,7 @@ def contracts(task: str, root: Path = ROOT) -> dict:
     metadata = yaml.safe_load((root / f"benchmark/tasks/{task}/task.yaml").read_text())
     if row.get("status") != "frozen" or metadata.get("status") != "frozen":
         raise ValueError(f"{task} status is not frozen")
-    for key in ("title", "time_limit_minutes", "f_points", "p_points",
-                "spec_revision", "judge_revision"):
+    for key in ("title", "time_limit_minutes", "spec_revision", "judge_revision"):
         if row.get(key) != metadata.get(key):
             raise ValueError(f"{task} manifest/task metadata mismatch: {key}")
     baseline = read("benchmark/ppa-baselines.json", root)["tasks"][task]
@@ -198,17 +197,13 @@ def contracts(task: str, root: Path = ROOT) -> dict:
             qualification["functional_total_normalized"] != 50:
         raise ValueError(f"{task} missing functional qualification")
     if task == "T08":
-        ppa_receipt = read("benchmark/tasks/T08/PPA_FREEZE.json", root)
-        for key in ("source_sha256", "workload_id", "workload_sha256", "parameter_set",
-                    "area_um2", "delay_ns", "average_power_mw", "energy_per_op_pj",
-                    "setup_worst_slack_ns", "hold_worst_slack_ns", "drc_violations"):
-            if ppa_receipt[key] != baseline[key]:
-                raise ValueError(f"T08 PPA receipt differs from sole baseline: {key}")
+        if qualification["ppa_baseline_sha256"] != digest(baseline):
+            raise ValueError("T08 PPA baseline differs from recorded qualification")
         expected_runs = {"functional_runs": 111, "mapped_functional_runs": 111,
                          "stress_runs": 270, "mapped_stress_runs": 270}
         if any(qualification.get(k) != v for k, v in expected_runs.items()) or \
                 qualification["original_freeze_manifest_sha256"] != \
-                ppa_receipt["freeze_evidence"]["freeze_manifest_sha256"]:
+                baseline["freeze_evidence"]["freeze_manifest_sha256"]:
             raise ValueError("T08 recorded reference qualification mismatch")
         for path, expected in baseline["parameter_set"]["sram_contract"]["model_sha256"].items():
             if sha(root / path) != expected:

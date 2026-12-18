@@ -12,16 +12,16 @@ Limit resources to the 16×128-bit data array, 16 tags, valid/dirty bits and sma
 
 ## Acceptance
 
-Raw 75 points normalize to 50: F=60, read/write hits 15, clean misses/refills 15, dirty eviction address/data 15, partial writes/write allocation 15; P=15, CPU/backend backpressure stability 10, reset/hit latency/no backend traffic on hits 5. An independent byte-addressable memory model checks all reads and backend transactions. Compare final external memory only after conflict evictions of dirty lines at every index and completion of all responses.
+Both F and P contribute to functionality. The 75 raw points scale to 50 functional points. An independent byte-addressable memory model checks all reads and backend transactions. Compare final external memory only after conflict evictions of dirty lines at every index and completion of all responses.
 
-| ID | Independent check |
-| --- | --- |
-| AC-38 | After cold start, read/write different words of the same line; later hits do not access backend. |
-| AC-39 | Cold misses and clean replacement at same index/different tag; correct refill address/data. |
-| AC-40 | Dirty conflict writes back the full victim at its original address before refilling. |
-| AC-41 | All WSTRB combinations, write misses and consecutive partial writes; evict all dirty lines, wait for writebacks, then compare external memory byte by byte. |
-| AC-42 | Independently stall CPU and backend request/response channels; hold requests and responses while stalled. |
-| AC-43 | Asynchronous reset immediately clears valid control state; all lines miss after reset and dirty data not written back is discarded. Warm hits respond within two clocks without backend traffic. |
+| ID | Independent check | Raw weight |
+| --- | --- | ---: |
+| AC-38 | After cold start, read/write different words of the same line; later hits do not access backend. | F 15 |
+| AC-39 | Cold misses and clean replacement at same index/different tag; correct refill address/data. | F 15 |
+| AC-40 | Dirty conflict writes back the full victim at its original address before refilling. | F 15 |
+| AC-41 | All WSTRB combinations, write misses and consecutive partial writes; evict all dirty lines, wait for writebacks, then compare external memory byte by byte. | F 15 |
+| AC-42 | Independently stall CPU and backend request/response channels; hold requests and responses while stalled. | P 10 |
+| AC-43 | Asynchronous reset immediately clears valid control state; all lines miss after reset and dirty data not written back is discarded. Warm hits respond within two clocks without backend traffic. | P 5 |
 
 The oracle predicts CPU-visible results and mandatory backend line transaction order using byte-addressable memory and 16 abstract lines. Mutants include omitted dirty writeback, bad tag/index, missing write allocation, reversed strobes and duplicated stalled requests.
 

@@ -4172,15 +4172,15 @@ No corrected source, internal signal trace or hidden judge is supplied as the an
 Revision 3.0-frame-transactions; functional maximum: 50. Independent checks observe frozen external
 ports, using bit-serial wire CRC and frame/metadata scoreboards, not DUT hierarchy.
 
-| Group | Points | Obligation |
-| --- | ---: | --- |
-| TX regression | 8 | Long CRC, framing, IFG, gaps, queued bad-frame rollback and circular reuse |
-| RX regression | 8 | Corrupt/denied-frame rollback, retained frames under overflow, no speculative prefix, circular reuse |
-| Frame-tail regression | 10 | All padding bytes, boundaries, repeated and queued CRC epochs |
-| VLAN admission | 10 | Four slots/masks, untagged, priority, reserved/nested tags |
-| Metadata/header edges | 6 | TCI, terminal alignment, truncation, no state leakage |
-| Config snapshot | 4 | First decoded byte freezes every field; early single-field edits and next-frame effects |
-| Reset/recovery | 4 | Coordinated reset, pending traffic, stale-state isolation |
+| Group | Obligation | Functional points |
+| --- | --- | ---: |
+| tx_regression | Long CRC, framing, IFG, gaps, queued bad-frame rollback and circular reuse | 8 |
+| rx_regression | Corrupt/denied-frame rollback, retained frames under overflow, no speculative prefix, circular reuse | 8 |
+| frame_tail_repair | All padding bytes, boundaries, repeated and queued CRC epochs | 10 |
+| vlan_admission | Four slots/masks, untagged, priority, reserved/nested tags | 10 |
+| metadata_headers | TCI, terminal alignment, truncation, no state leakage | 6 |
+| config_snapshot | First decoded byte freezes every field; early single-field edits and next-frame effects | 4 |
+| reset_recovery | Coordinated reset, pending traffic, stale-state isolation | 4 |
 
 Subcases within groups are equally weighted. Candidate self-reported passes cannot
 award points. Infrastructure/checker defects are investigated; candidate syntax or

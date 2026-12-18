@@ -19,7 +19,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 ORACLES = HERE / "t09_data" / "oracles" / "act4"
 ELFS = HERE / "act4_elfs"
-TB = HERE / "public" / "tb_cpu_elf.sv"
+TB = ROOT / "benchmark/tasks/T09/public/tb_cpu_elf.sv"
 
 
 def run(submission: Path, seed: int, only: str | None = None,

@@ -3,10 +3,22 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from public_check import compile_smoke, main
+from public_check import ROOT, SUPPORTED, compile_smoke, main, run
 
 
 class PublicCompileTest(unittest.TestCase):
+    def test_smoke_compiles_the_selected_task_local_bench(self):
+        for task in sorted(SUPPORTED):
+            with self.subTest(task=task), patch("public_check.sources_from_filelist", return_value=[]), \
+                    patch("public_check.compile_smoke") as compile_tb, \
+                    patch("public_check.subprocess.run") as simulate:
+                compile_tb.return_value = (subprocess.CompletedProcess([], 0), Path("build"), "")
+                simulate.return_value = subprocess.CompletedProcess([], 0, f"PUBLIC_PASS {task}", "")
+                self.assertTrue(run(task, Path("submission"), 11, 8, 8, 4)["passed"])
+                bench = ROOT.parent / "benchmark/tasks" / task / "public/tb.sv"
+                self.assertTrue(bench.is_file())
+                self.assertEqual(compile_tb.call_args.args[0][-1], str(bench))
+
     def test_fifo_public_cli_defaults_and_explicit_depth(self):
         cases = [("T02", [], 3), ("T05", [], 8),
                  ("T05", ["--depth", "16"], 16)]

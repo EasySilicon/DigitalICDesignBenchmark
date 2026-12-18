@@ -11,13 +11,3 @@ ppa_timing_corner: WC
 level_hypothesis: 9
 origin: original
 time_limit_minutes: 120
-f_points:
-- 20
-- 12
-- 8
-- 8
-p_points:
-- 4.8
-- 4
-- 3.2
-- 15

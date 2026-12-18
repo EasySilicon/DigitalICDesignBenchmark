@@ -118,8 +118,7 @@ def export(evidence_path,work,output):
 
     # Follow measured artifact references instead of freezing an entire tree.
     add(evidence_path)
-    for relative in ('benchmark/tasks/T10/ppa.md','benchmark/tasks/T10/ppa-evidence.schema.json',
-                     'evaluator/t10_structure_check.py'):
+    for relative in ('benchmark/tasks/T10/ppa.md', 'evaluator/t10_structure_check.py'):
         add(REPO/relative)
     for seed in (11,29,47):
         root=work/f'seed{seed}_activity_directnets';manifest=json.loads((root/'activity_manifest.json').read_text())

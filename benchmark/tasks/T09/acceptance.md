@@ -2,6 +2,21 @@
 
 本计划为[T09 任务卡](task.md)的强制附件。RISC-V 官方 [ACT4](https://github.com/riscv/riscv-arch-test) 用于测试声明支持的架构规则；该项目明确说明 ACT 不是处理器完整验证。五级流水线的旁路、停顿、冲刷及不同存储器时序由本计划的独立测试验收。
 
+## 功能评分
+
+F 和 P 两类验收项均计入功能分。下表的 75 点原始权重按比例折算为 50 分。同一行的验收组共享该行权重。
+
+| 验收组 | 计分项 | 原始权重 |
+| --- | --- | ---: |
+| CPU-DIR-INT, CPU-DIFF-INT | 整数运算与控制流 | F 20 |
+| CPU-DIR-MEM, CPU-DIFF-MEM | 访存、字节使能与符号扩展 | F 12 |
+| CPU-DIR-CSR, CPU-DIR-TRAP, CPU-DIFF-TRAP | CSR、异常与 MRET | F 8 |
+| CPU-ACT | 锁定配置的 ACT4 适用测试 | F 8 |
+| CPU-DIR-HAZ, CPU-PIPE-HAZ | 数据相关的功能结果 | P 4.8 |
+| CPU-PIPE-MEM | 随机数据等待与背压 | P 4 |
+| CPU-PIPE-FLUSH, CPU-PIPE-LAT, CPU-PIPE-RESET | 冲刷、精确提交、取指至退休延时及复位 | P 3.2 |
+| CPU-PIPE-CYCLES | 独立周期检查 | P 15 |
+
 ## 固定执行环境
 
 - ISA：RV32I、Zicsr、题目所列 M-mode CSR/异常/MRET；无压缩、乘除、浮点、原子、MMU 和异步中断。实际 `misa`、UDB、Sail 配置必须一致。锁定的 ACT4 配置和制品见 [`benchmark/cpu/act4/`](../../cpu/act4/) 与[制品清单](../../../evaluator/act4_elfs/MANIFEST.json)。
@@ -13,7 +28,7 @@
 
 测试组 ID 为 `CPU-ACT`。锁定配置将 `include_priv_tests=false`，生成并运行该配置所适用的**全部** RV32I 与 Zicsr 测试；M-mode 的有限 CSR/异常/MRET 集合由 B/D 组按题卡独立验收，不能借此宣称完整 Sm 认证。当前已用锁定 ACT4 修订、Sail 0.14.1 与 RV32 GCC 16.1 生成 45 个 ELF，连同 hash 和配置快照列在[ACT4 制品清单](../../../evaluator/act4_elfs/MANIFEST.json)。[Sail 参考运行器](../../../evaluator/check_act4_sail.py)已验证全部 45 个 ELF 均执行到 `tohost=1`，逐项步数与轨迹哈希记录在[参考结果](../../../evaluator/act4_elfs/SAIL_RESULTS.json)。仓库中的[独立评测器](../../../evaluator/t09_check.py)使用这些 ELF 对应的压缩提交 oracle（合计 113,280 条提交、441 次 store），并以评测方总线平台采集的提交端口逐条比对；五级参考 CPU 已 45/45 通过这一组。该证据只验证 `CPU-ACT` 组，不能代替定向异常、总线等待和随机差分组。所有清单内 ELF 必须报告 PASS，不能以删除失败文件提高通过率。若 ACT4 的某个测试需要本题明确排除的功能，只能在生成前由 UDB/功能范围自然排除，并在报告中列出，不可临时跳过。官方 ACT4 可能更新覆盖点或参考模型，正式榜单必须锁住版本及生成文件。
 
-ACT4 分配在 F 的 10 分里；不足以验收五级结构、时序相关 hazard、总线背压、长程序状态或未知错误。通过本项目中的适用子集只能称为“该配置下通过 ACT4 子集”，不能称作 RISC-V 认证。
+ACT4 单独不足以验收五级结构、时序相关 hazard、总线背压、长程序状态或未知错误。通过本项目中的适用子集只能称为“该配置下通过 ACT4 子集”，不能称作 RISC-V 认证。
 
 ## B. 自编定向程序集
 
@@ -45,7 +60,7 @@ ACT4 分配在 F 的 10 分里；不足以验收五级结构、时序相关 haza
 | CPU-PIPE-FLUSH | 控制转移 | 在目标与顺序路径放不同 store 标记；取分支/JAL/JALR/异常后只有正确路径的标记可到达内存 |
 | CPU-PIPE-RESET | 复位 | 复位从空闲、ALU 流、load 等待、分支附近注入；环境同时清空总线在途事务。释放后从复位 PC 重新开始，无旧提交 |
 
-**延时采样约定**：测试平台在边沿 `n` 前采样 `imem_valid/imem_addr`，在同一边沿的非阻塞赋值稳定后采样 `commit_valid/commit_pc`。一周期存储器在边沿 `n` 接收请求，其响应在下一周期供 CPU 使用；典型 IF/ID、ID/EX、EX/MEM、MEM/WB 逐级推进后，提交观察口在 `n+4` 边沿后有效。64 条 ADDI 的每个 PC 均单独核对，不靠平均吞吐率推断延时。固定输入波形和输出 trace 的[延时检查器](../../../evaluator/cpu_latency_check.py)与[公开 RTL 冒烟](../../../evaluator/public/tb_T09.sv)已实现；[ELF 总线平台](../../../evaluator/public/tb_cpu_elf.sv)和[提交比较器](../../../evaluator/sail_commit.py)也已接入。平台逐笔核对退休 store 与真实总线写握手，并在结束时检查无遗留写事务。
+**延时采样约定**：测试平台在边沿 `n` 前采样 `imem_valid/imem_addr`，在同一边沿的非阻塞赋值稳定后采样 `commit_valid/commit_pc`。一周期存储器在边沿 `n` 接收请求，其响应在下一周期供 CPU 使用；典型 IF/ID、ID/EX、EX/MEM、MEM/WB 逐级推进后，提交观察口在 `n+4` 边沿后有效。64 条 ADDI 的每个 PC 均单独核对，不靠平均吞吐率推断延时。固定输入波形和输出 trace 的[延时检查器](../../../evaluator/cpu_latency_check.py)与[公开 RTL 冒烟](public/tb.sv)已实现；[ELF 总线平台](public/tb_cpu_elf.sv)和[提交比较器](../../../evaluator/sail_commit.py)也已接入。平台逐笔核对退休 store 与真实总线写握手，并在结束时检查无遗留写事务。
 
 ### port_timing_v1：周期性能检查（2026-10-09 补充）
 

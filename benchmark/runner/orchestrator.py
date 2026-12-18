@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import datetime as dt
 import fcntl
+from functools import cached_property, partial
 import hashlib
+import importlib.util
 import json
 import os
 from pathlib import Path
@@ -15,7 +17,7 @@ import tempfile
 import threading
 import time
 import uuid
-from typing import Any
+from typing import Any, Callable
 
 import yaml
 
@@ -518,8 +520,21 @@ class SuiteRunner:
             raise RuntimeError(f"grader failed for {task_id} with exit {returncode} ({phase or 'unknown phase'})")
         return report
 
+    @cached_property
+    def _suite_scorer(self) -> Callable[[dict], dict]:
+        # The scorer resolves score_rules.json relative to its own file. A
+        # resumed trial must use the same snapshot as its host grading jobs.
+        path = self.frozen / "evaluator/score_run.py"
+        spec = importlib.util.spec_from_file_location("frozen_score_run", path)
+        if spec is None or spec.loader is None:
+            raise ImportError(f"cannot load frozen suite scorer from {path}")
+        scorer = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(scorer)
+        return partial(scorer.weighted_suite_score, rules=scorer.load_rules())
+
     def _summary(self) -> dict[str, Any]:
         with self._event_lock:
+            score_suite = self._suite_scorer
             rows = []
             scores = {}
             developed = 0
@@ -531,7 +546,15 @@ class SuiteRunner:
                 report = reusable_grade_report(output / "report.json", self.config.grader.cpu_weight)
                 if report is not None and report.get("task_id") == task_id:
                     if is_final_report(report):
-                        scores[task_id] = report.get("display_score")
+                        score = report.get("display_score")
+                        try:
+                            score_suite({task_id: score})
+                        except (ValueError, OverflowError):
+                            score = None
+                        if score is None:
+                            report = {**report, "status": "invalid_score", "display_score": None}
+                        else:
+                            scores[task_id] = score
                     else:
                         report = {**report, "display_score": None}
                     rows.append(report)
@@ -540,11 +563,7 @@ class SuiteRunner:
                     rows.append({"task_id": task_id, "status": status,
                                  "functional_total": None, "ppa_score": None,
                                  "time_score": None, "display_score": None})
-            try:
-                from evaluator.score_run import weighted_suite_score
-                aggregate = weighted_suite_score(scores)
-            except (ImportError, ValueError, TypeError):
-                aggregate = {}
+            aggregate = score_suite(scores)
             summary = {
                 "model": self.config.agent.model,
                 "reasoning_effort": self.config.agent.reasoning_effort,

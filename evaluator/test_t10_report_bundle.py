@@ -14,7 +14,6 @@ class ReportBundleTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             root=Path(temp);repo=root/'repo';work=root/'work';work.mkdir()
             for name,text in [('benchmark/tasks/T10/ppa.md','# contract\n'),
-                              ('benchmark/tasks/T10/ppa-evidence.schema.json','{}'),
                               ('evaluator/t10_structure_check.py','# checker\n'),
                               ('evaluator/t10_backend/v1/debug_only.tcl','# unrelated\n'),
                               ('measured_checker.py','# actual measured input\n')]:
@@ -48,7 +47,7 @@ class ReportBundleTest(unittest.TestCase):
                 index=BUNDLE.verify_bundle(bundle)
                 self.assertEqual({row['path'] for row in index['repository']},
                     {'measured_checker.py','benchmark/tasks/T10/ppa.md',
-                     'benchmark/tasks/T10/ppa-evidence.schema.json','evaluator/t10_structure_check.py'})
+                     'evaluator/t10_structure_check.py'})
                 self.assertFalse(any('evaluator_inventory' in row['path'] or 'scoring_reference' in row['path']
                                      for row in index['portable']))
                 checker.write_text('changed measured input\n')

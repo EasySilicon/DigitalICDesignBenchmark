@@ -61,7 +61,7 @@ def sources_from_filelist(submission: Path) -> list[Path]:
 
 def run(task: str, submission: Path, seed: int, width: int, depth: int, n_inputs: int) -> dict:
     sources = sources_from_filelist(submission)
-    tb = ROOT / "public" / f"tb_{task}.sv"
+    tb = ROOT.parent / "benchmark/tasks" / task / "public/tb.sv"
     start = time.monotonic()
     with tempfile.TemporaryDirectory(prefix=f"ic_bcmk_{task}_") as build_dir:
         binary_dir = Path(build_dir)

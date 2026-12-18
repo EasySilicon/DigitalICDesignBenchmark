@@ -26,7 +26,7 @@ WC 标准单元与 TT SRAM 是混合角研究模型，不是硅签核；DRC 仅�
 
 先完整阅读 task.md 和 acceptance.md，再修改工作目录 rtl/。
 starter.sha256 记录起始材料，不约束修改后 RTL 的哈希。
-`python3 evaluator/public_check.py T08 .` 是公开 smoke test，不是完整验收。
+用 `python3 evaluator/public_check.py T08 .` 运行[公开冒烟测试](public/tb.sv)。
 应自行补充独立 scoreboard、边界、随机和回归测试，并提交可执行 run.sh、
 results.json、README.md 和 verif/；不要依赖外部缓存参数或网络下载。
 无累计 token 硬上限；120 分钟是考生的实际执行时间预算。

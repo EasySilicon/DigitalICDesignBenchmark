@@ -31,7 +31,7 @@ def run(submission: Path, elf: Path, seed: int, max_cycles: int,
             "-j", "4", "--top-module", "tb_cpu_elf", "--Mdir", str(work),
             f"-I{ROOT.parent}",
             f"-I{(submission / 'rtl').resolve()}",
-            *map(str, sources), str(ROOT / "public" / "tb_cpu_elf.sv"),
+            *map(str, sources), str(ROOT.parent / "benchmark/tasks/T09/public/tb_cpu_elf.sv"),
         ]
         compiled = subprocess.run(command, text=True, capture_output=True,
                                   timeout=180, check=False)

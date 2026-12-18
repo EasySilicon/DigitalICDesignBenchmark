@@ -63,6 +63,17 @@ class FreezeTasksTest(unittest.TestCase):
             self.assertFalse(any('/fixtures/t08_reference_' in p or '/fixtures/t09_cpu_' in p for p in names))
             self.assertIn(f'evaluator/{task.lower()}_qualification.json',names)
 
+    def test_t08_baseline_drift_blocks_republishing(self):
+        real_read = freeze.read
+        def changed(path, root=freeze.ROOT):
+            data = real_read(path, root)
+            if path == "benchmark/ppa-baselines.json":
+                data["tasks"]["T08"]["per_seed"][0]["area_um2"] += 1
+            return data
+        with patch.object(freeze, "read", side_effect=changed), self.assertRaisesRegex(
+                ValueError, "T08 PPA baseline differs"):
+            freeze.build("T08")
+
     def test_incomplete_recorded_qualification_is_rejected(self):
         real_read=freeze.read
         for task,key in [('T08','mapped_functional_runs'),('T09','killed_mutants')]:

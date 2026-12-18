@@ -40,7 +40,7 @@ Top modules, ports, parameters, clock/reset and handshake semantics come from th
 
 The evaluator drives and observes the specified DUT ports with independent stimulus and expected results. It does not use candidate `run.sh` or self-reported PASS as the RTL oracle. Candidate self-tests, public smoke and independent acceptance are separate checks.
 
-Failures retain points from independently passing groups under the [scoring map](../evaluator/score_rules.json). T05 includes CDC structure checks; T10 includes the full 256-PE mesh, local accumulation, resource and sustained-throughput checks. A passing single PE does not qualify the full DUT. V1 T10 retains strict numerical precision; an MMA-inspired diagnostic profile does not replace official acceptance.
+Failures retain points from independently passing groups under the [scoring map](../evaluator/score_rules.json). T05 includes CDC structure checks; T10 includes the full 256-PE mesh, local accumulation, resource and sustained-throughput checks. A passing single PE does not qualify the full DUT. V1 T10 uses the strict `exact-dot-v1` numerical rules.
 
 Executable entry points are documented in [evaluator](../evaluator/README.en.md). See [T09 acceptance](tasks/T09/acceptance.md) and the [NPU plan](npu-validation.md) for task-specific requirements.
 

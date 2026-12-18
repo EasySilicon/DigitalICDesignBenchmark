@@ -3,14 +3,3 @@ title: mixed_precision_systolic_matmul_16x16_stream
 level_hypothesis: 10
 origin: original
 time_limit_minutes: 240
-f_points:
-- 6
-- 6
-- 6
-- 6
-- 6
-- 6
-- 6
-- 8
-p_points:
-- 25

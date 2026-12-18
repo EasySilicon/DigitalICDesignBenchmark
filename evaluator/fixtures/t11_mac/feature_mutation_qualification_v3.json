@@ -17,8 +17,8 @@
     "rx_vlan_admission.sv": "368937f46086c91f06e6937cc842732ea508f267e2c54b1cdce7954e14319d37"
   },
   "judge_sha256": {
-    "evaluator/t08_check.py": "f812209bab88aa38dc06333c2ce5dfe4bafadd7e4be486f3e8b2aae339663ab1",
-    "evaluator/public/tb_T08.sv": "5cd85d3d1330c045fe3902b880864733cc3cba5e7b552acffd16168f5bb5abcc",
+    "evaluator/t08_check.py": "a661928fa7611328437955a1dbd7ec9a61127a28d057c08cf2a595bfe1090b2a",
+    "benchmark/tasks/T08/public/tb.sv": "5cd85d3d1330c045fe3902b880864733cc3cba5e7b552acffd16168f5bb5abcc",
     "evaluator/fixtures/t11_mac/tb_acceptance.sv": "d88029e9386df169b20f1a8cdda5f4fb2399a4995074b79117a9e2323b84081a"
   },
   "baseline_passed": true,
@@ -238,5 +238,5 @@
     "evaluator/public/tb_T08.sv": "d7384facb4fb566513fac91ad579235d373a183c832df18b37f43ef2cba5e556",
     "evaluator/fixtures/t11_mac/tb_acceptance.sv": "30f92ba528c67921661cea5f83d17fa82c2248d1e872f6ce6f04b4d5ff337c16"
   },
-  "evidence_migration": "Task-label relabel only; original judge bytes archived in legacy_judge_v31; no fresh mutation run claimed."
+  "evidence_migration": "Task labels and public testbench path updated; original judge bytes archived in legacy_judge_v31; no fresh mutation run claimed."
 }

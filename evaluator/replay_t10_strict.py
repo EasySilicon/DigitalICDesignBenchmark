@@ -16,7 +16,7 @@ import tempfile
 
 from ppa_aggregate import source_hash
 from runner_t10 import parse_output, write_vectors
-from runner_t10_mma import mma_cases
+from t10_mma_cases import precision_cases
 from runner_t10_stream import functional_passed, stream_cases
 from score_run import load_rules, score_functional
 from t10_fast_oracle import check_output_fast
@@ -28,7 +28,15 @@ def sha(path):
 
 
 def verified_cases(provenance, seed):
-    cases, phases = mma_cases(seed)
+    # Archived traces added normal-domain probes immediately before the
+    # range cases. Rebuild the complete input for the hash check, then
+    # select only the strict corpus below.
+    cases, phases = stream_cases(seed)
+    boundary = next(i for i, case in enumerate(cases)
+                    if (case.case_id or "").startswith("opus-numeric-review"))
+    extra = precision_cases(seed)
+    cases = cases[:boundary] + extra + cases[boundary:]
+    phases = phases[:boundary] + [0] * len(extra) + phases[boundary:]
     with tempfile.TemporaryDirectory(prefix="t10-replay-vectors-") as temp:
         directory = Path(temp)
         write_vectors(directory, cases)

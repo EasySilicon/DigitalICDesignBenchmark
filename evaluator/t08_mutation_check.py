@@ -129,7 +129,7 @@ def qualify(baseline: Path, output: Path, *, jobs: int = 1) -> dict:
             for path in sorted((baseline / "rtl").rglob("*")) if path.is_file()},
         "judge_sha256": {str(path.relative_to(REPO)):
             hashlib.sha256(path.read_bytes()).hexdigest()
-            for path in (REPO / "evaluator/t08_check.py", REPO / "evaluator/public/tb_T08.sv",
+            for path in (REPO / "evaluator/t08_check.py", REPO / "benchmark/tasks/T08/public/tb.sv",
                          REPO / "evaluator/fixtures/t11_mac/tb_acceptance.sv")},
         "baseline_passed": True,
         "baseline_run_count": sum(len(c["runs"]) for c in positive["cases"].values()),

@@ -1,4 +1,5 @@
 import json
+import shutil
 import sys
 import tempfile
 import unittest
@@ -16,6 +17,54 @@ from benchmark.test_runner_config import valid_config
 
 
 class RunnerOrchestratorTest(unittest.TestCase):
+    def test_summary_uses_frozen_weights_even_after_restart(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            config = root / "runner.yaml"
+            config.write_text(yaml.safe_dump(valid_config(root)))
+            runner = SuiteRunner(load_config(config))
+            evaluator = runner.frozen / "evaluator"
+            evaluator.mkdir(parents=True)
+            source = Path(__file__).resolve().parents[1] / "evaluator"
+            shutil.copy2(source / "score_run.py", evaluator)
+            rules = json.loads((source / "score_rules.json").read_text())
+            weights = rules["task_weights"]
+            weights["T01"], weights["T09"] = weights["T09"], weights["T01"]
+            path = evaluator / "score_rules.json"
+            path.write_text(json.dumps(rules))
+            output = runner.root / "grading/T01"
+            output.mkdir(parents=True)
+            (output / "report.json").write_text(
+                '{"task_id":"T01","status":"scored","display_score":50}')
+
+            for instance in (runner, SuiteRunner(load_config(config))):
+                instance.tasks = ({"id": "T01"},)
+                self.assertEqual(instance._summary()["weighted_contributions"],
+                                 {"T01": 50 * weights["T01"]})
+            weights["T01"] = 0
+            path.write_text(json.dumps(rules))
+            with self.assertRaisesRegex(ValueError, "task weights"):
+                SuiteRunner(load_config(config))._summary()
+
+    def test_bad_score_does_not_discard_other_contributions(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            config = root / "runner.yaml"
+            config.write_text(yaml.safe_dump(valid_config(root)))
+            runner = SuiteRunner(load_config(config))
+            runner.frozen = Path(__file__).resolve().parents[1]
+            runner.tasks = ({"id": "T01"}, {"id": "T02"})
+            for task, score in (("T01", 126), ("T02", 0)):
+                output = runner.root / "grading" / task
+                output.mkdir(parents=True)
+                (output / "report.json").write_text(json.dumps(
+                    {"task_id": task, "status": "scored", "display_score": score}))
+            summary = runner._summary()
+            self.assertEqual(summary["graded_tasks"], 1)
+            self.assertEqual(summary["weighted_contributions"], {"T02": 0})
+            self.assertEqual(summary["tasks"][0]["status"], "invalid_score")
+            self.assertIsNone(summary["tasks"][0]["display_score"])
+
     def test_cpu_scheduling_policy_reaches_host_grade_request(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
@@ -123,6 +172,7 @@ elif task_id == "T09" and not (output.parent / "allow-t09").exists():
                 config = root / "runner.yaml"
                 config.write_text(yaml.safe_dump(valid_config(root)))
                 runner = SuiteRunner(load_config(config))
+                runner.frozen = Path(__file__).resolve().parents[1]
                 runner._grader_command = Mock(return_value=["grader", "T08"])
 
                 def fake_job(*args, **kwargs):

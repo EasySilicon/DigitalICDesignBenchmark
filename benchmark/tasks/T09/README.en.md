@@ -38,7 +38,20 @@ Paired dependent/independent programs differ only in the consumer source registe
 
 ## Independent acceptance
 
-Raw 75 points normalize by `50/75` to 50. F=48: integer/control flow 20, memory/byte lanes/sign extension 12, CSR/exceptions/MRET 8, locked ACT4 subset 8. P=27: data-dependency functional results 4.8, randomized data waits/backpressure 4, flush/precise commit/fetch-to-retire latency 3.2, independent cycle checks 15. The original functional groups contribute 40 normalized points; the 22-cycle group contributes 10: 22/22 gives 10, 11–21 gives 5, 0–10 gives 0. A safety violation zeros its associated item. Do not deduct 5 per failing case or double-count cycle failures in the original hazard/latency groups. PPA and time points require full 50/50 functionality.
+Both F and P contribute to functionality. The 75 raw points scale to 50 functional points. Groups on the same row share its weight.
+
+| Acceptance groups | Scoring item | Raw weight |
+| --- | --- | ---: |
+| CPU-DIR-INT, CPU-DIFF-INT | Integer operations and control flow | F 20 |
+| CPU-DIR-MEM, CPU-DIFF-MEM | Memory, byte lanes and sign extension | F 12 |
+| CPU-DIR-CSR, CPU-DIR-TRAP, CPU-DIFF-TRAP | CSR, exceptions and MRET | F 8 |
+| CPU-ACT | Locked ACT4 subset | F 8 |
+| CPU-DIR-HAZ, CPU-PIPE-HAZ | Data dependencies | P 4.8 |
+| CPU-PIPE-MEM | Randomized data waits and backpressure | P 4 |
+| CPU-PIPE-FLUSH, CPU-PIPE-LAT, CPU-PIPE-RESET | Flush, precise commit, fetch-to-retire latency and reset | P 3.2 |
+| CPU-PIPE-CYCLES | Independent cycle checks | P 15 |
+
+The original functional groups contribute 40 normalized points; the 22-cycle group contributes 10: 22/22 gives 10, 11–21 gives 5, 0–10 gives 0. A safety violation zeros its associated item. Do not deduct 5 per failing case or double-count cycle failures in the original hazard/latency groups. PPA and time points require full 50/50 functionality.
 
 ### Architectural and directed tests
 

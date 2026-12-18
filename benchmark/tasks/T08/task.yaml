@@ -19,12 +19,3 @@ ppa_memory_model: lambdapdk_fakeram7_tdp_4096x32
 ppa_timing_corners: mixed_WC_standard_cells_TT_SRAM
 ppa_drc_scope: routed_interconnect_and_macro_pin_access
 ppa_lvs_required: false
-f_points:
-- 12
-- 12
-- 15
-- 15
-- 6
-p_points:
-- 9
-- 6

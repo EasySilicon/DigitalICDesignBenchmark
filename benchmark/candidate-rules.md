@@ -75,22 +75,28 @@ exploration and candidate retries all count toward elapsed time. Preparation,
 host queueing and independent grading do not. Preserve the session; an
 interruption does not silently grant a fresh task budget.
 
-Functional points come from independent host-side checks, not self-reported
-results.json. Functional correctness and synthesizability are distinct checks.
+EDA timing includes compilation and simulation. Overlapping processes count
+once toward elapsed time. Report your actual synthesis and PPA attempts.
+Only the evaluator can award an official score.
+
+## Task scoring (125 points)
+
+| Component | Maximum | How you earn points |
+| --- | ---: | --- |
+| Functionality | 50 | The evaluator scores each group independently using the task's acceptance rules. You keep partial credit for passing groups. |
+| PPA | 70 | PPA requires full functional credit, successful synthesis, all required structural checks and valid physical measurements. |
+| Completion time | 5 | The time bonus requires a positive PPA score. It equals `5 × max(0, 1 − elapsed time / task time limit)`. |
+
+If you earn fewer than 50 functional points, both PPA and completion time
+score zero. The evaluator determines functionality independently of your
+self-reported results in `results.json`.
 For T09, the evaluator independently loads ELF programs and captures execution
 traces. The candidate follows the generic self-test delivery contract above.
-Do not claim an official benchmark score. If the task says its physical PPA
-baseline is pending, report honest synthesis/EDA attempts, not fabricated PPA
-points. EDA timing includes compilation and simulation; overlapping parent,
-child and parallel processes are combined as busy wall-time intervals.
 
-Infrastructure faults are investigated separately from candidate failures.
-Syntax, functional or synthesis failures attributable to the delivered RTL
-are candidate failures; a missing tool or evaluator defect is not. Independent
-functional groups retain their earned points. Delivery-contract violations incur
-an additional deduction capped at 10 points per task: one missing deliverable or
-one candidate-caused execution error costs 5 points; two or more missing
-deliverables, or two distinct delivery errors, cost 10 points.
-Repeated failures or downstream symptoms of one root cause count once.
-Infrastructure faults incur no deduction. Earned functional, PPA and time
-components remain intact; the display total is floored at zero.
+The evaluator deducts **5 points per missing deliverable or independent
+execution error** caused by your submission, capped at 10 points per task.
+Repeated failures from the same root cause count once. Infrastructure faults
+carry no deduction. An RTL functional or physical failure alone incurs no
+additional delivery deduction.
+
+`Task score = max(0, functionality + PPA + completion time − delivery deduction)`

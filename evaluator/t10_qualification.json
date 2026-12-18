@@ -79,7 +79,5 @@
     "reset_probe_passed": true,
     "structure_passed": true,
     "functional_report_sha256": "fb13d12b3e5d184ca8113c2200d56b0b266d903ae4e2e7035e2e621477340f46"
-  },
-  "historical_single_pe_ppa_evidence_schema_path": "../benchmark/tasks/T10/ppa-evidence.schema.json",
-  "historical_single_pe_ppa_evidence_schema_sha256": "ae2698d6d1b7c6ba82caf5e37ad27eda9a397a2f2c4f14da77eb3c3fd119af85"
+  }
 }

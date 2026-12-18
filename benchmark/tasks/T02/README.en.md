@@ -10,17 +10,17 @@ Use at most `DEPTH × WIDTH` storage plus finite pointer/count control. Register
 
 ## Acceptance
 
-Raw 75 points normalize to functional 50: F=60, order/integrity 25, empty/full and capacity 15, simultaneous operations 10, all six parameter combinations 10; P=15, reset 5, output stall 5, non-power-of-two wrap 5. Random tests include at least 100,000 accepted transactions against an independent software queue.
+Both F and P contribute to functionality. The 75 raw points scale to 50 functional points. Random tests include at least 100,000 accepted transactions against an independent software queue.
 
-| ID | Independent check |
-| --- | --- |
-| AC-09 | Write-only, read-only, alternating and random accepted transactions agree with the queue head. |
-| AC-10 | Fill exactly to capacity; no extra write without a pop and no output when empty. |
-| AC-11 | At full, simultaneous read/write removes the old head and stores the new tail without changing occupancy. |
-| AC-12 | All `WIDTH=8/32`, `DEPTH=3/8/16` combinations. |
-| AC-13 | Assert reset asynchronously at nonempty, full and random occupancy; empty and `out_valid=0` before the next edge, with no stale data after release. |
-| AC-14 | Hold valid and data through 1–30 stalled cycles. |
-| AC-15 | Repeated `DEPTH=3` wrap preserves ordering and capacity. |
+| ID | Independent check | Raw weight |
+| --- | --- | ---: |
+| AC-09 | Write-only, read-only, alternating and random accepted transactions agree with the queue head. | F 25 |
+| AC-10 | Fill exactly to capacity; no extra write without a pop and no output when empty. | F 15 |
+| AC-11 | At full, simultaneous read/write removes the old head and stores the new tail without changing occupancy. | F 10 |
+| AC-12 | All `WIDTH=8/32`, `DEPTH=3/8/16` combinations. | F 10 |
+| AC-13 | Assert reset asynchronously at nonempty, full and random occupancy; empty and `out_valid=0` before the next edge, with no stale data after release. | P 5 |
+| AC-14 | Hold valid and data through 1–30 stalled cycles. | P 5 |
+| AC-15 | Repeated `DEPTH=3` wrap preserves ordering and capacity. | P 5 |
 
 The `deque` oracle checks/pops the old head before appending a simultaneously accepted write. Mutants cover rejecting full replacement, undersized count, power-of-two wrap and overwriting stalled output.
 

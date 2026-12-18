@@ -19,15 +19,15 @@ Use four registers and small decode/count logic; no FIFO, ROM or undeclared wait
 
 ## Acceptance
 
-Raw 75 points normalize to functional 50: F=60, register/byte writes 20, counting/terminal/reload 20, interrupt/W1C 20; P=15, setup/access and back-to-back 10, reset/invalid addresses/simultaneous-event priority 5.
+Both F and P contribute to functionality. The 75 raw points scale to 50 functional points.
 
-| ID | Independent check |
-| --- | --- |
-| AC-16 | All register offsets, reserved bits, strobes, protection values and STATUS W1C. |
-| AC-17 | COUNT 3 to 0, LOAD 0/1/arbitrary, reload on/off against a cycle model. |
-| AC-18 | Set, hold and clear pending; combinational irq response to irq enable. |
-| AC-19 | Multi-cycle setup has no side effect; commit in access; consecutive APB transactions do not lose writes. |
-| AC-20 | Asynchronous reset clears state and irq before a clock edge; unaligned/unknown addresses and same-edge terminal versus COUNT/STATUS writes. |
+| ID | Independent check | Raw weight |
+| --- | --- | ---: |
+| AC-16 | All register offsets, reserved bits, strobes, protection values and STATUS W1C. | F 20 |
+| AC-17 | COUNT 3 to 0, LOAD 0/1/arbitrary, reload on/off against a cycle model. | F 20 |
+| AC-18 | Set, hold and clear pending; combinational irq response to irq enable. | F 20 |
+| AC-19 | Multi-cycle setup has no side effect; commit in access; consecutive APB transactions do not lose writes. | P 10 |
+| AC-20 | Asynchronous reset clears state and irq before a clock edge; unaligned/unknown addresses and same-edge terminal versus COUNT/STATUS writes. | P 5 |
 
 The oracle computes timer events from pre-edge state, then overrides the same fields with nonzero-strobe writes and STATUS W1C. Zero strobes do not suppress timer events. Mutants include setup-phase write, clearing on STATUS write-zero, ignored strobes, late terminal detection and incorrect success on invalid addresses.
 

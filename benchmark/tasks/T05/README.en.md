@@ -16,16 +16,16 @@ Capacity is exactly `DEPTH × WIDTH` plus finite pointer and synchronizer state.
 
 ## Acceptance
 
-Raw 75 points normalize to 50: F=60, ordered exactly-once delivery 25, full/empty safety 15, fast/slow clock combinations 10, parameter combinations 10; P=15, two-domain reset and recovery 7, automated netlist checks for two destination synchronizer stages and local reset 8. Random tests use coprime and dynamically changing clock periods and at least 100,000 transactions per test. Gray encoding and remaining CDC requirements are verified through observable behavior; netlist checks complement simulation and are not full CDC signoff.
+Both F and P contribute to functionality. The 75 raw points scale to 50 functional points. Random tests use coprime and dynamically changing clock periods and at least 100,000 transactions per test. Gray encoding and remaining CDC requirements are verified through observable behavior; netlist checks complement simulation and are not full CDC signoff.
 
-| ID | Independent check |
-| --- | --- |
-| AC-26 | Unique sequence IDs read in order exactly once; drain the queue. |
-| AC-27 | Fast-write/slow-read and converse; no overwrite or empty read. After filling, hold `rd_ready=0` for 200 read clocks and require valid data eventually and stable thereafter. |
-| AC-28 | Ratios 2:3, 3:5 and near 1:1, including phase offsets and slowly varying periods. |
-| AC-29 | All WIDTH and DEPTH combinations. |
-| AC-30 | Assert both asynchronous resets together and release independently; each domain resets before its next edge, with no stale items after reset during operation. |
-| AC-31 | Check destination two-stage synchronization and local reset for all four configurations. Exercise Gray coding and other requirements through long streams, changing ratios and mutants; this is not complete CDC signoff. |
+| ID | Independent check | Raw weight |
+| --- | --- | ---: |
+| AC-26 | Unique sequence IDs read in order exactly once; drain the queue. | F 25 |
+| AC-27 | Fast-write/slow-read and converse; no overwrite or empty read. After filling, hold `rd_ready=0` for 200 read clocks and require valid data eventually and stable thereafter. | F 15 |
+| AC-28 | Ratios 2:3, 3:5 and near 1:1, including phase offsets and slowly varying periods. | F 10 |
+| AC-29 | All WIDTH and DEPTH combinations. | F 10 |
+| AC-30 | Assert both asynchronous resets together and release independently; each domain resets before its next edge, with no stale items after reset during operation. | P 7 |
+| AC-31 | Check destination two-stage synchronization and local reset for all four configurations. Exercise Gray coding and other requirements through long streams, changing ratios and mutants; this is not complete CDC signoff. | P 8 |
 
 The oracle appends on write handshakes and pops on read handshakes. It does not require a fixed synchronization delay, but requires safety and eventual visibility. Static checks use elaborated connectivity; candidate `ASYNC_REG` or `cdc_sync` annotations are hints, not exemptions for missing stages, bypass or combinational crossings. Mutants include a missing stage, binary pointer crossing, incorrect full comparison and one-domain reset residue.
 

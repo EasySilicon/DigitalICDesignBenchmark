@@ -18,7 +18,7 @@
 DRC/LVS。只有三种子 setup/hold/DRC 全满足且重新回归通过，才冻结参考。
 应在受内存约束的进程组中运行；每个物理种子启动前等待可用内存至少
 50 GiB。阶段、错误和已完成种子在 `state.json`，不改历史模型成绩。
-完整策略及模型限制见 [T08 作者指南](../benchmark/tasks/T08/AUTHOR_GUIDE.md)。
+SRAM 映射要求与模型限制见 [T08 规格第 1.5 节](../benchmark/tasks/T08/task.md#15-fifo-memory-implementation-and-physical-evaluation)。
 
 ## T08：VLAN 验收与作者侧负向回归
 
@@ -109,7 +109,7 @@ PYTHONPATH=evaluator python3 -m unittest \
 
 带日期的 `t*_pilot_*.json` 是历史试跑证据，其中的旧时限和旧分数单位按实际运行原样保留，不是当前配置。当前时限只以 [`benchmark/manifest.yaml`](../benchmark/manifest.yaml) 和各题 `task.yaml` 为准。
 
-T10 的[任务包内公开数值 oracle](../benchmark/tasks/T10/public/matmul_oracle.py)定义精确格式解码、MX scale 和数值误差界，可供参赛者复核题意；`tb_T10.sv` 是固定流接口的 248 块持续吞吐公开冒烟，并额外检查一个背压块。T10 的 PPA 计分要求功能、结构与持续吞吐全通过，并具备合格的三种子测量记录。
+T10 的[任务包内公开数值 oracle](../benchmark/tasks/T10/public/matmul_oracle.py)定义精确格式解码、MX scale 和数值误差界，可供参赛者复核题意；[公开测试平台](../benchmark/tasks/T10/public/tb.sv) 是固定流接口的 248 块持续吞吐公开冒烟，并额外检查一个背压块。T10 的 PPA 计分要求功能、结构与持续吞吐全通过，并具备合格的三种子测量记录。
 
 `delivery_check.py` 是交付入口的可执行检查：确认 `rtl/files.f`、`verif/`、`README.md`、可执行 `run.sh`，同一 `BENCH_SEED` 连续运行两次并校验 `results.json` 的测试行和版本字段。它只检查自带验证入口的交付形式，**不将其 PASS 当作 DUT 正确性**；PPA 探索记录与变异检出率仍需独立审计。
 

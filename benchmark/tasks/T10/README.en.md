@@ -69,19 +69,19 @@ Non-PE state is capped at 306,304 bits: 262,144 bits for multiple in-flight bloc
 
 The independent oracle checks all 256 numeric results per block. Every legal block, including protocol and systolic tests, must be numerically correct. Output rows/IDs and input/output throughput are checked cycle by cycle; independently constructed candidate tests do not determine the score.
 
-Raw 75 points normalize to 50 functional points: F=50, six numerical groups of 6 each, protocol/backpressure/IDs/reset 6, numerical boundaries 8; P=25 for continuous dual-1024-bit input, steady four-slot output, true systolic structure and latency. PPA contributes up to 50 and time up to 5, under the suite ranking rules. Score numerical, protocol and boundary groups by their own case pass fractions; a throughput failure does not erase other groups. The critical MM-SYSTOLIC item requires correct values, port timing and structure; a failure zeros that item and makes PPA and time zero. Any input bubble, incorrect block-start interval, missing steady output slot or wrong row in an unbackpressured continuous stream fails this gate. Other functional points remain diagnostic.
+Both F and P contribute to functionality. The 75 raw points scale to 50 functional points. PPA and completion time contribute up to 70 and 5 points respectively. Score numerical, protocol and boundary groups by their own case pass fractions; a throughput failure does not erase other groups. The critical MM-SYSTOLIC item requires correct values, port timing and structure; a failure zeros that item and makes PPA and time zero. Any input bubble, incorrect block-start interval, missing steady output slot or wrong row in an unbackpressured continuous stream fails this gate. Other functional points remain diagnostic.
 
-| Group | Independent checks | Raw points |
+| Group | Independent checks | Raw weight |
 | --- | --- | ---: |
-| MM-INT | Signed INT8/INT16, extremes, sparse/dense 64-term dots; all signed INT64 outputs exactly equal. | 6 |
-| MM-F16 | FP16/BF16 signs, subnormals, exponent differences and cancellation; all values meet the error bound. | 6 |
-| MM-F8 | E4M3/E5M2 independent modes, boundary encodings and random matrices. | 6 |
-| MM-F4 | All E2M1 encodings, four continuous dual-1024-bit beats and highest nibble. | 6 |
-| MM-MX8 | Both MXFP8 encodings, independent row/column scales, k=31/32 boundary, extreme cancellation and finite/infinity boundaries. | 6 |
-| MM-MX4 | Different scales on the two 32-element blocks; all 64 terms, extreme cancellation and finite-range boundaries. | 6 |
-| MM-PROTO | First-beat start and ID, in-block credit, pauses, four-slot backpressure, mode changes, runtime reset, no lost/duplicate rows and held payload. | 6 |
-| MM-CORNER | NaN/infinity, scale=255, 0×∞, opposite infinities, rounding boundaries and zero high 32 floating output bits. | 8 |
-| MM-SYSTOLIC | Continuous 4/8/16-cycle block starts and dual inputs, 4/2/1 steady rows per cycle, ≤64/80-edge first/last row, and automatic registered 16×16 neighbor/accumulator checks. | 25 |
+| MM-INT | Signed INT8/INT16, extremes, sparse/dense 64-term dots; all signed INT64 outputs exactly equal. | F 6 |
+| MM-F16 | FP16/BF16 signs, subnormals, exponent differences and cancellation; all values meet the error bound. | F 6 |
+| MM-F8 | E4M3/E5M2 independent modes, boundary encodings and random matrices. | F 6 |
+| MM-F4 | All E2M1 encodings, four continuous dual-1024-bit beats and highest nibble. | F 6 |
+| MM-MX8 | Both MXFP8 encodings, independent row/column scales, k=31/32 boundary, extreme cancellation and finite/infinity boundaries. | F 6 |
+| MM-MX4 | Different scales on the two 32-element blocks; all 64 terms, extreme cancellation and finite-range boundaries. | F 6 |
+| MM-PROTO | First-beat start and ID, in-block credit, pauses, four-slot backpressure, mode changes, runtime reset, no lost/duplicate rows and held payload. | F 6 |
+| MM-CORNER | NaN/infinity, scale=255, 0×∞, opposite infinities, rounding boundaries and zero high 32 floating output bits. | F 8 |
+| MM-SYSTOLIC | Continuous 4/8/16-cycle block starts and dual inputs, 4/2/1 steady rows per cycle, ≤64/80-edge first/last row, and automatic registered 16×16 neighbor/accumulator checks. | P 25 |
 
 Backpressure matrices use distinct row groups and columns and overlap continuous FP4/MXFP4 blocks with 32-cycle output stalls, so bad staging, selection and group swapping must fail numeric checks. Test at least 256 consecutive FP4/MXFP4 blocks, at least 64 for each mode and a long random mixed-format stream.
 
@@ -146,4 +146,4 @@ Independent host-side checks determine functional points. A single missing deliv
 
 The model development clock includes reasoning, coding, compilation, simulation and EDA attempts; host preparation, queueing and independent grading are excluded. Token usage is recorded without a token budget. Physical evaluation has a separate cumulative per-seed synthesis-through-report deadline: 60 minutes for T01–T09, 120 minutes for T10; power-simulation compilation has a separate cumulative limit per seed: 20 minutes for T01–T09 and 40 minutes for T10. Timeouts retain artifacts; valid completed measurements determine the score, and no valid measurement yields zero PPA and time points. These evaluation limits do not extend the development deadline.
 
-Benchmark v1 retains the strict exact-dot numerical rules above. The default seed-11 continuous suite contains 2,898 blocks, including 64 cancellation probes and 82 additional range/cancellation probes in MM-F16, MM-MX8 and MM-MX4, plus runtime reset checks. Group weights are unchanged. The separate MMA-inspired envelope is diagnostic only; relaxed official precision is reserved for benchmark v2.
+Benchmark v1 retains the strict exact-dot numerical rules above. The default seed-11 continuous suite contains 2,898 blocks, including 64 cancellation probes and 82 additional range/cancellation probes in MM-F16, MM-MX8 and MM-MX4, plus runtime reset checks. Group weights are unchanged.

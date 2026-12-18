@@ -10,15 +10,15 @@ Use one arbitration pointer and necessary stalled-selection state only; no priva
 
 ## Acceptance
 
-Raw 75 points normalize to functional 50: F=60, request selection 20, round-robin order 20, data/ID integrity 20; P=15, stall stability 10, persistent requests served within at most `N` successful outputs 5. Hidden tests mix independent sources, random backpressure and sustained contention for both N values.
+Both F and P contribute to functionality. The 75 raw points scale to 50 functional points. Hidden tests mix independent sources, random backpressure and sustained contention for both N values.
 
-| ID | Independent check |
-| --- | --- |
-| AC-21 | Single and all request combinations: select the first valid source circularly from the pointer. |
-| AC-22 | All-valid and random arrivals/departures; advance the pointer only on output handshake. |
-| AC-23 | Independently incrementing source sequences; preserve ID/data, with no loss or duplication. |
-| AC-24 | Stall output 1–30 cycles while requests change; hold ID/data/valid. |
-| AC-25 | All sources continuously request for N=4/8; each waits at most N successful outputs. |
+| ID | Independent check | Raw weight |
+| --- | --- | ---: |
+| AC-21 | Single and all request combinations: select the first valid source circularly from the pointer. | F 20 |
+| AC-22 | All-valid and random arrivals/departures; advance the pointer only on output handshake. | F 20 |
+| AC-23 | Independently incrementing source sequences; preserve ID/data, with no loss or duplication. | F 20 |
+| AC-24 | Stall output 1–30 cycles while requests change; hold ID/data/valid. | P 10 |
+| AC-25 | All sources continuously request for N=4/8; each waits at most N successful outputs. | P 5 |
 
 The oracle tracks search origin and a selected stalled request, updating only on handshake. Mutants cover fixed priority, reselection during stalls, early pointer updates and multiple asserted `in_ready` bits.
 

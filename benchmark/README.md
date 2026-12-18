@@ -40,7 +40,7 @@
 
 正式验收通过题卡端口观察 DUT，由评测方独立生成输入并计算预期结果，不调用候选 `run.sh` 或相信自报 PASS 来判定 RTL 正确性。公开冒烟、候选自测与正式验收分别记录。
 
-功能失败按[计分映射](../evaluator/score_rules.json)保留已取得的子项分。T05 包含 CDC 结构检查；T10 包含完整 256-PE 的网格、局部累加、资源和持续吞吐检查，单 PE 正确不能代替整机验收。v1 T10 使用严格数值 profile，MMA 宽松诊断不替代正式判分。
+功能失败按[计分映射](../evaluator/score_rules.json)保留已取得的子项分。T05 包含 CDC 结构检查；T10 包含完整 256-PE 的网格、局部累加、资源和持续吞吐检查，单 PE 正确不能代替整机验收。v1 T10 采用严格的 `exact-dot-v1` 数值规则。
 
 执行器和公开冒烟入口见 [evaluator](../evaluator/README.md)。CPU 专项与 NPU 测试要求分别见 [T09 验收](tasks/T09/acceptance.md)及 [NPU 验收计划](npu-validation.md)。
 

@@ -1,11 +1,11 @@
 # 随仓库提供的 ASAP7 平台
 
-T11 新物理流程另外使用 `lambdapdk_fakeram7/` 中固定版本的双时钟
+T08 物理评估另外使用 `lambdapdk_fakeram7/` 中固定版本的双时钟
 FakeRAM 研究模型；它不是上述原样 ASAP7 副本的一部分，不修改原平台
 SHA256SUMS。上游 commit、原始三视图、最小仿真修订及哈希保存在
 `lambdapdk_fakeram7/manifest.json`，授权文本为其中 `LICENSE.apache`。
-宏不提供晶体管 GDS，PPA 使用明确标注的混合角与宏外布线 DRC 范围；
-详见 `benchmark/tasks/T11/AUTHOR_GUIDE.md`。不是硅验证或流片签核库。
+宏不提供晶体管 GDS。混合角时序模型和宏外布线 DRC 的适用范围见
+[T08 规格第 1.5 节](../benchmark/tasks/T08/task.md#15-fifo-memory-implementation-and-physical-evaluation)。
 
 [English](README.en.md)
 

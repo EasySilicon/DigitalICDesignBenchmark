@@ -6,7 +6,6 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
-import math
 import sys
 from pathlib import Path
 
@@ -22,7 +21,66 @@ def fail(message: str) -> None:
     raise SystemExit(f"spec validation failed: {message}")
 
 
+def render_weights(text: str, heading: str, weights: dict[str, str], source: Path) -> str:
+    """Fill only the last column of a single table, matching rows by group IDs."""
+    lines = text.splitlines(keepends=True)
+    headers = [i for i, line in enumerate(lines)
+               if line.startswith("| ") and line.rstrip().endswith(f"| {heading} |")]
+    if len(headers) != 1:
+        fail(f"{source}: expected one {heading} table")
+    start = headers[0]
+    columns = lines[start].count(" |")
+    pending = weights.copy()
+    for i in range(start + 2, len(lines)):
+        if not lines[i].startswith("|"):
+            break
+        cells = lines[i].rstrip().split(" |")
+        key = cells[0].removeprefix("| ")
+        if len(cells) != columns + 1 or cells[-1] or key not in pending:
+            fail(f"{source}:{i + 1}: unexpected or duplicate scoring row {key}")
+        cells[-2] = " " + pending.pop(key)
+        lines[i] = " |".join(cells) + "\n"
+    if pending:
+        fail(f"{source}: missing scoring rows {list(pending)}")
+    return "".join(lines)
+
+
+def score_tables(rules: dict, *, write: bool = False) -> None:
+    tables = {}
+    suite = {task: f"{weight * 100:g}%" for task, weight in rules["task_weights"].items()}
+    tables[ROOT / "README.md"] = ("显示分权重", suite)
+    tables[ROOT / "README.en.md"] = ("Display weight", suite)
+    for task, items in rules["tasks"].items():
+        directory = ROOT / "tasks" / task
+        # T08 publishes its case-fraction rubric directly in normalized points.
+        if task == "T08":
+            scale = rules["functional_total"] / rules["functional_raw_total"]
+            weights = {", ".join(i["groups"]): f'{i["points"] * scale:g}' for i in items}
+            headings = ("Functional points", "Functional points")
+        else:
+            weights = {", ".join(i["groups"]): f'{i["layer"]} {i["points"]}' for i in items}
+            headings = ("原始权重", "Raw weight")
+        if len(weights) != len(items):
+            fail(f"{task}: duplicate scoring group combination")
+        for name, heading in zip(("acceptance.md", "README.en.md"), headings):
+            tables[directory / name] = (heading, weights)
+
+    changes = {}
+    for path, (heading, weights) in tables.items():
+        original = path.read_text()
+        rendered = render_weights(original, heading, weights, path.relative_to(ROOT))
+        if rendered != original:
+            changes[path] = rendered
+    if changes and not write:
+        names = ", ".join(str(p.relative_to(ROOT)) for p in changes)
+        fail(f"weights differ from score_rules.json in {names} (see --sync-weights)")
+    for path, rendered in changes.items():
+        path.write_text(rendered)
+
+
 def validate_local() -> tuple[dict, dict]:
+    from score_run import load_rules
+
     manifest = yaml.safe_load((ROOT / "manifest.yaml").read_text())
     if manifest.get("token_usage_policy") != "record_only":
         fail("token usage must be recorded without imposing a token budget")
@@ -74,12 +132,17 @@ def validate_local() -> tuple[dict, dict]:
         "T10": ("`rst_n` 为异步低有效", "无须等待 `clk` 上升沿"),
     }
 
+    rules = load_rules()
+    score_tables(rules)
     scores = manifest["score"]
+    if {"functional_raw_basic_weight", "functional_raw_edge_weight", "task_raw_allocations",
+            "task_weights"}.intersection(scores):
+        fail("scoring weights belong only in evaluator/score_rules.json")
     if sum(scores[key] for key in ("functional", "ppa", "completion_time")) != 125:
         fail("suite display score does not sum to 125")
-    if scores["functional_raw_basic_weight"] + scores["functional_raw_edge_weight"] != 75 or \
-            scores["functional"] != 50 or scores["ppa"] != 70:
-        fail("score allocation differs from normalized function 50 + PPA 70")
+    if (scores["functional"], scores["ppa"], scores["completion_time"]) != (
+            rules["functional_total"], rules["ppa_points"], rules["time_points"]):
+        fail("display score allocation differs from score_rules.json")
     if scores.get("candidate_delivery_error_penalty") != 5:
         fail("a single delivery-contract violation must deduct 5 display points")
     if scores.get("candidate_delivery_max_penalty") != 10 or \
@@ -87,16 +150,6 @@ def validate_local() -> tuple[dict, dict]:
         fail("delivery-contract deductions must use the current policy and a 10-point cap")
     if scores.get("setup_violation_exponent") != 4:
         fail("setup violations must use the frozen fourth-power frequency penalty")
-    if scores.get("task_raw_allocations") != {"T09": {"F": 48, "P": 27},
-                                               "T10": {"F": 50, "P": 25}}:
-        fail("T09/T10 task-specific functional allocations differ from policy")
-    expected_weights = {
-        "T01": 0.03, "T02": 0.03, "T03": 0.06, "T04": 0.06, "T05": 0.06,
-        "T06": 0.10, "T07": 0.10, "T08": 0.11, "T09": 0.20, "T10": 0.25,
-    }
-    if scores.get("task_weights") != expected_weights or \
-            not math.isclose(sum(expected_weights.values()), 1.0):
-        fail("task weights must match the frozen difficulty weighting and sum to one")
     if scores["rank_order"] != ["functional_total", "ppa_rank_bucket", "completion_time_seconds_ascending"]:
         fail("rank priority differs from function → PPA → time")
     if scores["suite_rank_order"] != ["full_functional_task_count", "functional_total_sum",
@@ -217,14 +270,8 @@ def validate_local() -> tuple[dict, dict]:
                     "time_limit_minutes"):
             if task_metadata.get(key) != row[key]:
                 fail(f"task metadata differs from manifest: {task_id}/{key}")
-        allocation = scores["task_raw_allocations"].get(task_id, {
-            "F": scores["functional_raw_basic_weight"], "P": scores["functional_raw_edge_weight"]})
-        if not math.isclose(sum(row["f_points"]), allocation["F"]):
-            fail(f"F points do not sum to {allocation['F']}: {task_id}")
-        if not math.isclose(sum(row["p_points"]), allocation["P"]):
-            fail(f"P points do not sum to {allocation['P']}: {task_id}")
-        if task_metadata.get("f_points") != row["f_points"] or task_metadata.get("p_points") != row["p_points"]:
-            fail(f"task-local scoring weights differ from manifest: {task_id}")
+        if any(key in row or key in task_metadata for key in ("f_points", "p_points")):
+            fail(f"{task_id}: item weights belong only in evaluator/score_rules.json")
         if row["level_hypothesis"] != index:
             fail(f"level hypothesis/order differs: {task_id}")
         if "same_model_token_cap" in row or "same_model_token_cap" in task_metadata:
@@ -255,7 +302,7 @@ def validate_local() -> tuple[dict, dict]:
     if not (ROOT.parent / sources["ppa"]["vendored_platform_hashes"]).is_file():
         fail("vendored ASAP7 hash manifest is missing")
     for task_id in expected_ids:
-        if not (ROOT.parent / "evaluator" / "public" / f"tb_{task_id}.sv").is_file():
+        if not (ROOT / "tasks" / task_id / "public/tb.sv").is_file():
             fail(f"missing executable public testbench: {task_id}")
     if not (ROOT.parent / sources["riscv"]["act4_generated_elf_manifest"]).is_file():
         fail("missing generated ACT4 ELF inventory")
@@ -290,7 +337,12 @@ def validate_local() -> tuple[dict, dict]:
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.parse_args()
+    parser.add_argument("--sync-weights", action="store_true",
+                        help="update only published table weights from evaluator/score_rules.json")
+    if parser.parse_args().sync_weights:
+        from score_run import load_rules
+        score_tables(load_rules(), write=True)
+        return
     manifest, sources = validate_local()
     print(json.dumps({"suite_id": manifest["suite_id"], "tasks": len(manifest["tasks"]),
                       "status": manifest["status"]}))
