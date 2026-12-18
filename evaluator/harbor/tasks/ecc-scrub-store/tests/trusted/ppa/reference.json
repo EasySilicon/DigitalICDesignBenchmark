@@ -1,0 +1,74 @@
+{
+  "task": "ecc-scrub-store",
+  "profile": {
+    "tests": {
+      "cdc/run_cdc.py": "aa3313051827b612ec092387cbbb8cb0cb02e82824292dbb49842293b3d58b29",
+      "common/common.py": "99512fecc449e0e3897c8c9ec29ef6bea557f2f98d6c061e605abf73265f8e61",
+      "formal/formal.json": "9c10fe2bdd8df5ff81f5bbf154cfb69d2c4c20a6c7283ffcdc6c8ba21037b378",
+      "formal/formal.py": "2104334f29f0dab824be848fe57b927019e9e899b3815f9ea80dcd1ca4c2ff9e",
+      "formal/formal.sv": "8f760761e4bf0459c86bced9b6149834f109939ae7f3b9e63c3d6215975b063e",
+      "interface_ref.json": "8f1973e658046a20ebaa2881ed9595abe2580efda224780c70b381f1e182d497",
+      "interface_ref.sv": "529bae590e5630f710d30aae31e9b318ac22260050d7c3a6a124cb87dd665c60",
+      "ppa/config.json": "20850893585b695899a3b7d62f65983c32fe0ba8545209706e7ad67561bc130d",
+      "ppa/fanout.py": "b764fedbb8a21c151b436f2b1c97df8c23a03671b3f2ff1288aac53173c64195",
+      "ppa/map.py": "314968849318f56022fb55a9a443fbbf7d14dee252f1db0287119f3a89bff1cd",
+      "ppa/scoring.json": "3c4f56d243912aa9ef5edd059968100f27115cf41e09f07ec021262f3901c7b2",
+      "ppa/timing.tcl": "87337e6666556e9f72a889639233aace2dfae4a4dec47b2c37817ea20cb42da4",
+      "score/grade.py": "1386c0079862dabc0c21adbdc3f5448fd4671e65a920086b71eb53ff0065be49",
+      "sim_verilator/simulate.py": "cda406f2367b5b0ad54917e886eae84f36a9c724a30d36a692aed44887f58dc7",
+      "sim_verilator/tb.sv": "0a3eea10b3c78125b3fc8d140667770dbb70c74fb86552df41d1a32e77d477ba"
+    },
+    "tools": [
+      "0192f63913bdff347912602315504d5a6ed9e3ff8fbf0dbcdc7c33e5b66681d9",
+      "c431fcbda03829b2e06955be1b52186de2fcbd40415e86abad4704fb994bf40a",
+      "56e0d554ed1b7940883eda3456f92f310b3a55d49507771042ad9069afec68e4",
+      "4a9360b42b32578715f5050362b6a44bdd67cfdd1c7f89605f22210c2c55b15d",
+      "d047da5aeaf745dac4446ed52a477573102dd982de9b53be15030738b19975ee",
+      "83d8e9d1dbbf988a8e11e1d0489ec604a7036194ec9987b61c914d4db8147efa",
+      "4cdcd277af9fee58ecbc919e8072170c9b9873034a45659ea26d9e6b16698249",
+      "ec0e1067a35c8bf20b11e58d1e8ac53326067e4dac84a125cc1b917a3518d0d9"
+    ]
+  },
+  "functional_points": 60.0,
+  "ppa_points": 12.0,
+  "total": 72.0,
+  "passed": true,
+  "functional": {
+    "scenarios": 20,
+    "passed_scenarios": 20,
+    "all_passed": true,
+    "perf_cycles": 257
+  },
+  "clock_domain": {
+    "clock": "clk",
+    "rising_clock_pins": 139
+  },
+  "formal": {
+    "depth": 16,
+    "properties": "8f760761e4bf0459c86bced9b6149834f109939ae7f3b9e63c3d6215975b063e",
+    "assertions": 8,
+    "covers": 1,
+    "safety": "pass",
+    "cover": "pass"
+  },
+  "dynamic_points": 45.0,
+  "formal_points": 15.0,
+  "metrics": {
+    "area_um2": 112455.3536,
+    "setup_wns_ns": 5.692993,
+    "period_ns": 6.307007,
+    "power_w": 0.011717531,
+    "netlist": "3a99b5ae49460d90fa83d9ea0233e99b860dac2f3c6178d07daf05da96a89ea8",
+    "perf_time_ns": 1620.900799
+  },
+  "points": {
+    "area_um2": 4.5,
+    "perf_time_ns": 4.5,
+    "power_w": 3.0
+  },
+  "status": "measured",
+  "source": {
+    "ecc_scrub_store.sv": "32c09d7d61166943fafc87ac552ac3ad874016b1111ec6b9acce874884901129",
+    "filelist.f": "e63e981c1eff78cb9bc3a1f0edb1cc02f88cfd1941a93614dd3cfddcb507d739"
+  }
+}

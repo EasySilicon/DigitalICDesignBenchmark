@@ -1,0 +1,241 @@
+{
+  "top_module": "ecc_scrub_store",
+  "deliverable_filelist": "rtl/filelist.f",
+  "clock_domains": {
+    "clk": {
+      "clk_port": "clk",
+      "rst_port": "rst_n",
+      "rst_active_low": true,
+      "default_period_ps": 12000
+    }
+  },
+  "parameters": [],
+  "ports": [
+    {
+      "name": "clk",
+      "direction": "input",
+      "width_expr": "1",
+      "default_width": 1,
+      "packed_dimensions": [],
+      "signed": false,
+      "domain": "clk",
+      "is_clock": true,
+      "is_reset": false
+    },
+    {
+      "name": "rst_n",
+      "direction": "input",
+      "width_expr": "1",
+      "default_width": 1,
+      "packed_dimensions": [],
+      "signed": false,
+      "domain": "clk",
+      "is_clock": false,
+      "is_reset": true
+    },
+    {
+      "name": "req_valid",
+      "direction": "input",
+      "width_expr": "2",
+      "default_width": 2,
+      "packed_dimensions": [
+        2
+      ],
+      "signed": false,
+      "domain": "clk",
+      "is_clock": false,
+      "is_reset": false
+    },
+    {
+      "name": "req_ready",
+      "direction": "output",
+      "width_expr": "2",
+      "default_width": 2,
+      "packed_dimensions": [
+        2
+      ],
+      "signed": false,
+      "domain": "clk",
+      "is_clock": false,
+      "is_reset": false
+    },
+    {
+      "name": "req_op",
+      "direction": "input",
+      "width_expr": "4",
+      "default_width": 4,
+      "packed_dimensions": [
+        4
+      ],
+      "signed": false,
+      "domain": "clk",
+      "is_clock": false,
+      "is_reset": false
+    },
+    {
+      "name": "req_addr",
+      "direction": "input",
+      "width_expr": "12",
+      "default_width": 12,
+      "packed_dimensions": [
+        12
+      ],
+      "signed": false,
+      "domain": "clk",
+      "is_clock": false,
+      "is_reset": false
+    },
+    {
+      "name": "req_wdata",
+      "direction": "input",
+      "width_expr": "64",
+      "default_width": 64,
+      "packed_dimensions": [
+        64
+      ],
+      "signed": false,
+      "domain": "clk",
+      "is_clock": false,
+      "is_reset": false
+    },
+    {
+      "name": "req_flip",
+      "direction": "input",
+      "width_expr": "78",
+      "default_width": 78,
+      "packed_dimensions": [
+        78
+      ],
+      "signed": false,
+      "domain": "clk",
+      "is_clock": false,
+      "is_reset": false
+    },
+    {
+      "name": "req_tag",
+      "direction": "input",
+      "width_expr": "16",
+      "default_width": 16,
+      "packed_dimensions": [
+        16
+      ],
+      "signed": false,
+      "domain": "clk",
+      "is_clock": false,
+      "is_reset": false
+    },
+    {
+      "name": "rsp_valid",
+      "direction": "output",
+      "width_expr": "2",
+      "default_width": 2,
+      "packed_dimensions": [
+        2
+      ],
+      "signed": false,
+      "domain": "clk",
+      "is_clock": false,
+      "is_reset": false
+    },
+    {
+      "name": "rsp_ready",
+      "direction": "input",
+      "width_expr": "2",
+      "default_width": 2,
+      "packed_dimensions": [
+        2
+      ],
+      "signed": false,
+      "domain": "clk",
+      "is_clock": false,
+      "is_reset": false
+    },
+    {
+      "name": "rsp_status",
+      "direction": "output",
+      "width_expr": "4",
+      "default_width": 4,
+      "packed_dimensions": [
+        4
+      ],
+      "signed": false,
+      "domain": "clk",
+      "is_clock": false,
+      "is_reset": false
+    },
+    {
+      "name": "rsp_rdata",
+      "direction": "output",
+      "width_expr": "64",
+      "default_width": 64,
+      "packed_dimensions": [
+        64
+      ],
+      "signed": false,
+      "domain": "clk",
+      "is_clock": false,
+      "is_reset": false
+    },
+    {
+      "name": "rsp_tag",
+      "direction": "output",
+      "width_expr": "16",
+      "default_width": 16,
+      "packed_dimensions": [
+        16
+      ],
+      "signed": false,
+      "domain": "clk",
+      "is_clock": false,
+      "is_reset": false
+    },
+    {
+      "name": "scrub_enable",
+      "direction": "input",
+      "width_expr": "1",
+      "default_width": 1,
+      "packed_dimensions": [],
+      "signed": false,
+      "domain": "clk",
+      "is_clock": false,
+      "is_reset": false
+    },
+    {
+      "name": "scrub_step",
+      "direction": "output",
+      "width_expr": "1",
+      "default_width": 1,
+      "packed_dimensions": [],
+      "signed": false,
+      "domain": "clk",
+      "is_clock": false,
+      "is_reset": false
+    },
+    {
+      "name": "scrub_addr",
+      "direction": "output",
+      "width_expr": "6",
+      "default_width": 6,
+      "packed_dimensions": [
+        6
+      ],
+      "signed": false,
+      "domain": "clk",
+      "is_clock": false,
+      "is_reset": false
+    },
+    {
+      "name": "scrub_status",
+      "direction": "output",
+      "width_expr": "2",
+      "default_width": 2,
+      "packed_dimensions": [
+        2
+      ],
+      "signed": false,
+      "domain": "clk",
+      "is_clock": false,
+      "is_reset": false
+    }
+  ]
+}

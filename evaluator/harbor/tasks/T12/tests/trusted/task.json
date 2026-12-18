@@ -1,6 +1,0 @@
-{
-  "top": "burst_width_bridge",
-  "scenarios": 20,
-  "case_select": true,
-  "clock_ns": 12
-}

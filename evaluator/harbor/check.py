@@ -20,7 +20,7 @@ def audit(out):
     sys.path.insert(0, str(REPO / "benchmark"))
     from prepare_trial import copy_public_task_materials
     count = 0
-    for key in ws.TASKS:
+    for pilot, key in ws.PILOTS.items():
         task = ROOT / "tasks" / key
         public = out / "solver" / key
         ws.export(key, public)
@@ -28,23 +28,27 @@ def audit(out):
         assert {p.relative_to(public).as_posix(): p.read_bytes()
                 for p in public.rglob("*") if p.is_file()} == allowed
         trusted = task / "tests/trusted"
-        assert allowed["public/interface.sv"] == (trusted / "interface.sv").read_bytes()
-        ref = json.loads((trusted / "reference.json").read_text())
-        assert ref["task"] == key and ref["total"] == 90
+        assert allowed["public/interface.sv"] == (trusted / "interface_ref.sv").read_bytes()
+        ref = json.loads((trusted / "ppa/reference.json").read_text())
+        assert ref["task"] == key and ref["total"] == 72
         assert ref["formal"]["safety"] == ref["formal"]["cover"] == "pass"
         assert ref["functional"]["all_passed"]
         assert ref["source"] == {p.name: ws.hashlib.sha256(p.read_bytes()).hexdigest()
                                  for p in (task / "solution/rtl").iterdir()}
         for name, digest in ref["profile"]["tests"].items():
             assert ws.hashlib.sha256((trusted / name).read_bytes()).hexdigest() == digest
-        for name, digest in ref["profile"]["engine"].items():
-            assert ws.hashlib.sha256((ROOT / "host" / name).read_bytes()).hexdigest() == digest
-        direct = out / "pilot" / key
+        assert allowed["public/interface.json"] == (trusted / "interface_ref.json").read_bytes()
+        assert json.loads(allowed["public/interface.json"])["top_module"] == key.replace("-", "_")
+        for path in trusted.rglob("*.py"):
+            if path.name not in {"vectors.py", "dma.py", "oracle.py"}:
+                canonical = ROOT / "tasks/dma-2d/tests/trusted" / path.relative_to(trusted)
+                assert path.read_bytes() == canonical.read_bytes(), path
+        direct = out / "pilot" / pilot
         direct.mkdir(parents=True)
-        copy_public_task_materials(key, direct)
+        copy_public_task_materials(pilot, direct)
         files = {p.relative_to(direct).as_posix() for p in direct.rglob("*") if p.is_file()}
         expected = {"README.md", "README.en.md", "acceptance.md", "task.md", "task.yaml", "public/tb.sv"}
-        assert files == {"benchmark/README.md"} | {f"benchmark/tasks/{key}/{f}" for f in expected}
+        assert files == {"benchmark/README.md"} | {f"benchmark/tasks/{pilot}/{f}" for f in expected}
         count += len(allowed)
     print(f"10 public workspaces per format, {count} Harbor inputs verified", flush=True)
 
@@ -54,8 +58,8 @@ def contamination(out):
     try:
         for mode in ("extra", "link", "modified"):
             ws.ROOT = out / mode / "evaluator/harbor"
-            env = ws.ROOT / "tasks/T11/environment"
-            shutil.copytree(ROOT / "tasks/T11", env.parent)
+            env = ws.ROOT / "tasks/dma-2d/environment"
+            shutil.copytree(ROOT / "tasks/dma-2d", env.parent)
             shutil.copy2(ROOT / "public-sha256.json", ws.ROOT)
             source = env.parent / "solution/rtl/dma_2d.sv"
             if mode == "extra":
@@ -85,16 +89,16 @@ def replay(key, out):
     ws.export(key, work)
     reward = work.parent / (key + ".reward")
     env = dict(os.environ, WORK=str(work), REWARD=str(reward), SKY_RUNS=str(out / "runs"),
-               SKY_ENGINE=str(ROOT / "host/grade130.py"))
+               VERIFIER_LOGS_DIR=str(out / "logs" / key))
     subprocess.run([task / "solution/solve.sh"], env=env, check=True)
     result = subprocess.run([task / "tests/test.sh"], env=env, stdout=subprocess.PIPE,
                             text=True, check=True)
     receipt = Path(result.stdout.splitlines()[0]) / "grade.json"
     grade = json.loads(receipt.read_text())
-    ref = json.loads((task / "tests/trusted/reference.json").read_text())
+    ref = json.loads((task / "tests/trusted/ppa/reference.json").read_text())
     for field in ("profile", "source", "functional", "metrics", "formal", "total"):
         assert grade[field] == ref[field], (key, field, receipt)
-    assert abs(float(reward.read_text()) - 0.9) < 1e-9
+    assert abs(float(reward.read_text()) - 0.72) < 1e-9
     print(key, grade["functional"]["passed_scenarios"], "PASS", receipt, flush=True)
 
 

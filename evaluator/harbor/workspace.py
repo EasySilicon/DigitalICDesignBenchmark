@@ -7,7 +7,8 @@ import re
 import tomllib
 
 ROOT = Path(__file__).resolve().parent
-TASKS = tuple(f"T{i}" for i in range(11, 21))
+PILOTS = {'T11': 'dma-2d', 'T12': 'burst-width-bridge', 'T13': 'multicast-switch', 'T14': 'ecc-scrub-store', 'T15': 'lz-stream-decoder', 'T16': 'sparse-mac', 'T17': 'rate-fir', 'T18': 'canonical-decoder', 'T19': 'packet-reassembly', 'T20': 'transactional-store'}
+TASKS = tuple(PILOTS.values())
 
 
 def require(ok, message):
@@ -25,12 +26,9 @@ def inspect_task(key):
     require(metadata["verifier"]["environment_mode"] == "separate", "shared grading")
     for section in (metadata, metadata["verifier"]):
         require(section["environment"]["network_mode"] == "no-network", "network access")
-    spec = {
-        "T11": ["constraints", "functions", "intent", "timing"],
-        "T12": ["functions", "protocol"],
-        "T13": ["functions", "protocol"],
-    }.get(key, ["contract"])
-    allowed = {"public/interface.sv", "rtl/filelist.f", *(f"spec/{s}.md" for s in spec)}
+    spec = ("intent", "functions", "timing", "constraints")
+    allowed = {"ndf.yaml", "ndf.lock", "public/interface.json", "public/interface.sv",
+               "rtl/filelist.f", *(f"spec/{s}.md" for s in spec)}
     require(not any(p.is_symlink() for p in (task.parent, task, env)), "linked task")
     for path in env.rglob("*"):
         name = path.relative_to(env).as_posix()
@@ -55,6 +53,7 @@ def inspect_task(key):
 
 
 def export(key, destination):
+    key = PILOTS.get(key, key)
     files = inspect_task(key)
     pins = json.loads((ROOT / "public-sha256.json").read_text())[key]
     require({k: hashlib.sha256(v).hexdigest() for k, v in files.items()} == pins,
@@ -70,7 +69,7 @@ def export(key, destination):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("task", choices=TASKS)
+    parser.add_argument("task", choices=(*PILOTS, *TASKS))
     parser.add_argument("destination", type=Path)
     args = parser.parse_args()
     export(args.task, args.destination)

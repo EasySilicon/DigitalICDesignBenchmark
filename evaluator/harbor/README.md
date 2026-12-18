@@ -1,21 +1,48 @@
 # T11–T20 · Harbor 风格 SKY130HD 评测
 
-每个任务的 `instruction.md` 是模型提示，`environment/` 是作答输入，`solution/` 是黄金实现，`tests/` 是独立评分端。十题共用 [host](host) 下的编译、形式化、映射和 STA 工具。该目录是可在本机运行的参考评测，未加入 v0.3 的正式 manifest。
+每个任务的 `instruction.md` 是模型提示，`environment/` 是作答输入，`solution/` 是黄金实现，`tests/` 是独立评分端。每题的 tests/trusted 自带编译、单时钟结构核对、形式化、映射和 STA 脚本。复制单个任务时无需复制本仓库其他目录。该目录是可在本机运行的参考评测，未加入 v0.3 的正式 manifest。
 
 **两套入口的交付和分值不同。** [EasySilicon 候选题](../../benchmark/tasks/)按项目约定使用 `rtl/files.f`，保留公开自检和候选验收方案。这里按 SKY130HD 题面使用 `rtl/filelist.f`，只接收 RTL。不要混用题面或将这里的分数写进 ASAP7 榜单。
 
 |题目|设计|仿真场景|有界步数|
 |---|---|---:|---:|
-|[T11](tasks/T11)|双队列二维 DMA|52|18|
-|[T12](tasks/T12)|突发位宽转换|20|16|
-|[T13](tasks/T13)|多播交换机|20|10|
-|[T14](tasks/T14)|ECC 巡检存储|20|16|
-|[T15](tasks/T15)|流式字典解压|35|18|
-|[T16](tasks/T16)|稀疏乘加|11|24，未覆盖时重查至 144|
-|[T17](tasks/T17)|可变采样率 FIR|10|12|
-|[T18](tasks/T18)|动态规范 Huffman 解码|24|84|
-|[T19](tasks/T19)|分片重组与 CRC|20|10|
-|[T20](tasks/T20)|嵌套事务存储|20|14|
+|[T11](tasks/dma-2d)|双队列二维 DMA|52|18|
+|[T12](tasks/burst-width-bridge)|突发位宽转换|20|16|
+|[T13](tasks/multicast-switch)|多播交换机|20|10|
+|[T14](tasks/ecc-scrub-store)|ECC 巡检存储|20|16|
+|[T15](tasks/lz-stream-decoder)|流式字典解压|35|18|
+|[T16](tasks/sparse-mac)|稀疏乘加|11|24，未覆盖时重查至 144|
+|[T17](tasks/rate-fir)|可变采样率 FIR|10|12|
+|[T18](tasks/canonical-decoder)|动态规范 Huffman 解码|24|84|
+|[T19](tasks/packet-reassembly)|分片重组与 CRC|20|10|
+|[T20](tasks/transactional-store)|嵌套事务存储|20|14|
+
+## 如何使用任务目录
+
+这里是独立的 Harbor 任务集根目录，按[上游数字题模板](https://github.com/Peiki0622/chip_rtl_harbor/tree/b31c592e7955356d59a1f2ff343e959a2bbf1eed)使用 tasks 下的设计名作为 task_id，原 T11–T20 保留为 pilot_id。每题根目录只有五项，部署时须将模型和评分端分开。
+
+```text
+tasks/dma-2d/
+├── task.toml
+├── instruction.md
+├── environment/
+│   ├── ndf.yaml, ndf.lock
+│   ├── public/    interface.sv, interface.json
+│   ├── spec/      intent.md, timing.md, functions.md, constraints.md
+│   └── rtl/       filelist.f
+├── solution/      solve.sh, rtl/
+└── tests/
+    ├── test.sh, Makefile
+    └── trusted/   interface_ref.sv, interface_ref.json, common/,
+                  sim_verilator/, cdc/, formal/, ppa/, score/
+```
+
+验证上游格式时，把 HARBOR_TEMPLATE 指向上述仓库的本地检出。运行以下命令前需配置下面的评测工具。第二条会运行十个空提交和十个黄金提交。
+
+```sh
+python3.12 "$HARBOR_TEMPLATE/scripts/validate_tasks.py" --tasks-dir "$PWD/tasks"
+python3.12 "$HARBOR_TEMPLATE/scripts/validate_tasks.py" --tasks-dir "$PWD/tasks" --run-verifier
+```
 
 ## 只向模型提供一题
 
@@ -43,7 +70,7 @@ python3.12 -B workspace.py T11 "$OUT/work"
 |SKY_LIB|[ORFS sky130hd](https://github.com/The-OpenROAD-Project/OpenROAD-flow-scripts/tree/master/flow/platforms/sky130hd/lib) 的 sky130_fd_sc_hd__tt_025C_1v80.lib，SHA-256 为 ec0e1067a35c8bf20b11e58d1e8ac53326067e4dac84a125cc1b917a3518d0d9|
 |SKY_RUNS|仓库和作答工作区之外的独立、可写实验目录|
 
-不提供工艺库、工具二进制或预构建镜像。各题 task.toml 的镜像名是本地部署标签。作答镜像须仅将本题 environment 的内容复制到 /work，另传 instruction.md。评分镜像应安装上述依赖，将 host 放在独立目录并设置 SKY_ENGINE 为 grade130.py 的绝对路径，挂载本题 tests 到 /tests、回收的 RTL 到 /work/rtl，允许嵌套 bubblewrap。禁止将解答和评测工具装入作答镜像。下列验证走本机入口，未验证 Harbor 容器调度。
+不提供工艺库、工具二进制或预构建镜像。各题 task.toml 的镜像名是本地部署标签。使用同一基础镜像启动两个隔离实例。作答端 healthcheck 要求非 root 用户、可写的 rtl 目录、完整的输入，以及不可见的评分目录、解答目录与 Docker socket。该检查不能替代断网和文件系统隔离。作答实例须仅将本题 environment 的内容复制到 /work，另传 instruction.md。评分实例应安装上述依赖，挂载本题 tests 到 /tests、回收的 RTL 到 /work/rtl，允许嵌套 bubblewrap。禁止将解答和评测工具装入作答镜像。下列验证走本机入口，未验证 Harbor 容器调度。
 
 ## 独立复测
 
@@ -54,13 +81,13 @@ python3.12 -B check.py --out "$OUT" --replay --jobs 2
 # 每题翻转一个输出位，要求生成断言反例
 python3.12 -B check_formal.py
 # 模型交卷后只运行评分入口
-WORK="$OUT/work" REWARD="$OUT/reward.txt" tasks/T11/tests/test.sh
+WORK_DIR="$OUT/work" VERIFIER_LOGS_DIR="$OUT/logs" tasks/dma-2d/tests/test.sh
 ```
 
-每次评分创建单独目录，首行给出路径。查看 grade.json、simulation.log、formal/ 和 ppa/。奖励文件为总分除以 100。请以进程成功退出和当次新回执为准，基础设施错误需复核。工具或评分代码变动会使指纹不符。如需建立另一组本地基准，在独立副本中执行 `python3.12 -B host/grade130.py T11 tasks/T11/solution/rtl --gold`。该操作会覆盖对应的 tests/trusted/reference.json，不要与原基准混排。
+每次评分创建单独目录，首行给出路径。查看 grade.json、simulation.log、formal/ 和 ppa/。VERIFIER_LOGS_DIR 下生成 grade_report.json 和 reward.txt，奖励为总分除以 100。请以进程成功退出和当次新回执为准，基础设施错误需复核。工具或评分代码变动会使指纹不符。如需建立另一组本地基准，在独立副本中执行 `python3.12 -IB tasks/dma-2d/tests/trusted/score/grade.py --gold`。该操作会覆盖对应的 tests/trusted/ppa/reference.json，不要与原基准混排。
 
-仿真得 45 × r，r 为通过场景比例，T14 与 T15 整组计分。独立断言无反例且取得背压后的传输见证再得 15 × r。各题 tests/trusted/formal.sv 与 formal.json 给出输入族和窗口。有界结果不证明全部输入和任意长度下的正确性。覆盖未达与安全反例分别记录。
+与上游异步桥示例相比，工具指纹和提交校验由评分入口调用，没有单独的 env、check 目录，也未运行 sim_xz 四态仿真。十题均为单时钟同步设计，单时钟结构不合格整题得零分。cdc/run_cdc.py 在扁平化网表检查寄存器和存储器时钟引脚、极性及锁存器，不提供异步 CDC 证明。F01 的仿真得 45 × r，r 为通过场景比例，T14 与 T15 整组计分。T01 的独立断言无反例且取得背压后的传输见证再得 15 × r。各题 tests/trusted/formal/formal.sv 与 formal.json 给出输入族和窗口。有界结果不证明全部输入和任意长度下的正确性。覆盖未达与安全反例分别记录。
 
-全部通过才测 PPA。TT 1.8 V 25 °C，12 ns 时钟，输入输出各 1 ns，输入转换 0.1 ns，负载 10 fF，setup 不确定度 0.2 ns。映射后对非时钟高扇出网加 12 路缓冲树。面积、工作负载时间、估算功耗权重为 15、15、10。时间为负载周期数乘以约束周期减 setup WNS 后的周期。每项为权重乘 min(1, 0.75 × 参考值 / 实测值)。setup 违例时 PPA 为零。黄金自比 90 分，满分 100 分。采用固定活动率估算功耗，未包含布线寄生或物理签核。
+全部通过才测 PPA。TT 1.8 V 25 °C，12 ns 时钟，输入输出各 1 ns，输入转换 0.1 ns，负载 10 fF，setup 不确定度 0.2 ns。映射后对非时钟高扇出网加 12 路缓冲树。面积、工作负载时间、估算功耗权重为 15、15、10。时间为负载周期数乘以约束周期减 setup WNS 后的周期。默认使用 Harbor 系数 0.30，每项得分为权重乘 min(1, 0.30 × 参考值 / 实测值)。setup 违例时 PPA 为零。黄金自比 72 分，满分 100 分。仅复核旧版计分时，可在单次 test.sh 调用前设置 SKY_PROFILE=sky90 采用 0.75 系数，黄金自比 90 分。新旧分数不得直接混排。采用固定活动率估算功耗，未包含布线寄生或物理签核。
 
 黄金来源为本项目的二维 DMA 和多播结构优化，以及先前独立 28 nm 试验中 GPT-6.2 生成的其余八个设计。全部在 SKY130HD 下重测。参考实现用于校准 PPA，功能和形式化检查直接依据协议，不加载黄金 RTL 作判分依据。

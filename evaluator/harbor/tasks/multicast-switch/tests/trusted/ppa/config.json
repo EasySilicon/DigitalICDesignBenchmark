@@ -1,0 +1,8 @@
+{
+  "top": "multicast_switch",
+  "scenarios": 20,
+  "case_select": true,
+  "clock_ns": 12,
+  "task": "multicast-switch",
+  "pilot_id": "T13"
+}

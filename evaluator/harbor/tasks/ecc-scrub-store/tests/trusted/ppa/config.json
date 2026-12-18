@@ -1,0 +1,7 @@
+{
+  "top": "ecc_scrub_store",
+  "scenarios": 20,
+  "clock_ns": 12,
+  "task": "ecc-scrub-store",
+  "pilot_id": "T14"
+}

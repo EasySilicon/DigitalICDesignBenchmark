@@ -1,0 +1,8 @@
+{
+  "top": "rate_fir",
+  "scenarios": 10,
+  "case_select": true,
+  "clock_ns": 12,
+  "task": "rate-fir",
+  "pilot_id": "T17"
+}
