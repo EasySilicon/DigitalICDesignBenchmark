@@ -56,7 +56,7 @@ def score_tables(rules: dict, *, write: bool = False) -> None:
         if task == "T08":
             scale = rules["functional_total"] / rules["functional_raw_total"]
             weights = {", ".join(i["groups"]): f'{i["points"] * scale:g}' for i in items}
-            headings = {"task.md": "Functional points"}
+            headings = {"task.md": "Functional points", "task.zh-CN.md": "功能分"}
         else:
             weights = {", ".join(i["groups"]): f'{i["layer"]} {i["points"]}' for i in items}
             headings = {"task.zh-CN.md": "原始权重", "task.md": "Raw weight"}
@@ -127,7 +127,7 @@ def validate_local() -> tuple[dict, dict]:
         "T05": ("`wr_rst_n` 是该域的异步低有效复位", "`rd_rst_n` 是该域的异步低有效复位"),
         "T06": ("`rst_n` 为异步低有效", "无须等待 `clk` 上升沿"),
         "T07": ("`rst_n` 为异步低有效", "无须等待 `clk` 上升沿"),
-        "T08": ("asynchronous and active high", "without waiting for a clock edge"),
+        "T08": ("异步高有效复位", "不等待时钟沿"),
         "T09": ("`rst_n` 为异步低有效", "无须等待 `clk` 上升沿"),
         "T10": ("`rst_n` 为异步低有效", "无须等待 `clk` 上升沿"),
     }
@@ -254,7 +254,7 @@ def validate_local() -> tuple[dict, dict]:
     for index, row in enumerate(task_rows, start=1):
         task_id = row["id"]
         task_dir = ROOT / "tasks" / task_id
-        task_doc = task_dir / ("task.md" if task_id == "T08" else "task.zh-CN.md")
+        task_doc = task_dir / "task.zh-CN.md"
         if not task_doc.is_file() or not task_doc.read_text().startswith(f"# {task_id} ·"):
             fail(f"missing task-local task card: {task_id}")
         task_text = task_doc.read_text()

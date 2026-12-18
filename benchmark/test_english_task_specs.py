@@ -37,7 +37,7 @@ class EnglishTaskSpecsTest(unittest.TestCase):
             with self.subTest(task=task):
                 directory = ROOT / task
                 spec = (directory / "task.md").read_text()
-                original = (directory / ("task.md" if task == "T08" else "task.zh-CN.md")).read_text()
+                original = (directory / "task.zh-CN.md").read_text()
                 self.assertFalse(re.search(r"[\u4e00-\u9fff]", spec))
                 self.assertEqual(set(pattern.findall(original)) - set(pattern.findall(spec)), set())
                 self.assertIn("\n### Delivery and evaluation\n", spec)
@@ -51,12 +51,12 @@ class EnglishTaskSpecsTest(unittest.TestCase):
         self.assertLess(index.index("## English"), index.index("## 中文"))
         self.assertFalse((ROOT / "README.en.md").exists())
 
-    def test_t08_uses_its_english_original_with_the_full_acceptance_table(self):
-        spec = (ROOT / "T08/task.md").read_text()
-        self.assertEqual(spec.count("### Acceptance plan\n"), 1)
-        self.assertFalse((ROOT / "T08/task.zh-CN.md").exists())
-        for group in load_rules()["tasks"]["T08"]:
-            self.assertIn("| " + ", ".join(group["groups"]) + " |", spec)
+    def test_t08_both_languages_include_the_full_acceptance_table(self):
+        for name, heading in (("task.md", "Acceptance plan"), ("task.zh-CN.md", "分组验收")):
+            spec = (ROOT / "T08" / name).read_text()
+            self.assertEqual(spec.count(f"### {heading}\n"), 1)
+            for group in load_rules()["tasks"]["T08"]:
+                self.assertIn("| " + ", ".join(group["groups"]) + " |", spec)
 
     def test_cpu_and_systolic_timing_and_scoring_contracts_are_explicit(self):
         cpu = (ROOT / "T09/task.md").read_text()

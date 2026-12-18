@@ -77,7 +77,7 @@ class PrepareTrialIsolationTest(unittest.TestCase):
                 source = prepare_trial.ROOT / "benchmark/tasks" / task
                 english = (source / "task.md").read_text()
                 self.assertEqual((directory / "task.md").read_text(), english)
-                self.assertEqual([p.name for p in directory.glob("*.md") if p.name != "PROVENANCE.md"],
+                self.assertEqual([p.name for p in directory.glob("*.md")],
                                  ["task.md"])
                 self.assertFalse((destination / "benchmark/npu-validation.md").exists())
                 self.assertEqual((directory / "public/tb.sv").read_bytes(),
@@ -89,6 +89,9 @@ class PrepareTrialIsolationTest(unittest.TestCase):
                 self.assertIn(f"benchmark/tasks/{task}/task.md", (destination / "PROMPT.md").read_text())
                 self.assertFalse(any(destination.rglob("SKILL.md")))
                 if task == "T08":
+                    self.assertIn("asynchronous and active high", english)
+                    self.assertIn("without waiting for a clock edge", english)
+                    self.assertNotRegex(english, r"https?://")
                     self.assertTrue((destination / "rtl/mac_1g_repair.sv").is_file())
                 if task == "T10":
                     self.assertIn("ST-BP/RST", english)
@@ -103,7 +106,7 @@ class PrepareTrialIsolationTest(unittest.TestCase):
             "T05": ("`wr_rst_n` 是该域的异步低有效复位", "`rd_rst_n` 是该域的异步低有效复位"),
             "T06": ("`rst_n` 为异步低有效", "无须等待 `clk` 上升沿"),
             "T07": ("`rst_n` 为异步低有效", "无须等待 `clk` 上升沿"),
-            "T08": ("asynchronous and active high", "without waiting for a clock edge"),
+            "T08": ("异步高有效复位", "不等待时钟沿"),
             "T09": ("`rst_n` 为异步低有效", "无须等待 `clk` 上升沿"),
             "T10": ("`rst_n` 为异步低有效", "无须等待 `clk` 上升沿"),
         }
@@ -142,7 +145,7 @@ class PrepareTrialIsolationTest(unittest.TestCase):
         self.assertFalse((destination / f"benchmark/tasks/{task}/task.zh-CN.md").exists())
         self.assertEqual((destination / f"benchmark/tasks/{task}/task.md").read_bytes(),
                          (prepare_trial.ROOT / "benchmark/tasks" / task /
-                          ("task.md" if task == "T08" else "task.zh-CN.md")).read_bytes())
+                          "task.zh-CN.md").read_bytes())
         self.assertTrue((destination / f"benchmark/tasks/{task}/public/tb.sv").is_file())
         self.assertFalse((destination / "evaluator/public").exists())
         self.assertTrue((destination / "evaluator/public_check.py").is_file())
@@ -209,9 +212,12 @@ class PrepareTrialIsolationTest(unittest.TestCase):
         spec = (destination / "benchmark/tasks/T08/task.md").read_text()
         self.assertNotIn("t08_mutation_check", spec)
         self.assertNotIn("gpt-6.1-sol", spec)
-        self.assertIn("Specification revision: 3.0-frame-transactions", spec)
+        self.assertFalse((destination / "benchmark/tasks/T08/PROVENANCE.md").exists())
+        self.assertNotRegex(spec, r"https?://")
+        self.assertIn("3.0-frame-transactions", spec)
         self.assertFalse((destination / "evaluator/t08_repair_qualification.py").exists())
-        self.assertGreaterEqual(len(spec.splitlines()), 3000)
+        for letter in "ABCDEFG":
+            self.assertIn(f"## 附录 {letter}.", spec)
         prompt = (destination / "PROMPT.md").read_text()
         self.assertIn("no token hard limit", prompt)
         self.assertNotIn("1200000", prompt)
@@ -223,6 +229,16 @@ class PrepareTrialIsolationTest(unittest.TestCase):
         self.assertFalse((destination / "evaluator/t11_sram.py").exists())
         self.assertFalse((destination / "evaluator/run_t08_sram_ppa.py").exists())
         self.assertFalse((destination / "vendor").exists())
+
+    def test_t08_chinese_trial_budget_override(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            workspace = Path(temporary)
+            prepare("T08", workspace, language="original", time_limit_minutes=90)
+            spec = (workspace / "benchmark/tasks/T08/task.md").read_text()
+            self.assertEqual(spec.count("90 分钟"), 2)
+            self.assertIn("5,400 秒", spec)
+            self.assertNotRegex(spec, "120 分钟|7,200 秒")
+            self.assertIn("90 minutes", (workspace / "PROMPT.md").read_text())
 
     def test_t08_trial_budget_updates_the_whole_specification(self):
         with tempfile.TemporaryDirectory() as temporary:

@@ -10,7 +10,7 @@ The current suite is `ic-delivery-rtl-v0.3`, still a pre-release suite. All ten 
 
 | Subject | Authoritative source |
 | --- | --- |
-| Task behavior, interfaces, legal inputs and acceptance | `task.md` in English and `task.zh-CN.md` in Chinese. T08 uses `task.md` in both modes. |
+| Task behavior, interfaces, legal inputs and acceptance | `task.md` in English and `task.zh-CN.md` in Chinese. |
 | Development budgets, resources and task weights | [manifest.yaml](manifest.yaml) |
 | Delivery and deductions | [candidate-rules.md](candidate-rules.md), [delivery-policy.md](delivery-policy.md) |
 | Scoring | [score_rules.json](../evaluator/score_rules.json), [score_run.py](../evaluator/score_run.py) and current budget wrappers |

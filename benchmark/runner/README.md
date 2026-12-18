@@ -32,7 +32,7 @@ Codex 每题启动新的 `exec` 进程，并在该题独立的私有 CLI home �
 | `zcode` | `zcode.cjs` | `options.provider_config` 指向用户管理的 provider JSON |
 | `antigravity` | 固定版本的 `agy` | `profile` 指向仓库和 trial 之外的私有 OAuth 文件 |
 
-默认使用英文题面 `task.md`（`task_language: en`）。`task_language: original` 选择中文题面 `task.zh-CN.md`。T08 两种模式共用英文原文。工作区只保留所选版本，统一命名为 `task.md`，其中包含本题验收与评分规则。
+默认使用英文题面 `task.md`（`task_language: en`）。`task_language: original` 选择中文题面 `task.zh-CN.md`。工作区只保留所选版本，统一命名为 `task.md`，其中包含本题验收与评分规则。
 Codex 可设置 `agent.options.network_access: false`，同时设置 `agent.tools.web: false`，
 通过 CLI 的命令沙箱禁止工具进程创建网络连接；CLI 本身仍可连接模型服务。
 该模式使用支持权限 profile 的 Codex CLI，文件访问继续由外层 Docker 挂载隔离。

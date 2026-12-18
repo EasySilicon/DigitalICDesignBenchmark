@@ -16,7 +16,7 @@ The runner enforces these boundaries:
 
 Adapters are included for Kimi CLI, Codex CLI, Claude Code, and ZCode CLI. CLI-specific profile preparation, launch arguments, event parsing, model/effort checks, and credential handling live in `adapters.py`; orchestration, containers, clocks, recovery, archival, and grading queues are model-independent.
 
-The default `task_language: en` selects `task.md`. Set `task_language: original` to use the Chinese `task.zh-CN.md` where available. T08 uses its English original in both modes. Each workspace receives a single `task.md` including acceptance and scoring.
+The default `task_language: en` selects `task.md`. Set `task_language: original` to use the Chinese `task.zh-CN.md`. Each workspace receives a single `task.md` including acceptance and scoring.
 
 Copy `benchmark/runner.example.yaml` outside the repository and replace local paths. The file contains policy and paths, never credentials. `grader.command` is a host-only integration command that must include `{task_id}` and write `{grading}/report.json`. Supported placeholders are `{task_id}`, `{trial_root}`, `{task_root}`, `{submission}`, `{grading}`, `{repo_root}`, `{frozen_repo}`, and `{elapsed_seconds}`.
 

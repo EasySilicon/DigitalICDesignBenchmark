@@ -17,6 +17,6 @@ Each specification includes the interface, implementation constraints, acceptanc
 | T05 | [Asynchronous FIFO](T05/task.md) | [异步 FIFO](T05/task.zh-CN.md) |
 | T06 | [AXI4-Lite to APB4 bridge](T06/task.md) | [AXI4-Lite 到 APB4 桥](T06/task.zh-CN.md) |
 | T07 | [Write-back cache](T07/task.md) | [写回数据缓存](T07/task.zh-CN.md) |
-| T08 | [1GbE MAC repair and VLAN admission](T08/task.md) | 共用英文原文 |
+| T08 | [1GbE MAC repair and VLAN admission](T08/task.md) | [1GbE MAC 修复与 VLAN 准入](T08/task.zh-CN.md) |
 | T09 | [RV32I five-stage CPU](T09/task.md) | [RV32I 五级流水线 CPU](T09/task.zh-CN.md) |
 | T10 | [Multi-precision systolic matrix multiplication](T10/task.md) | [多精度脉动阵列矩阵乘法](T10/task.zh-CN.md) |

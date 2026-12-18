@@ -22,7 +22,7 @@ CPU_PUBLIC = (
     "verify_act4_artifacts.py",
 )
 EXTRA_TASK_FILES = {
-    "T08": ("PROVENANCE.md", "starter.sha256"),
+    "T08": ("starter.sha256",),
     "T09": ("public/tb_cpu_elf.sv",),
     "T10": ("ppa-policy-v16.json", "public/matmul_oracle.py"),
 }
@@ -48,8 +48,7 @@ def copy_public_task_materials(task: str, destination: Path, *, language: str = 
 
     source = ROOT / "benchmark/tasks" / task
     target = benchmark / "tasks" / task
-    # T08 already has an English original. Keep one canonical path in every workspace.
-    spec = "task.zh-CN.md" if language == "original" and task != "T08" else "task.md"
+    spec = "task.zh-CN.md" if language == "original" else "task.md"
     copy_file(source, target, spec)
     if spec != "task.md":
         (target / spec).rename(target / "task.md")
@@ -108,11 +107,15 @@ def prepare(task: str, destination: Path, *, time_limit_minutes: int | None = No
     if task == 'T08' and time_limit_minutes is not None:
         path = destination / "benchmark/tasks/T08/task.md"
         text = path.read_text()
-        for old, new in (
+        replacements = (
+            (f"{original_minutes} 分钟", f"{time_limit_minutes} 分钟"),
+            (f"{original_minutes * 60:,} 秒", f"{time_limit_minutes * 60:,} 秒"),
+        ) if language == "original" else (
             (f"Budget: {original_minutes} minutes", f"Budget: {time_limit_minutes} minutes"),
             (f"{original_minutes}-minute budget", f"{time_limit_minutes}-minute budget"),
             (f"{original_minutes * 60:,} seconds", f"{time_limit_minutes * 60:,} seconds"),
-        ):
+        )
+        for old, new in replacements:
             if old not in text:
                 raise ValueError(f"missing trial-budget anchor in task.md: {old}")
             text = text.replace(old, new)

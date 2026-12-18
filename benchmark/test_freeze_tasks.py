@@ -38,8 +38,7 @@ class FreezeTasksTest(unittest.TestCase):
             self.assertNotIn("same_model_token_cap", receipt["contracts"]["task_metadata"])
             names = [f"benchmark/tasks/{task}/task.md", f"evaluator/{task.lower()}_check.py",
                      "evaluator/score_run.py", "benchmark/prepare_trial.py"]
-            if task == "T09":
-                names.append("benchmark/tasks/T09/task.zh-CN.md")
+            names.append(f"benchmark/tasks/{task}/task.zh-CN.md")
             for name in names:
                 self.assertIn(name, receipt["artifact_sha256"])
 

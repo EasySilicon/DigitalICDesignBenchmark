@@ -54,7 +54,7 @@ class TaskCardsTest(unittest.TestCase):
             self.assertTrue(all(row.get(key) for key in fields))
             top = {"T08": "mac_1g_repair", "T10": "npu_systolic_matmul_16x16"}.get(task, row["title"])
             expected = mac_ports() if task == "T08" else reference_ports(task, top)
-            specs = {"task.md"} if task == "T08" else {"task.md", "task.zh-CN.md"}
+            specs = {"task.md", "task.zh-CN.md"}
             self.assertEqual({p.name for p in directory.glob("task*.md")}, specs)
             for filename in specs:
                 with self.subTest(task=task, filename=filename):

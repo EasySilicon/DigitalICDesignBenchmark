@@ -14,6 +14,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 TASK = ROOT / "benchmark/tasks/T08"
 SPEC = (TASK / "task.md").read_text()
+ZH = (TASK / "task.zh-CN.md").read_text()
 
 
 def crc_bits(body: bytes) -> int:
@@ -45,6 +46,12 @@ class T08SpecTest(unittest.TestCase):
         self.assertIn("no token hard limit", SPEC)
         self.assertIn("3.0-frame-transactions", SPEC)
         self.assertIn("## Appendix G. Frame-transaction stress obligations", SPEC)
+
+    def test_chinese_appendices_preserve_ids_and_tx_lengths(self):
+        self.assertEqual(re.findall(r"T08-[A-Z]+-\d+", ZH), re.findall(r"T08-[A-Z]+-\d+", SPEC))
+        tx = re.findall(r"Scenario ID: (T08-TX-\d+)\.\nPurpose: .+\nSubject input length: (\d+)", SPEC)
+        self.assertEqual(len(tx), 22)
+        self.assertEqual(re.findall(r"\| (T08-TX-\d+) \| (\d+) \|", ZH), tx)
 
     def test_all_port_names_and_widths_match_frozen_top(self):
         source = (TASK / "starter/rtl/mac_1g_repair.sv").read_text()
@@ -79,7 +86,9 @@ class T08SpecTest(unittest.TestCase):
     def test_crc_vectors_match_two_independent_oracles(self):
         vectors = re.findall(r"#### B\.7\.\d+\. (\S+)\n(.*?)(?=\n#### B\.7\.|\nA checker)", SPEC, re.S)
         self.assertEqual(len(vectors), 12)
-        for name, text in vectors:
+        rows = [line.split(" | ") for line in ZH.splitlines() if line.startswith("| B.7.")]
+        self.assertEqual(len(rows), len(vectors))
+        for (name, text), row in zip(vectors, rows):
             with self.subTest(vector=name):
                 length = number(r"Submitted octets: (\d+)\.", text)
                 padding = number(r"Padding octets: (\d+)\.", text)
@@ -92,6 +101,8 @@ class T08SpecTest(unittest.TestCase):
                 self.assertEqual(expected, zlib.crc32(body))
                 fcs = bytes.fromhex(re.search(r"Serialized FCS: ([0-9A-F ]+)\.", text)[1])
                 self.assertEqual(fcs, expected.to_bytes(4, "little"))
+                self.assertEqual(row[1:7], [name, str(length), str(padding), str(covered),
+                                            f"0x{expected:08X}", fcs.hex(" ").upper()])
 
     def test_rx_scenario_decisions_metadata_and_checksums(self):
         cards = re.findall(r"### C\.R\d+\. ([^\n]+)\n(.*?)(?=\n### C\.R|\n### C\.2)", SPEC, re.S)
@@ -151,6 +162,18 @@ class T08SpecTest(unittest.TestCase):
                 self.assertEqual(expected_crc, crc_bits(body))
                 fcs = bytes.fromhex(re.search(r"FCS octets: ([0-9A-F ]+)\.", text)[1])
                 self.assertEqual(fcs, expected_crc.to_bytes(4, "little"))
+
+                code = re.search(r"Scenario ID: (T08-RX-\d+)", text)[1]
+                translated = ZH.split(f"`{code}`", 1)[1].split("\n\n", 1)[0]
+                metadata = f"tagged={tagged}, TCI=0x{tci if tagged else 0:04X}" if delivered else "无输出"
+                self.assertEqual(re.findall(r"`([^`]+)`", translated), [
+                    f"0x{outer:04X}", f"0x{tci:04X}", f"0x{inner:04X}", integrity,
+                    f"{enable}/{untagged}/{priority}", f"0b{mask:04b}", str(slots).replace(" ", ""),
+                    policy, metadata, f"0x{expected_crc:08X}", fcs.hex(" ").upper(),
+                ])
+                self.assertIn(f"帧体 {length} 字节", translated)
+                self.assertIn(f"交付 {delivered} 帧、{delivered * length} 字节", translated)
+                self.assertIn(f"VLAN 丢弃脉冲 {drops} 次", translated)
 
     def test_starter_checksums_and_budget_metadata(self):
         for line in (TASK / "starter.sha256").read_text().splitlines():

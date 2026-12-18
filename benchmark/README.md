@@ -10,7 +10,7 @@
 
 | 内容 | 权威入口 |
 | --- | --- |
-| 任务行为、接口、合法输入和专属验收 | 英文 `task.md`，中文 `task.zh-CN.md`。T08 仅提供英文原文 |
+| 任务行为、接口、合法输入和专属验收 | 英文 `task.md`，中文 `task.zh-CN.md` |
 | 开发预算、资源和任务权重 | [manifest.yaml](manifest.yaml) |
 | 参赛规则与交付扣分 | [candidate-rules.md](candidate-rules.md)、[delivery-policy.md](delivery-policy.md) |
 | 功能及 PPA 计分 | [score_rules.json](../evaluator/score_rules.json)、[score_run.py](../evaluator/score_run.py)及当前预算 wrapper |
@@ -30,7 +30,7 @@
 | T05 | [异步 FIFO](tasks/T05/task.zh-CN.md) | [T05](tasks/T05/task.zh-CN.md#验收与评分规则) | 120 分钟 | 6% |
 | T06 | [AXI4-Lite/APB4 桥](tasks/T06/task.zh-CN.md) | [T06](tasks/T06/task.zh-CN.md#验收与评分规则) | 120 分钟 | 10% |
 | T07 | [直接映射写回缓存](tasks/T07/task.zh-CN.md) | [T07](tasks/T07/task.zh-CN.md#验收与评分规则) | 120 分钟 | 10% |
-| T08 | [1GbE MAC 修复与 VLAN 准入](tasks/T08/task.md) | [T08](tasks/T08/task.md#acceptance-and-scoring) | 120 分钟 | 11% |
+| T08 | [1GbE MAC 修复与 VLAN 准入](tasks/T08/task.zh-CN.md) | [T08](tasks/T08/task.zh-CN.md#验收与评分规则) | 120 分钟 | 11% |
 | T09 | [RV32I 五级流水线 CPU](tasks/T09/task.zh-CN.md) | [T09](tasks/T09/task.zh-CN.md#验收与评分规则) | 120 分钟 | 20% |
 | T10 | [多精度脉动阵列矩阵乘法](tasks/T10/task.zh-CN.md) | [T10](tasks/T10/task.zh-CN.md#验收与评分规则) | 240 分钟 | 25% |
 
@@ -88,7 +88,7 @@ T08/T10 按其冻结的组内比例计分；T09 周期组有专属分档；其�
 
 ## PPA 测量与评分
 
-使用锁定的 Yosys、ASAP7 和 OpenROAD，目标为 1000 ps / 1 GHz。T01–T09 测完整 DUT；T10 v16 的面积和能耗覆盖全设计，时序只看 PE 内部，整机仍须通过功能、结构和吞吐验收。外围功耗采用零线长的布局前模型。T08 包含固定 SRAM 模型，T10 有单 PE 专属物理参数；参考与候选必须采用同题相同测量范围和参数，详见 [T08 契约](tasks/T08/task.md)、[T10 PPA 契约](tasks/T10/ppa.md)、[来源锁定](sources.lock.yaml)及[参考基线](ppa-baselines.json)。
+使用锁定的 Yosys、ASAP7 和 OpenROAD，目标为 1000 ps / 1 GHz。T01–T09 测完整 DUT；T10 v16 的面积和能耗覆盖全设计，时序只看 PE 内部，整机仍须通过功能、结构和吞吐验收。外围功耗采用零线长的布局前模型。T08 包含固定 SRAM 模型，T10 有单 PE 专属物理参数；参考与候选必须采用同题相同测量范围和参数，详见 [T08 契约](tasks/T08/task.zh-CN.md)、[T10 PPA 契约](tasks/T10/ppa.md)、[来源锁定](sources.lock.yaml)及[参考基线](ppa-baselines.json)。
 
 ### 测量参数与范围
 

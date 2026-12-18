@@ -18,7 +18,7 @@
 DRC/LVS。只有三种子 setup/hold/DRC 全满足且重新回归通过，才冻结参考。
 应在受内存约束的进程组中运行；每个物理种子启动前等待可用内存至少
 50 GiB。阶段、错误和已完成种子在 `state.json`，不改历史模型成绩。
-SRAM 映射要求与模型限制见 [T08 规格第 1.5 节](../benchmark/tasks/T08/task.md#15-fifo-memory-implementation-and-physical-evaluation)。
+SRAM 映射要求与模型限制见 [T08 规格第 1.5 节](../benchmark/tasks/T08/task.zh-CN.md#15-fifo-存储器与物理评估)。
 
 ## T08：VLAN 验收与作者侧负向回归
 

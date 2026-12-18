@@ -63,7 +63,7 @@ GPT-6.3-Astra（`high`，Codex CLI 0.177.3）以 **93.15/125** 位列当前榜�
 | T05 | [异步 FIFO](benchmark/tasks/T05/task.zh-CN.md) | 跨时钟域、双时钟缓冲与复位 | 格雷码指针、双级同步、保守空满判断、跨域恢复 | 120 分钟 | 6% |
 | T06 | [AXI4-Lite 到 APB4 桥](benchmark/tasks/T06/task.zh-CN.md) | 片上互连与协议转换 | AW/W 解耦、读写并发、等待、响应背压和错误映射 | 120 分钟 | 10% |
 | T07 | [直接映射写回数据缓存](benchmark/tasks/T07/task.zh-CN.md) | 存储层次 | 标签/索引、脏行替换、写分配、字节使能、双侧背压 | 120 分钟 | 10% |
-| T08 | [1GbE MAC 缺陷修复与 VLAN 准入](benchmark/tasks/T08/task.md) | 存量以太网 MAC | 长规格理解、存量代码上下文理解、边界修复、VLAN 准入 | 120 分钟 | 11% |
+| T08 | [1GbE MAC 缺陷修复与 VLAN 准入](benchmark/tasks/T08/task.zh-CN.md) | 存量以太网 MAC | 长规格理解、存量代码上下文理解、边界修复、VLAN 准入 | 120 分钟 | 11% |
 | T09 | [RV32I 五级流水线 CPU](benchmark/tasks/T09/task.zh-CN.md) | 处理器微架构 | 五级流水线、旁路与冒险、可变等待存储、精确异常与 CSR | 120 分钟 | 20% |
 | T10 | [多精度脉动阵列矩阵乘法](benchmark/tasks/T10/task.zh-CN.md) | NPU / 空间阵列 | 256-PE 真实脉动结构、多格式精确数值、持续流吞吐与背压 | 240 分钟 | 25% |
 
