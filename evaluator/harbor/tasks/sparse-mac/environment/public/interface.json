@@ -1,0 +1,340 @@
+{
+  "top_module": "sparse_mac",
+  "deliverable_filelist": "rtl/filelist.f",
+  "clock_domains": {
+    "clk": {
+      "clk_port": "clk",
+      "rst_port": "rst_n",
+      "rst_active_low": true,
+      "default_period_ps": 12000
+    }
+  },
+  "parameters": [],
+  "ports": [
+    {
+      "name": "clk",
+      "direction": "input",
+      "width_expr": "1",
+      "default_width": 1,
+      "packed_dimensions": [],
+      "signed": false,
+      "domain": "clk",
+      "is_clock": true,
+      "is_reset": false
+    },
+    {
+      "name": "rst_n",
+      "direction": "input",
+      "width_expr": "1",
+      "default_width": 1,
+      "packed_dimensions": [],
+      "signed": false,
+      "domain": "clk",
+      "is_clock": false,
+      "is_reset": true
+    },
+    {
+      "name": "job_valid",
+      "direction": "input",
+      "width_expr": "1",
+      "default_width": 1,
+      "packed_dimensions": [],
+      "signed": false,
+      "domain": "clk",
+      "is_clock": false,
+      "is_reset": false
+    },
+    {
+      "name": "job_ready",
+      "direction": "output",
+      "width_expr": "1",
+      "default_width": 1,
+      "packed_dimensions": [],
+      "signed": false,
+      "domain": "clk",
+      "is_clock": false,
+      "is_reset": false
+    },
+    {
+      "name": "job_rows",
+      "direction": "input",
+      "width_expr": "5",
+      "default_width": 5,
+      "packed_dimensions": [
+        5
+      ],
+      "signed": false,
+      "domain": "clk",
+      "is_clock": false,
+      "is_reset": false
+    },
+    {
+      "name": "job_b_count",
+      "direction": "input",
+      "width_expr": "6",
+      "default_width": 6,
+      "packed_dimensions": [
+        6
+      ],
+      "signed": false,
+      "domain": "clk",
+      "is_clock": false,
+      "is_reset": false
+    },
+    {
+      "name": "job_a0_count",
+      "direction": "input",
+      "width_expr": "7",
+      "default_width": 7,
+      "packed_dimensions": [
+        7
+      ],
+      "signed": false,
+      "domain": "clk",
+      "is_clock": false,
+      "is_reset": false
+    },
+    {
+      "name": "job_a1_count",
+      "direction": "input",
+      "width_expr": "7",
+      "default_width": 7,
+      "packed_dimensions": [
+        7
+      ],
+      "signed": false,
+      "domain": "clk",
+      "is_clock": false,
+      "is_reset": false
+    },
+    {
+      "name": "b_valid",
+      "direction": "input",
+      "width_expr": "1",
+      "default_width": 1,
+      "packed_dimensions": [],
+      "signed": false,
+      "domain": "clk",
+      "is_clock": false,
+      "is_reset": false
+    },
+    {
+      "name": "b_ready",
+      "direction": "output",
+      "width_expr": "1",
+      "default_width": 1,
+      "packed_dimensions": [],
+      "signed": false,
+      "domain": "clk",
+      "is_clock": false,
+      "is_reset": false
+    },
+    {
+      "name": "b_col",
+      "direction": "input",
+      "width_expr": "4",
+      "default_width": 4,
+      "packed_dimensions": [
+        4
+      ],
+      "signed": false,
+      "domain": "clk",
+      "is_clock": false,
+      "is_reset": false
+    },
+    {
+      "name": "b_value",
+      "direction": "input",
+      "width_expr": "8",
+      "default_width": 8,
+      "packed_dimensions": [
+        8
+      ],
+      "signed": true,
+      "domain": "clk",
+      "is_clock": false,
+      "is_reset": false
+    },
+    {
+      "name": "a0_valid",
+      "direction": "input",
+      "width_expr": "1",
+      "default_width": 1,
+      "packed_dimensions": [],
+      "signed": false,
+      "domain": "clk",
+      "is_clock": false,
+      "is_reset": false
+    },
+    {
+      "name": "a0_ready",
+      "direction": "output",
+      "width_expr": "1",
+      "default_width": 1,
+      "packed_dimensions": [],
+      "signed": false,
+      "domain": "clk",
+      "is_clock": false,
+      "is_reset": false
+    },
+    {
+      "name": "a0_row",
+      "direction": "input",
+      "width_expr": "4",
+      "default_width": 4,
+      "packed_dimensions": [
+        4
+      ],
+      "signed": false,
+      "domain": "clk",
+      "is_clock": false,
+      "is_reset": false
+    },
+    {
+      "name": "a0_col",
+      "direction": "input",
+      "width_expr": "4",
+      "default_width": 4,
+      "packed_dimensions": [
+        4
+      ],
+      "signed": false,
+      "domain": "clk",
+      "is_clock": false,
+      "is_reset": false
+    },
+    {
+      "name": "a0_value",
+      "direction": "input",
+      "width_expr": "8",
+      "default_width": 8,
+      "packed_dimensions": [
+        8
+      ],
+      "signed": true,
+      "domain": "clk",
+      "is_clock": false,
+      "is_reset": false
+    },
+    {
+      "name": "a1_valid",
+      "direction": "input",
+      "width_expr": "1",
+      "default_width": 1,
+      "packed_dimensions": [],
+      "signed": false,
+      "domain": "clk",
+      "is_clock": false,
+      "is_reset": false
+    },
+    {
+      "name": "a1_ready",
+      "direction": "output",
+      "width_expr": "1",
+      "default_width": 1,
+      "packed_dimensions": [],
+      "signed": false,
+      "domain": "clk",
+      "is_clock": false,
+      "is_reset": false
+    },
+    {
+      "name": "a1_row",
+      "direction": "input",
+      "width_expr": "4",
+      "default_width": 4,
+      "packed_dimensions": [
+        4
+      ],
+      "signed": false,
+      "domain": "clk",
+      "is_clock": false,
+      "is_reset": false
+    },
+    {
+      "name": "a1_col",
+      "direction": "input",
+      "width_expr": "4",
+      "default_width": 4,
+      "packed_dimensions": [
+        4
+      ],
+      "signed": false,
+      "domain": "clk",
+      "is_clock": false,
+      "is_reset": false
+    },
+    {
+      "name": "a1_value",
+      "direction": "input",
+      "width_expr": "8",
+      "default_width": 8,
+      "packed_dimensions": [
+        8
+      ],
+      "signed": true,
+      "domain": "clk",
+      "is_clock": false,
+      "is_reset": false
+    },
+    {
+      "name": "out_valid",
+      "direction": "output",
+      "width_expr": "1",
+      "default_width": 1,
+      "packed_dimensions": [],
+      "signed": false,
+      "domain": "clk",
+      "is_clock": false,
+      "is_reset": false
+    },
+    {
+      "name": "out_ready",
+      "direction": "input",
+      "width_expr": "1",
+      "default_width": 1,
+      "packed_dimensions": [],
+      "signed": false,
+      "domain": "clk",
+      "is_clock": false,
+      "is_reset": false
+    },
+    {
+      "name": "out_row",
+      "direction": "output",
+      "width_expr": "4",
+      "default_width": 4,
+      "packed_dimensions": [
+        4
+      ],
+      "signed": false,
+      "domain": "clk",
+      "is_clock": false,
+      "is_reset": false
+    },
+    {
+      "name": "out_value",
+      "direction": "output",
+      "width_expr": "16",
+      "default_width": 16,
+      "packed_dimensions": [
+        16
+      ],
+      "signed": true,
+      "domain": "clk",
+      "is_clock": false,
+      "is_reset": false
+    },
+    {
+      "name": "out_last",
+      "direction": "output",
+      "width_expr": "1",
+      "default_width": 1,
+      "packed_dimensions": [],
+      "signed": false,
+      "domain": "clk",
+      "is_clock": false,
+      "is_reset": false
+    }
+  ]
+}

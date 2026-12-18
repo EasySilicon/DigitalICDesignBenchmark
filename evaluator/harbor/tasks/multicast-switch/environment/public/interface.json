@@ -1,0 +1,171 @@
+{
+  "top_module": "multicast_switch",
+  "deliverable_filelist": "rtl/filelist.f",
+  "clock_domains": {
+    "clk": {
+      "clk_port": "clk",
+      "rst_port": "rst_n",
+      "rst_active_low": true,
+      "default_period_ps": 12000
+    }
+  },
+  "parameters": [],
+  "ports": [
+    {
+      "name": "clk",
+      "direction": "input",
+      "width_expr": "1",
+      "default_width": 1,
+      "packed_dimensions": [],
+      "signed": false,
+      "domain": "clk",
+      "is_clock": true,
+      "is_reset": false
+    },
+    {
+      "name": "rst_n",
+      "direction": "input",
+      "width_expr": "1",
+      "default_width": 1,
+      "packed_dimensions": [],
+      "signed": false,
+      "domain": "clk",
+      "is_clock": false,
+      "is_reset": true
+    },
+    {
+      "name": "in_valid",
+      "direction": "input",
+      "width_expr": "4",
+      "default_width": 4,
+      "packed_dimensions": [
+        4
+      ],
+      "signed": false,
+      "domain": "clk",
+      "is_clock": false,
+      "is_reset": false
+    },
+    {
+      "name": "in_ready",
+      "direction": "output",
+      "width_expr": "4",
+      "default_width": 4,
+      "packed_dimensions": [
+        4
+      ],
+      "signed": false,
+      "domain": "clk",
+      "is_clock": false,
+      "is_reset": false
+    },
+    {
+      "name": "in_data",
+      "direction": "input",
+      "width_expr": "128",
+      "default_width": 128,
+      "packed_dimensions": [
+        4,
+        32
+      ],
+      "signed": false,
+      "domain": "clk",
+      "is_clock": false,
+      "is_reset": false
+    },
+    {
+      "name": "in_last",
+      "direction": "input",
+      "width_expr": "4",
+      "default_width": 4,
+      "packed_dimensions": [
+        4
+      ],
+      "signed": false,
+      "domain": "clk",
+      "is_clock": false,
+      "is_reset": false
+    },
+    {
+      "name": "in_dest",
+      "direction": "input",
+      "width_expr": "16",
+      "default_width": 16,
+      "packed_dimensions": [
+        4,
+        4
+      ],
+      "signed": false,
+      "domain": "clk",
+      "is_clock": false,
+      "is_reset": false
+    },
+    {
+      "name": "out_valid",
+      "direction": "output",
+      "width_expr": "4",
+      "default_width": 4,
+      "packed_dimensions": [
+        4
+      ],
+      "signed": false,
+      "domain": "clk",
+      "is_clock": false,
+      "is_reset": false
+    },
+    {
+      "name": "out_ready",
+      "direction": "input",
+      "width_expr": "4",
+      "default_width": 4,
+      "packed_dimensions": [
+        4
+      ],
+      "signed": false,
+      "domain": "clk",
+      "is_clock": false,
+      "is_reset": false
+    },
+    {
+      "name": "out_data",
+      "direction": "output",
+      "width_expr": "128",
+      "default_width": 128,
+      "packed_dimensions": [
+        4,
+        32
+      ],
+      "signed": false,
+      "domain": "clk",
+      "is_clock": false,
+      "is_reset": false
+    },
+    {
+      "name": "out_last",
+      "direction": "output",
+      "width_expr": "4",
+      "default_width": 4,
+      "packed_dimensions": [
+        4
+      ],
+      "signed": false,
+      "domain": "clk",
+      "is_clock": false,
+      "is_reset": false
+    },
+    {
+      "name": "out_source",
+      "direction": "output",
+      "width_expr": "8",
+      "default_width": 8,
+      "packed_dimensions": [
+        4,
+        2
+      ],
+      "signed": false,
+      "domain": "clk",
+      "is_clock": false,
+      "is_reset": false
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "clause_weights": {
+    "T01": 15,
+    "F01": 45
+  },
+  "functional_max_points": 60,
+  "ppa_weights": {
+    "area_um2": 15,
+    "perf_time_ns": 15,
+    "power_w": 10
+  },
+  "reference_fraction": 0.3,
+  "oracle_expected_reward": 0.72,
+  "legacy_fraction": 0.75
+}

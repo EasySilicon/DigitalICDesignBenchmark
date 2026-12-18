@@ -1,0 +1,56 @@
+schema_version = "1.4"
+artifacts = ["/work/rtl"]
+[task]
+name = "digitalic-pilot/ecc-scrub-store"
+description = "双请求方 SECDED 存储与巡检控制器"
+[metadata]
+task_id = "ecc-scrub-store"
+pilot_id = "T14"
+task_version = 3
+category = "digital-rtl"
+difficulty = "hard"
+language = "zh-CN"
+top_module = "ecc_scrub_store"
+pdk_profile = "sky130hd-post-synth-ppa"
+[agent]
+timeout_sec = 7200.0
+[environment]
+docker_image = "digitalic-pilot/sky130-eda:1"
+workdir = "/work"
+network_mode = "no-network"
+cpus = 3
+memory_mb = 16384
+storage_mb = 16384
+[environment.healthcheck]
+command = '''python3 -I -c '
+import os, tempfile
+from pathlib import Path
+if os.geteuid() == 0:
+    raise RuntimeError("solver must run as a non-root user")
+for name in ("/tests", "/solution", "/var/run/docker.sock", "/work/.git", "/work/tests", "/work/solution"):
+    if os.path.lexists(name):
+        raise RuntimeError("unexpected solver mount: " + name)
+work = Path("/work")
+for name in ("ndf.yaml", "ndf.lock", "public/interface.sv", "public/interface.json", "spec/intent.md", "spec/functions.md", "spec/timing.md", "spec/constraints.md", "rtl/filelist.f"):
+    if not (work / name).is_file():
+        raise RuntimeError("missing solver input: " + name)
+if any(p.is_symlink() for p in work.rglob("*")):
+    raise RuntimeError("linked solver input")
+if set((work / "rtl").iterdir()) != {work / "rtl/filelist.f"}:
+    raise RuntimeError("unexpected starter RTL")
+with tempfile.NamedTemporaryFile(dir=work / "rtl") as probe:
+    probe.write(b"ok")
+' '''
+retries = 1
+timeout_sec = 60.0
+interval_sec = 1.0
+
+[verifier]
+timeout_sec = 3600.0
+environment_mode = "separate"
+[verifier.environment]
+workdir = "/tests"
+network_mode = "no-network"
+cpus = 3
+memory_mb = 16384
+storage_mb = 16384

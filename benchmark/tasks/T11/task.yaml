@@ -1,0 +1,13 @@
+id: T11
+title: dma_2d
+level_hypothesis: 10
+origin: original
+time_limit_minutes: 240
+f_points:
+- 15
+- 15
+- 15
+- 15
+p_points:
+- 10
+- 5

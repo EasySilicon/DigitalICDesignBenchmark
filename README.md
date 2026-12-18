@@ -128,6 +128,7 @@ See [benchmark/runner/README.en.md](benchmark/runner/README.en.md) for configura
 | [benchmark/manifest.yaml](benchmark/manifest.yaml) | Suite tasks, time/resource limits, and scoring weights |
 | [benchmark/runner/](benchmark/runner/README.en.md) | Formal isolated experiment runner and CLI adapters |
 | [evaluator/](evaluator/README.en.md) | Smoke tests, independent functional/structural/delivery checks, and PPA scorers |
+| [Harbor T11–T20](evaluator/harbor/README.md) | [Ten standalone SKY130HD tasks](evaluator/harbor/tasks/) with solutions, simulation, formal checks and PPA scoring |
 | [results/](results/README.md) | Published model summaries, per-task comparisons, and token usage |
 | [env/](env/README.en.md) | Open-source toolchain installation, self-checks, and compatibility patches |
 | [vendor/](vendor/README.en.md) | ASAP7 platform, provenance, licenses, and file hashes |

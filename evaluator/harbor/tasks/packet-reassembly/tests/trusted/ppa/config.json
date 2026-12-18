@@ -1,0 +1,8 @@
+{
+  "top": "packet_reassembly",
+  "scenarios": 20,
+  "case_select": true,
+  "clock_ns": 12,
+  "task": "packet-reassembly",
+  "pilot_id": "T19"
+}

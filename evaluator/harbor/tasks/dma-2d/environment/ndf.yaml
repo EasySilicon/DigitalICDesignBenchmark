@@ -1,0 +1,16 @@
+format_version: "0.2"
+project: dma-2d
+roots:
+  - spec/**/*.md
+id_prefixes:
+  - DOC
+  - INTENT
+  - IFACE
+  - T
+  - F
+  - SYN
+  - ENV
+domains:
+  - core
+policies: {}
+dependencies: {}
