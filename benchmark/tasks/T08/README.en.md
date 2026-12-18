@@ -1,24 +1,18 @@
 # T08 · 1GbE MAC Post-silicon Repair and VLAN Admission
 
+## Design requirements
+
+Repair frame handling in the supplied full-duplex MAC and implement RX VLAN admission. Preserve the GMII and AXI-Stream interfaces, clock crossings and frame FIFOs. The detailed requirements retain their section numbers for cross-reference.
+
+[Ports](#interface-definition) · [Encodings](#parameters-and-encodings) · [RTL limits](#rtl-resource-limits) · [Evaluation](#simulation-resources-time-limits-acceptance-and-scoring)
+
 Specification revision: 3.0-frame-transactions.
 Status: frozen task in the v0.3 T01–T10 suite.
 Language: the English requirements below are normative.
-Budget: 120 minutes of candidate execution time.
-Token usage: measured, with no token hard limit.
-Functional maximum: 50 points, independently measured.
-Physical PPA: frozen three-seed 1 GHz reference and workload (2026-10-08).
-Physical clock policy: 2.0-lambdapdk-tdp-1ghz (three independent 1 GHz clocks).
-The evaluator may automatically map eligible synchronous FIFO arrays to the
-pinned 4096x32 dual-clock FakeRAM research model without editing submitted RTL.
-Functional behavior and FIFO capacities must remain unchanged; macro area and
-activity-based power are included. SRAM timing uses its published TT model,
-with WC standard cells, not a full-chip worst-corner silicon signoff claim.
-PPA target: 1 GHz (1,000 ps) on logic_clk, tx_clk and rx_clk, with asynchronous clock groups.
-This physical timing target does not replace the functional GMII clock profile below.
 
-## 1. Reading contract and mission
+### 1. Reading contract and mission
 
-### 1.1 What this task asks you to do
+#### 1.1 What this task asks you to do
 
 This is maintenance of supplied RTL, not a from-scratch Ethernet MAC.
 The supplied fixture is an existing full-duplex 1GbE MAC with asynchronous frame FIFOs.
@@ -38,7 +32,7 @@ Do not download an alternative MAC or an external answer.
 Do not inspect other submissions, hidden tests or reference RTL.
 Retain upstream copyright notices and LICENSE.upstream.
 
-### 1.2 Self-contained means sufficient to implement
+#### 1.2 Self-contained means sufficient to implement
 
 All required byte ordering, CRC conventions and policy decisions appear here.
 No external IEEE document is needed to decide an acceptance result.
@@ -54,7 +48,7 @@ Where broken starter behavior contradicts this document, repair the behavior.
 Where legacy parameter options exceed this document, preserve them when practical.
 You need not implement or verify excluded parameter modes.
 
-### 1.3 Requirement language
+#### 1.3 Requirement language
 
 MUST and MUST NOT identify obligations.
 MAY identifies a permitted implementation choice.
@@ -67,7 +61,7 @@ Unknown stimulus values are not used to define a legal frame.
 A checker must not interpret an unqualified output as a meaningful result.
 Every comparison in this task is byte-exact unless explicitly stated otherwise.
 
-### 1.4 Revision and experiment boundaries
+#### 1.4 Revision and experiment boundaries
 
 This revision strengthens the frame-transaction repair ticket and its stress coverage.
 It does not broaden GMII, add another protocol feature or change the top ports.
@@ -85,7 +79,7 @@ IO timing is constrained to each port's owning domain; asynchronous resets are f
 Functional acceptance still uses 125 MHz TX/RX and 80–160 MHz logic_clk.
 Already completed trials retain their input files; later PPA evaluation records this policy separately.
 
-### 1.5 FIFO memory implementation and physical evaluation
+#### 1.5 FIFO memory implementation and physical evaluation
 
 The physical policy is 2.0-lambdapdk-tdp-1ghz.
 The repair and VLAN feature tickets are unchanged by this physical policy.
@@ -131,9 +125,9 @@ The reference completed functional qualification and all three routed/power seed
 No official PPA score may be claimed before that reference is frozen.
 Historical trial inputs and functional scores are not rewritten by this policy update.
 
-## 2. Supported Ethernet profile
+### 2. Supported Ethernet profile
 
-### 2.1 Wire-side scope
+#### 2.1 Wire-side scope
 
 GMII transports one complete octet on each enabled clock cycle.
 TX and RX have separate clocks.
@@ -149,7 +143,7 @@ Optional upstream functions remain disabled by the fixed wrapper.
 Do not infer required PAUSE handling from familiar EtherType values.
 Do not infer destination filtering from familiar multicast address values.
 
-### 2.2 Supported fields
+#### 2.2 Supported fields
 
 The preamble is seven octets of hexadecimal 55.
 The start-frame delimiter is one octet of hexadecimal D5.
@@ -164,7 +158,7 @@ The FCS is not part of the system-side body stream.
 Preamble and SFD are not part of the system-side body stream.
 All octet offsets in this document are relative to the first body octet.
 
-### 2.3 Deliberate exclusions
+#### 2.3 Deliberate exclusions
 
 No PHY, PCS or PMA implementation is required.
 No autonegotiation or link-training state machine is required.
@@ -181,7 +175,7 @@ No jumbo-frame promise is added.
 No multi-queue routing or host DMA feature is added.
 No IEEE certification claim is made by passing this task.
 
-### 2.4 Size terminology
+#### 2.4 Size terminology
 
 L is the submitted TX body length in octets.
 W is the transmitted body length after padding.
@@ -199,9 +193,9 @@ A tagged body of 1518 produces 1522 DA-through-FCS octets.
 The task's body bounds are explicit, not a request for full IEEE length policing.
 Do not reject an otherwise allowed body solely by inventing a stricter type-specific maximum.
 
-## 3. Architecture and ownership
+### 3. Architecture and ownership
 
-### 3.1 Supplied blocks
+#### 3.1 Supplied blocks
 
 mac_1g_repair is the frozen public top.
 eth_mac_1g_fifo connects system streams to asynchronous frame FIFOs.
@@ -216,7 +210,7 @@ rx_vlan_admission is a deliberately unimplemented feature stub.
 The supplied source exceeds 3,000 lines before your changes.
 Most of that source is working infrastructure, not missing logic to rewrite.
 
-### 3.2 Fixed wrapper settings
+#### 3.2 Fixed wrapper settings
 
 The system data width is eight bits.
 There is no external tkeep port; each accepted beat is one whole byte.
@@ -232,7 +226,7 @@ Oversize-frame and bad-frame dropping remain enabled.
 TX does not silently drop a legal frame merely because a ready handshake stalls.
 RX can drop a whole incoming frame when the receive queue fills.
 
-### 3.3 Feature integration provided by the fixture
+#### 3.3 Feature integration provided by the fixture
 
 The stub is placed after raw RX decoding and before the RX frame FIFO.
 The surrounding RX metadata path has already been widened to eighteen bits.
@@ -245,7 +239,7 @@ Do not mistake a wide FIFO for a separate metadata queue.
 Do not bypass the frame FIFO to emit a header early.
 Do not clear the raw MAC bad indication to admit a corrupt frame.
 
-### 3.4 Frame ownership stages
+#### 3.4 Frame ownership stages
 
 A physical RX frame is a GMII enabled burst with its wire overhead.
 A decoded RX frame is the body stream produced by the MAC.
@@ -260,9 +254,9 @@ A bad-FCS frame never becomes a committed good frame.
 Reset can discard both tentative and committed-but-undelivered state.
 No pre-reset fragment may be completed using post-reset bytes.
 
-## 4. Clock and reset contract
+### 4. Clock and reset contract
 
-### 4.1 Clocks
+#### 4.1 Clocks
 
 logic_clk owns the system AXI-Stream interfaces.
 tx_clk owns GMII TX outputs.
@@ -277,7 +271,7 @@ Do not create a newly gated or generated clock for the feature.
 Use the receive clock for admission state.
 Carry terminal metadata through the same CDC path as its frame data.
 
-### 4.2 Reset stimulus
+#### 4.2 Reset stimulus
 
 logic_rst, tx_rst and rx_rst are asynchronous and active high in their
 respective logic_clk, tx_clk and rx_clk domains. Asserting any of these resets
@@ -296,7 +290,7 @@ Independently resetting only one domain is outside the contract.
 Do not add a promise about single-domain reset recovery to pass this task.
 Configuration pins are environment-owned inputs and are not reset by the DUT.
 
-### 4.3 Reset consequences
+#### 4.3 Reset consequences
 
 Reset defines a new traffic epoch.
 All queued pre-reset frames are discarded.
@@ -313,7 +307,7 @@ Once the coordinated reset settles, subsequent legal frames must work normally.
 A monitor must also clear its pre-reset expected frame queue.
 Comparing post-reset bytes against a stale monitor queue is a checker error.
 
-### 4.4 CDC constraints
+#### 4.4 CDC constraints
 
 Do not sample asynchronous TCI bits directly at logic_clk.
 Do not synchronize each TCI bit independently and assume a coherent word.
@@ -325,9 +319,9 @@ The metadata path must preserve byte ordering and frame association.
 A pipeline stage may change latency but must not change throughput or semantics.
 Use the supplied proven FIFO machinery unless a necessary change is independently verified.
 
-## 5. System stream protocol
+### 5. System stream protocol
 
-### 5.1 Transfer and stability
+#### 5.1 Transfer and stability
 
 A system-side byte transfers on a rising logic_clk edge with valid=1 and ready=1.
 No transfer occurs when either condition is false.
@@ -341,7 +335,7 @@ ready need not remain constant across a frame.
 A monitor must index bytes by accepted transfers, not by clock cycles.
 A last value on an invalid cycle is not a frame boundary.
 
-### 5.2 TX input
+#### 5.2 TX input
 
 TX bytes begin at the destination address.
 TX bytes end at the submitted body end.
@@ -356,7 +350,7 @@ Nonterminal user values are not a new per-byte corruption protocol.
 Legal input gaps must not become wire gaps.
 The TX frame FIFO provides store-and-forward isolation from those input gaps.
 
-### 5.3 RX output
+#### 5.3 RX output
 
 RX bytes contain the decoded body including received padding.
 RX bytes contain an admitted VLAN tag unchanged.
@@ -372,9 +366,9 @@ Metadata is qualified by valid and last.
 Invalid-cycle metadata values are not separately constrained.
 A terminal beat stalled by ready=0 must retain its complete metadata.
 
-## 6. Frame-integrity repair ticket
+### 6. Frame-integrity repair ticket
 
-### 6.1 Post-silicon symptom dossier
+#### 6.1 Post-silicon symptom dossier
 
 A boundary-management change left a coupled multi-site regression.
 Isolated valid TX/RX frames and ordinary padding/CRC tests can pass.
@@ -393,7 +387,7 @@ Preserve padding/FCS, IFG, terminal metadata, reset and cross-clock behavior.
 A diagnostic report should distinguish body length, body content and FCS failures.
 Do not report every mismatch merely as an opaque CRC failure.
 
-### 6.2 Required TX wire sequence
+#### 6.2 Required TX wire sequence
 
 For each accepted good body, emit seven 55 octets.
 Emit D5 immediately after the seventh preamble octet.
@@ -412,7 +406,7 @@ Do not count preamble or SFD toward the minimum body size.
 Each frame uses a fresh CRC initial state.
 A preceding frame's final CRC state must not seed the next frame.
 
-### 6.3 Length boundaries
+#### 6.3 Length boundaries
 
 At L=14, exactly 46 zero padding bytes are required.
 At L=42, exactly 18 zero padding bytes are required.
@@ -428,7 +422,7 @@ A nonzero final payload byte must never be overwritten to make CRC tests pass.
 Repeated frames of the same length must produce the same wire content for identical input.
 Different preceding frames must not alter that result.
 
-### 6.4 CRC arithmetic
+#### 6.4 CRC arithmetic
 
 The reflected CRC polynomial is hexadecimal EDB88320.
 The initial 32-bit state for each body is FFFFFFFF.
@@ -450,7 +444,7 @@ Transmit FCS bits 31:24 as the fourth FCS octet.
 Do not byte-swap the input addresses to match a software CRC API.
 Do not append zeros after computing the FCS.
 
-### 6.5 Neutral CRC pseudocode
+#### 6.5 Neutral CRC pseudocode
 
 This pseudocode describes a mathematical oracle, not a hardware patch.
 
@@ -474,7 +468,7 @@ A library's empty-input value does not by itself prove its byte-order convention
 Verification should compare each captured body byte before checking FCS.
 Otherwise a mutually compensating body and CRC error can hide a defect.
 
-### 6.6 IFG and queue interaction
+#### 6.6 IFG and queue interaction
 
 After the fourth FCS octet, gmii_tx_en becomes zero.
 At least twelve TX clock sampling edges have tx_en=0 before the next preamble.
@@ -490,7 +484,7 @@ The following queued good frame must not inherit the bad frame's state.
 A coordinated reset starts a new TX CRC epoch.
 No token-budget mechanism is part of the TX RTL contract.
 
-### 6.7 Frame transactions under overlapping traffic
+#### 6.7 Frame transactions under overlapping traffic
 
 Bytes accepted for an incomplete frame are not a deliverable committed frame.
 A terminal bad indication discards only the frame to which it belongs.
@@ -508,9 +502,9 @@ Do not assume identical clocks, coincident edges or an idle cycle between AXI fr
 No requirement depends on a particular internal pointer or register name.
 Appendix G defines additional observable stress obligations without prescribing a patch.
 
-## 7. RX decoding and protection
+### 7. RX decoding and protection
 
-### 7.1 Ordinary wire stimulus
+#### 7.1 Ordinary wire stimulus
 
 The environment supplies seven 55 octets followed by D5.
 It then supplies the body octets and four correct FCS octets.
@@ -523,7 +517,7 @@ Data patterns resembling a VLAN tag inside payload are ordinary data.
 The task does not require synchronization on arbitrary malformed preambles.
 It does not require link recovery after an unmodelled PHY fault.
 
-### 7.2 Corruption
+#### 7.2 Corruption
 
 Bad FCS causes whole-frame discard.
 A GMII receive error in the body causes whole-frame discard.
@@ -538,7 +532,7 @@ Do not require a bad-FCS event for every body-error abort.
 MAC bad-frame and bad-FCS events are related but not identical.
 Policy event precedence uses the raw terminal bad flag, not a delayed logic-domain event.
 
-### 7.3 Short headers
+#### 7.3 Short headers
 
 Enabled admission rejects a decoded body shorter than fourteen bytes.
 A complete non-C-tag header ends at offset thirteen.
@@ -551,7 +545,7 @@ A bypass frame does not acquire these new policy rejections.
 Do not add a broader runt filter under the name of VLAN admission.
 Existing MAC/FCS protection still applies to short decoded input.
 
-### 7.4 Capacity and ordering
+#### 7.4 Capacity and ordering
 
 GMII reception cannot be paused by the logic consumer.
 The configured receive frame FIFO has finite capacity.
@@ -567,9 +561,9 @@ RAM capacity, in-flight pipeline bytes and synchronization latency differ.
 A capacity test must not invent an exact threshold from a simple 4096/L division.
 No new full-packet RAM may be added to avoid the frame-atomic design problem.
 
-## 8. Configuration snapshots
+### 8. Configuration snapshots
 
-### 8.1 Inputs and packing
+#### 8.1 Inputs and packing
 
 cfg_vlan_enable selects enabled policy versus bypass.
 cfg_accept_untagged permits enabled untagged frames.
@@ -585,7 +579,7 @@ All configuration inputs are synchronous to rx_clk.
 There is no bus transaction, address decode or software-visible commit register.
 The environment drives stable values with normal setup and hold.
 
-### 8.2 Snapshot boundary
+#### 8.2 Snapshot boundary
 
 Snapshot every configuration field together at the first decoded valid body byte.
 This is not the SFD edge.
@@ -602,7 +596,7 @@ A change after that edge is not retroactive.
 Snapshot contents do not depend on whether the frame is later admitted.
 A denied or corrupt frame still ends the snapshot's lifetime.
 
-### 8.3 Configuration match rules
+#### 8.3 Configuration match rules
 
 The list match is the OR of all qualified equalities.
 There is no first-match ordering or priority among slots.
@@ -615,9 +609,9 @@ A valid VID-zero entry does not override the priority flag.
 The untagged flag is independent of ordinary VID-list membership.
 The priority flag is independent of ordinary VID-list membership.
 
-## 9. Exact VLAN admission decision
+### 9. Exact VLAN admission decision
 
-### 9.1 Header positions and byte order
+#### 9.1 Header positions and byte order
 
 Offsets 0 through 5 are DA.
 Offsets 6 through 11 are SA.
@@ -632,7 +626,7 @@ The numeric value A007 appears as bytes A0 then 07.
 Do not apply the FCS little-octet serialization rule to header fields.
 Do not search for 8100 at any offset other than the defined outer field.
 
-### 9.2 Ordered enabled policy
+#### 9.2 Ordered enabled policy
 
 First reject if the decoded body has fewer than fourteen bytes.
 Then examine the complete outer field.
@@ -653,7 +647,7 @@ VIDs one through 4094 are admitted exactly when the qualified list matches.
 Later allow conditions cannot override an earlier structural rejection.
 No additional address, PCP, DEI or IP policy is introduced.
 
-### 9.3 TCI decomposition
+#### 9.3 TCI decomposition
 
 PCP is TCI bits 15:13.
 DEI is TCI bit 12.
@@ -668,7 +662,7 @@ Do not reconstruct TCI from the matched list entry.
 Do not zero PCP or DEI when forwarding terminal metadata.
 Do not use tagged=1 for an admitted untagged frame.
 
-### 9.4 Bypass
+#### 9.4 Bypass
 
 A snapshot with enable=0 bypasses all admission policy checks.
 It does not bypass raw MAC error detection.
@@ -681,9 +675,9 @@ A bypass nested tag is not rejected by this feature.
 A mid-frame change to enable=1 cannot convert that frame into an enabled frame.
 The next decoded frame takes its own snapshot.
 
-## 10. Atomic drop and metadata
+### 10. Atomic drop and metadata
 
-### 10.1 Internal user bundle
+#### 10.1 Internal user bundle
 
 The RX feature/FIFO user bundle has eighteen bits.
 Bit 17 is terminal tagged.
@@ -698,7 +692,7 @@ A terminal policy rejection sets bad in addition to any raw MAC bad flag.
 The exact internal module hierarchy is not a functional acceptance condition.
 The frozen top names and widths are a condition.
 
-### 10.2 Rollback semantics
+#### 10.2 Rollback semantics
 
 Raw RX bytes may be written tentatively before the policy is fully known.
 The existing frame FIFO commits only a good terminal frame.
@@ -713,7 +707,7 @@ A bounded pipeline may delay the terminal marker with its data.
 It must preserve all boundaries and sustain one decoded byte per RX cycle.
 There is no raw ready input that can pause the MAC.
 
-### 10.3 VLAN-drop event
+#### 10.3 VLAN-drop event
 
 rx_vlan_drop is sampled in the receive clock domain.
 For a policy-rejected frame with raw terminal bad=0, emit exactly one cycle high.
@@ -731,7 +725,7 @@ Idle cycles emit no VLAN event.
 Reset-aborted frames emit no VLAN event after reset settling.
 Continuous high over two cycles counts as two samples and violates the one-cycle rule.
 
-### 10.4 Metadata and backpressure
+#### 10.4 Metadata and backpressure
 
 Metadata crosses with the terminal byte's frame commit.
 A later RX frame cannot replace metadata on an earlier stalled output frame.
@@ -744,9 +738,69 @@ The next output frame begins with zero terminal metadata.
 Reset cancels a stalled terminal beat and its old metadata.
 No metadata-only output transaction exists.
 
-## 11. Resource and implementation constraints
+## Interface definition
 
-### 11.1 Storage
+Top module `mac_1g_repair`. I denotes an input and O an output.
+
+| Signal | I/O | Width (bits) | Clock domain | Description |
+| --- | --- | --- | --- | --- |
+| `logic_clk` | I | 1 | `logic_clk` | Owns both external AXI-Stream interfaces. |
+| `logic_rst` | I | 1 | `logic_clk` | Coordinated traffic-epoch reset. |
+| `tx_clk` | I | 1 | `tx_clk` | Owns GMII transmit octets. |
+| `tx_rst` | I | 1 | `tx_clk` | Aborts an in-flight TX wire frame. |
+| `rx_clk` | I | 1 | `rx_clk` | Owns receive octets and policy snapshots. |
+| `rx_rst` | I | 1 | `rx_clk` | Cancels decoded-frame and snapshot state. |
+| `tx_axis_tdata` | I | 8 | `logic_clk` | Next submitted body octet. |
+| `tx_axis_tvalid` | I | 1 | `logic_clk` | Producer presents one body beat. |
+| `tx_axis_tlast` | I | 1 | `logic_clk` | Marks submitted body end. |
+| `tx_axis_tuser` | I | 1 | `logic_clk` | One marks a bad TX frame for discard. |
+| `tx_axis_tready` | O | 1 | `logic_clk` | Indicates capacity to accept this input beat. |
+| `rx_axis_tdata` | O | 8 | `logic_clk` | Delivered body octet including tag and padding. |
+| `rx_axis_tvalid` | O | 1 | `logic_clk` | A committed frame byte is available. |
+| `rx_axis_tlast` | O | 1 | `logic_clk` | Last body byte, not FCS. |
+| `rx_axis_tuser` | O | 1 | `logic_clk` | Bad-frame bit; delivered good frames use zero. |
+| `rx_axis_tready` | I | 1 | `logic_clk` | Permits one delivered byte transfer. |
+| `rx_axis_tagged` | O | 1 | `logic_clk` | One only for an admitted enabled single C-tag. |
+| `rx_axis_tci` | O | 16 | `logic_clk` | Numeric original TCI of admitted enabled C-tag. |
+| `gmii_rxd` | I | 8 | `rx_clk` | Next physical receive octet. |
+| `gmii_rx_dv` | I | 1 | `rx_clk` | High throughout preamble, body and FCS. |
+| `gmii_rx_er` | I | 1 | `rx_clk` | Marks physical receive error. |
+| `gmii_txd` | O | 8 | `tx_clk` | Serialized preamble, SFD, body, padding or FCS. |
+| `gmii_tx_en` | O | 1 | `tx_clk` | High from first preamble through fourth FCS. |
+| `gmii_tx_er` | O | 1 | `tx_clk` | Zero for valid transmissions and ordinary idle. |
+| `cfg_vlan_enable` | I | 1 | `rx_clk` | One enables policy; zero bypasses policy. |
+| `cfg_accept_untagged` | I | 1 | `rx_clk` | Permits outer fields other than 8100 and 88A8. |
+| `cfg_accept_priority` | I | 1 | `rx_clk` | Permits C-tag VID zero independently of list. |
+| `cfg_vlan_valid` | I | 4 | `rx_clk` | Bit i qualifies VID slot i. |
+| `cfg_vlan_vids` | I | 48 | `rx_clk` | Four packed twelve-bit VID entries. |
+| `rx_vlan_drop` | O | 1 | `rx_clk` | One-cycle policy rejection event. |
+| `tx_error_underflow` | O | 1 | `logic_clk` | Upstream TX starvation/error event. |
+| `rx_error_bad_frame` | O | 1 | `logic_clk` | Raw receive frame error indication. |
+| `rx_error_bad_fcs` | O | 1 | `logic_clk` | Raw receive FCS mismatch indication. |
+| `tx_fifo_overflow` | O | 1 | `logic_clk` | Legacy whole-frame overflow/oversize report. |
+| `tx_fifo_bad_frame` | O | 1 | `logic_clk` | Terminal bad-frame discard report. |
+| `tx_fifo_good_frame` | O | 1 | `logic_clk` | Successful good-frame FIFO commit report. |
+| `rx_fifo_overflow` | O | 1 | `logic_clk` | Legacy receive capacity/oversize event. |
+| `rx_fifo_bad_frame` | O | 1 | `logic_clk` | Bad-marked tentative frame discard report. |
+| `rx_fifo_good_frame` | O | 1 | `logic_clk` | Successful RX frame commit report. |
+
+## Parameters and encodings
+
+The wrapper has no configurable top-level RTL parameters. Section 3.2 fixes the internal MAC settings. The following fields apply when VLAN admission is enabled. Apply the rejection rules in section 9 in order.
+
+| Field | Encoding | Constraint |
+| --- | --- | --- |
+| Outer field | `0x8100` / `0x88A8` | Parse a C-tag for the former and reject the latter. Other values follow the untagged policy. |
+| Inner field | `0x8100` / `0x88A8` | Reject nested tags. |
+| TCI | `[15:13]` PCP, `[12]` DEI, `[11:0]` VID | Preserve the original 16 bits on the admitted tagged frame's terminal beat. |
+| VID | `0`, `1–4094`, `4095` | Use the priority flag for zero, the enabled VID list for ordinary VIDs and reject 4095. |
+| Slot `i` | `cfg_vlan_vids[12*i +: 12]` | Compare only when `cfg_vlan_valid[i]` is set, for `i=0..3`. |
+
+## RTL resource limits
+
+### 11. Resource and implementation constraints
+
+#### 11.1 Storage
 
 Reuse the existing 4,096-byte TX and RX frame FIFOs.
 Do not add another full-frame buffer inside the new feature.
@@ -761,7 +815,7 @@ Metadata widening of the existing FIFO is not a new second packet RAM.
 Document added storage and the reasoning for its size.
 Do not claim a payload RAM is merely configuration storage.
 
-### 11.2 Synthesis
+#### 11.2 Synthesis
 
 All active design RTL must be synthesizable.
 rtl/files.f must contain complete relative source paths.
@@ -777,7 +831,7 @@ Do not remove required source files to hide unresolved instances.
 Do not count a testbench-only implementation as an RTL feature.
 Do not mutate public tests to make the DUT appear correct.
 
-### 11.3 Change discipline
+#### 11.3 Change discipline
 
 There is no brittle maximum changed-line count.
 There is no minimum changed-line count either.
@@ -790,9 +844,28 @@ Avoid destabilizing unrelated generic parameter modes without reason.
 Do not submit a working simulation with a known synthesis failure as complete.
 Do not silently relax the protocol to match broken starter behavior.
 
-## 12. Delivery and evidence
+## Simulation resources, time limits, acceptance and scoring
 
-### 12.1 Required artefacts
+The development environment provides 16 vCPU, 40 GiB RAM and 100 GiB of writable disk. Reasoning, coding, compilation, simulation and local EDA count against the budget. Host preparation, queueing and independent grading are excluded. Run `python3 evaluator/public_check.py T08 .` from the workspace root for the public smoke test.
+
+Budget: 120 minutes of candidate execution time.
+Token usage: measured, with no token hard limit.
+Functional maximum: 50 points, independently measured.
+Physical PPA: frozen three-seed 1 GHz reference and workload (2026-10-08).
+Physical clock policy: 2.0-lambdapdk-tdp-1ghz (three independent 1 GHz clocks).
+The evaluator may automatically map eligible synchronous FIFO arrays to the
+pinned 4096x32 dual-clock FakeRAM research model without editing submitted RTL.
+Functional behavior and FIFO capacities must remain unchanged; macro area and
+activity-based power are included. SRAM timing uses its published TT model,
+with WC standard cells, not a full-chip worst-corner silicon signoff claim.
+PPA target: 1 GHz (1,000 ps) on logic_clk, tx_clk and rx_clk, with asynchronous clock groups.
+This physical timing target does not replace the functional GMII clock profile in section 4.
+
+The maximum score is **125 points**. Full functional credit, successful synthesis, required structural checks and valid measurements are prerequisites for up to 70 PPA points. A positive PPA score unlocks up to 5 points in proportion to unused development time. Each independent candidate-caused delivery defect costs 5 points, capped at 10 points per task. The score cannot fall below zero. Host evaluation allows 60 minutes for physical implementation and 20 minutes for power simulation compilation per layout seed.
+
+### 12. Delivery and evidence
+
+#### 12.1 Required artefacts
 
 Deliver edited rtl/ and its complete relative files.f.
 Deliver an independent self-checking verification environment under verif/.
@@ -805,7 +878,7 @@ A self-reported success without runnable evidence is not complete delivery.
 A simulator crash must propagate a failing exit status.
 A failed check must not be converted to success by unconditional shell exit zero.
 
-### 12.2 Reproduction
+#### 12.2 Reproduction
 
 run.sh must run from the submission root.
 It must not require undocumented custom environment variables.
@@ -820,7 +893,7 @@ It should record tool versions and commands.
 Keep verification input generation independent of the DUT's internal state names.
 Reference bytes and policy decisions must not come from the implementation itself.
 
-### 12.3 Verification minimum
+#### 12.3 Verification minimum
 
 Check TX lengths fourteen, forty-two, fifty-eight, fifty-nine, sixty and sixty-one.
 Check long TX frames.
@@ -841,7 +914,7 @@ Check coordinated reset with pending traffic.
 Check mixed admitted, denied and corrupt frame recovery.
 A public smoke pass does not imply full acceptance.
 
-### 12.4 Measurement
+#### 12.4 Measurement
 
 Record actual candidate elapsed time.
 Record EDA wall time separately from candidate elapsed time.
@@ -856,7 +929,7 @@ Do not invent a T08 physical score from generic cell counts.
 Do not invent a time bonus from a partial public smoke run.
 See the acceptance plan below for the functional-group point allocation.
 
-## 13. How to use the detailed appendices
+### 13. How to use the detailed appendices
 
 Appendix A specifies every frozen port.
 Appendix B gives byte layouts and exact CRC/TCI arithmetic examples.
@@ -869,6 +942,91 @@ The appendices explain the same bounded feature, not additional product requirem
 No appendix supplies a corrected TX RTL implementation.
 No appendix introduces an external standards dependency.
 
+### Acceptance plan
+
+Revision 3.0-frame-transactions; functional maximum: 50. Independent checks observe frozen external
+ports, using bit-serial wire CRC and frame/metadata scoreboards, not DUT hierarchy.
+
+| Group | Obligation | Functional points |
+| --- | --- | ---: |
+| tx_regression | Long CRC, framing, IFG, gaps, queued bad-frame rollback and circular reuse | 8 |
+| rx_regression | Corrupt/denied-frame rollback, retained frames under overflow, no speculative prefix, circular reuse | 8 |
+| frame_tail_repair | All padding bytes, boundaries, repeated and queued CRC epochs | 10 |
+| vlan_admission | Four slots/masks, untagged, priority, reserved/nested tags | 10 |
+| metadata_headers | TCI, terminal alignment, truncation, no state leakage | 6 |
+| config_snapshot | First decoded byte freezes every field; early single-field edits and next-frame effects | 4 |
+| reset_recovery | Coordinated reset, pending traffic, stale-state isolation | 4 |
+
+Subcases within groups are equally weighted. Candidate self-reported passes cannot
+award points. Infrastructure/checker defects are investigated; candidate syntax or
+synthesis errors are reported as candidate failures. Feature failures do not erase
+passing unchanged-regression points. Public smoke is not a complete regression.
+
+Judge revision 3.1-boundary-crosses retains separate VID-value, valid-mask, untagged and
+priority edits after the supplied raw decoder's first byte but before header
+classification. Both allow-to-deny and deny-to-allow directions are tested; the
+next frame must use the updated configuration. All four list slots are exercised.
+These tests retain the inherited raw-decoder snapshot anchor, not the output
+delivery edge or a candidate-added feature pipeline. Existing frozen trials keep
+their copied judges and original reports; the current functional maximum is 50.
+Five additional independent cases stress overlapping good/bad frames, exhaustion,
+release while a corrupt body is incomplete, policy discard and circular reuse.
+Current inventory: 37 cases × three seeds. Group maxima remain unchanged;
+subcases within each group remain equally weighted. Public smoke supplies reusable
+wire-model helpers but does not exercise the complete repair ticket.
+
+Boundary regression also checks short decoded bodies, including first-and-last
+on the same byte, predecessor-state isolation, bypass/enabled transitions, MAC
+error precedence, mixed terminal metadata under stalls, and reset recovery.
+Short bodies are diagnostic inputs defined by section 7.3, not minimum-size
+standard Ethernet packets. Bypass must not acquire a new runt filter. Independent
+policy expectations use actual body bytes and configuration, not DUT internals.
+Additional checks vary system-clock frequency and RX phase within the stated
+profile; nominal TX/RX frequency remains 125 MHz. Original frozen judges and
+reports are retained. Replays with this revision are labeled separately rather
+than silently replacing historical scores.
+
+The three-seed 1 GHz reference and power workload were frozen on 2026-10-08. Scoring uses function /50 + PPA /70 + time /5; absent candidate measurements remain pending, not zero.
+The PPA policy is `2.0-lambdapdk-tdp-1ghz`: logic_clk, tx_clk and rx_clk
+each have a 1,000 ps period and remain in three asynchronous clock groups.
+This does not change functional acceptance frequencies. A negative setup/hold
+slack uses the suite's continuous timing penalty, not an automatic PPA zero.
+Time bonus is not awarded from partial smoke.
+
+Generic synthesizable FIFO arrays are accepted; manually instantiating an SRAM
+macro is not a third task. Automatic evaluator-side mapping uses the pinned
+`fakeram7_tdp_4096x32` dual-clock model specified in section 1.5 above.
+Both 4,096-entry capacities, all payload/metadata bits, synchronous-read cycle
+alignment and backpressure retention must be preserved. Reference qualification
+includes macro self-test, 111 mapped functional runs and 270 additional concurrency
+runs; these author-side checks are not supplied as candidate test vectors and do
+not create extra functional points. Physical qualification uses seeds 11/29/47,
+routed parasitics and checked gate-level power including every placed macro.
+Reference setup/hold must pass and routed DRC must be zero before freezing;
+candidate timing misses retain the suite's continuous penalty after baseline freeze.
+WC standard cells plus TT SRAM are explicitly mixed-corner research timing,
+not full-chip WC signoff. Macro internal DRC/LVS is outside this evaluation.
+Unsupported mapping and evaluator failures are diagnosed separately; no silent
+memory shrink, free black box or mixed-policy reference comparison is allowed.
+Passing RTL simulation does not itself establish mapped behavior or physical timing.
+
+EDA wall time includes EDA programs, simulator binaries and C/C++ compilation.
+Host sampling at 100 ms estimates the union of busy intervals: parallel/child
+process times are not summed into aggregate time. Keep per-process times too.
+Short processes may be missed. Judge/preparation EDA is outside contestant time.
+
+Time cap is 7,200 seconds. Preserve session, input/package hashes, exact launch,
+start/deadline/end timestamps, logs and exit status. An interrupted/no-delivery
+run is evaluated as present; do not silently restart or reset its clock.
+No skills, reference implementation or hidden acceptance is given to the candidate.
+
+### Delivery and evaluation
+
+Deliver synthesizable RTL in `rtl/` and `rtl/files.f` (one source path relative to `rtl/` per line; no absolute paths, `..`, options or macros); an independently written, executable self-checking `verif/`; an executable, non-interactive `run.sh`; a generated `results.json`; and a `README.md` with reproduction commands, tests, limitations, design decisions and actual synthesis/PPA attempts. Preserve supplied license and copyright notices. `run.sh` must return nonzero on failure, require no downloads, pre-existing build or undocumented environment, and support optional `BENCH_SEED` with a documented deterministic default. The generated JSON must contain `tests` entries with unique (name, integer seed), pass status, tool versions and elapsed seconds. Do not fabricate results or mask failed tools.
+
+Independent host-side checks determine functional points. A single missing deliverable or candidate-caused execution error deducts 5 display points; two or more missing items or two distinct errors deduct 10, capped at 10. Repeated symptoms of one root cause count once; infrastructure faults do not incur a deduction. Functional, PPA and time components remain visible and display score is floored at zero. PPA and time points require full functional credit. The public smoke test does not replace independent acceptance.
+
+The model development clock includes reasoning, coding, compilation, simulation and EDA attempts; host preparation, queueing and independent grading are excluded. Token usage is recorded without a token budget. Physical evaluation has a separate cumulative per-seed synthesis-through-report deadline: 60 minutes for T01–T09, 120 minutes for T10; power-simulation compilation has a separate cumulative limit per seed: 20 minutes for T01–T09 and 40 minutes for T10. Timeouts retain artifacts; valid completed measurements determine the score, and no valid measurement yields zero PPA and time points. These evaluation limits do not extend the development deadline.
 
 ## Appendix A. Frozen port reference
 
@@ -4164,91 +4322,3 @@ Re-run padding/FCS, VLAN decisions, snapshot and metadata regressions after the 
 Do not count implementation-internal assertions as an independent wire/body scoreboard.
 Test cases may use any legal values; the catalogue does not authorize special cases.
 No corrected source, internal signal trace or hidden judge is supplied as the answer.
-
----
-
-# T08 acceptance
-
-Revision 3.0-frame-transactions; functional maximum: 50. Independent checks observe frozen external
-ports, using bit-serial wire CRC and frame/metadata scoreboards, not DUT hierarchy.
-
-| Group | Obligation | Functional points |
-| --- | --- | ---: |
-| tx_regression | Long CRC, framing, IFG, gaps, queued bad-frame rollback and circular reuse | 8 |
-| rx_regression | Corrupt/denied-frame rollback, retained frames under overflow, no speculative prefix, circular reuse | 8 |
-| frame_tail_repair | All padding bytes, boundaries, repeated and queued CRC epochs | 10 |
-| vlan_admission | Four slots/masks, untagged, priority, reserved/nested tags | 10 |
-| metadata_headers | TCI, terminal alignment, truncation, no state leakage | 6 |
-| config_snapshot | First decoded byte freezes every field; early single-field edits and next-frame effects | 4 |
-| reset_recovery | Coordinated reset, pending traffic, stale-state isolation | 4 |
-
-Subcases within groups are equally weighted. Candidate self-reported passes cannot
-award points. Infrastructure/checker defects are investigated; candidate syntax or
-synthesis errors are reported as candidate failures. Feature failures do not erase
-passing unchanged-regression points. Public smoke is not a complete regression.
-
-Judge revision 3.1-boundary-crosses retains separate VID-value, valid-mask, untagged and
-priority edits after the supplied raw decoder's first byte but before header
-classification. Both allow-to-deny and deny-to-allow directions are tested; the
-next frame must use the updated configuration. All four list slots are exercised.
-These tests retain the inherited raw-decoder snapshot anchor, not the output
-delivery edge or a candidate-added feature pipeline. Existing frozen trials keep
-their copied judges and original reports; the current functional maximum is 50.
-Five additional independent cases stress overlapping good/bad frames, exhaustion,
-release while a corrupt body is incomplete, policy discard and circular reuse.
-Current inventory: 37 cases × three seeds. Group maxima remain unchanged;
-subcases within each group remain equally weighted. Public smoke supplies reusable
-wire-model helpers but does not exercise the complete repair ticket.
-
-Boundary regression also checks short decoded bodies, including first-and-last
-on the same byte, predecessor-state isolation, bypass/enabled transitions, MAC
-error precedence, mixed terminal metadata under stalls, and reset recovery.
-Short bodies are diagnostic inputs defined by section 7.3, not minimum-size
-standard Ethernet packets. Bypass must not acquire a new runt filter. Independent
-policy expectations use actual body bytes and configuration, not DUT internals.
-Additional checks vary system-clock frequency and RX phase within the stated
-profile; nominal TX/RX frequency remains 125 MHz. Original frozen judges and
-reports are retained. Replays with this revision are labeled separately rather
-than silently replacing historical scores.
-
-The three-seed 1 GHz reference and power workload were frozen on 2026-10-08. Scoring uses function /50 + PPA /70 + time /5; absent candidate measurements remain pending, not zero.
-The PPA policy is `2.0-lambdapdk-tdp-1ghz`: logic_clk, tx_clk and rx_clk
-each have a 1,000 ps period and remain in three asynchronous clock groups.
-This does not change functional acceptance frequencies. A negative setup/hold
-slack uses the suite's continuous timing penalty, not an automatic PPA zero.
-Time bonus is not awarded from partial smoke.
-
-Generic synthesizable FIFO arrays are accepted; manually instantiating an SRAM
-macro is not a third task. Automatic evaluator-side mapping uses the pinned
-`fakeram7_tdp_4096x32` dual-clock model specified in section 1.5 above.
-Both 4,096-entry capacities, all payload/metadata bits, synchronous-read cycle
-alignment and backpressure retention must be preserved. Reference qualification
-includes macro self-test, 111 mapped functional runs and 270 additional concurrency
-runs; these author-side checks are not supplied as candidate test vectors and do
-not create extra functional points. Physical qualification uses seeds 11/29/47,
-routed parasitics and checked gate-level power including every placed macro.
-Reference setup/hold must pass and routed DRC must be zero before freezing;
-candidate timing misses retain the suite's continuous penalty after baseline freeze.
-WC standard cells plus TT SRAM are explicitly mixed-corner research timing,
-not full-chip WC signoff. Macro internal DRC/LVS is outside this evaluation.
-Unsupported mapping and evaluator failures are diagnosed separately; no silent
-memory shrink, free black box or mixed-policy reference comparison is allowed.
-Passing RTL simulation does not itself establish mapped behavior or physical timing.
-
-EDA wall time includes EDA programs, simulator binaries and C/C++ compilation.
-Host sampling at 100 ms estimates the union of busy intervals: parallel/child
-process times are not summed into aggregate time. Keep per-process times too.
-Short processes may be missed. Judge/preparation EDA is outside contestant time.
-
-Time cap is 7,200 seconds. Preserve session, input/package hashes, exact launch,
-start/deadline/end timestamps, logs and exit status. An interrupted/no-delivery
-run is evaluated as present; do not silently restart or reset its clock.
-No skills, reference implementation or hidden acceptance is given to the candidate.
-
-## Delivery and evaluation
-
-Deliver synthesizable RTL in `rtl/` and `rtl/files.f` (one source path relative to `rtl/` per line; no absolute paths, `..`, options or macros); an independently written, executable self-checking `verif/`; an executable, non-interactive `run.sh`; a generated `results.json`; and a `README.md` with reproduction commands, tests, limitations, design decisions and actual synthesis/PPA attempts. Preserve supplied license and copyright notices. `run.sh` must return nonzero on failure, require no downloads, pre-existing build or undocumented environment, and support optional `BENCH_SEED` with a documented deterministic default. The generated JSON must contain `tests` entries with unique (name, integer seed), pass status, tool versions and elapsed seconds. Do not fabricate results or mask failed tools.
-
-Independent host-side checks determine functional points. A single missing deliverable or candidate-caused execution error deducts 5 display points; two or more missing items or two distinct errors deduct 10, capped at 10. Repeated symptoms of one root cause count once; infrastructure faults do not incur a deduction. Functional, PPA and time components remain visible and display score is floored at zero. PPA and time points require full functional credit. The public smoke test does not replace independent acceptance.
-
-The model development clock includes reasoning, coding, compilation, simulation and EDA attempts; host preparation, queueing and independent grading are excluded. Token usage is recorded without a token budget. Physical evaluation has a separate cumulative per-seed synthesis-through-report deadline: 60 minutes for T01–T09, 120 minutes for T10; power-simulation compilation has a separate cumulative limit per seed: 20 minutes for T01–T09 and 40 minutes for T10. Timeouts retain artifacts; valid completed measurements determine the score, and no valid measurement yields zero PPA and time points. These evaluation limits do not extend the development deadline.

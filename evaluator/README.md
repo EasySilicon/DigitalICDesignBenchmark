@@ -170,4 +170,4 @@ python3 -m unittest evaluator.test_cpu_latency_check -v
 
 现行物理入口为 `route_with_slang.py`。Yosys 须提供可用的 `read_slang`，内置或插件均可；前端缺失或配置错误属于评测环境问题，不作为候选的综合失败。`ppa_probe.py` 保留旧测量的复现入口。
 
-冻结清单：[T08](../benchmark/tasks/T08/FREEZE.json)、[T09](../benchmark/tasks/T09/FREEZE.json)。T10 单 PE 参考测量见[后端说明](t10_backend/v1/README.md)。
+[T08、T09 冻结记录](../benchmark/task-freezes.json)保存契约和文件清单的摘要。校验时逐文件计算哈希，并将相对路径与文件内容一并核对。T10 单 PE 参考测量见[后端说明](t10_backend/v1/README.md)。

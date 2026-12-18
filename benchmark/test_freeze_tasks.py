@@ -12,6 +12,19 @@ from benchmark.prepare_trial import prepare
 
 
 class FreezeTasksTest(unittest.TestCase):
+    def test_compact_inventory_binds_names_and_contents_without_listing_files(self):
+        published = freeze.read(freeze.RECEIPTS)["tasks"]
+        for task in freeze.TASKS:
+            self.assertEqual(set(published[task]),
+                             {"artifact_count", "inventory_sha256", "contracts_sha256"})
+            self.assertFalse((freeze.ROOT / "benchmark/tasks" / task / "FREEZE.json").exists())
+        receipt = {"artifact_sha256": {"a": "1", "b": "2"}}
+        original = freeze.compact(receipt)
+        receipt["artifact_sha256"] = {"b": "2", "a": "1"}
+        self.assertEqual(freeze.compact(receipt), original)
+        receipt["artifact_sha256"] = {"c": "2", "a": "1"}
+        self.assertNotEqual(freeze.compact(receipt)["inventory_sha256"], original["inventory_sha256"])
+
     def test_published_receipts_match_all_current_artifacts(self):
         for task in freeze.TASKS:
             receipt = freeze.verify(task)
@@ -90,6 +103,7 @@ class FreezeTasksTest(unittest.TestCase):
                 target = Path(temp) / "trial"
                 prepare(task, target)
                 self.assertFalse(any(target.rglob("FREEZE.json")))
+                self.assertFalse(any(target.rglob(Path(freeze.RECEIPTS).name)))
                 self.assertFalse(any(target.rglob("PPA_FREEZE.json")))
                 self.assertFalse(any(target.rglob("SKILL.md")))
                 self.assertFalse((target / "evaluator/reference").exists())

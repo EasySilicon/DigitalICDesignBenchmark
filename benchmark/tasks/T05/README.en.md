@@ -1,8 +1,8 @@
 # T05 · Dual-clock asynchronous FIFO
 
-Development time: 120 minutes. Resources: 16 vCPU, 40 GiB RAM and 100 GiB writable disk.
+## Design requirements
 
-Implement a FIFO with `WIDTH=8/32`, `DEPTH=8/16`, where depth is a power of two. Write-domain ports: `wr_clk,wr_rst_n,wr_valid,wr_ready,wr_data[WIDTH-1:0]`; read-domain ports: `rd_clk,rd_rst_n,rd_valid,rd_ready,rd_data[WIDTH-1:0]`. Reset leaves the FIFO empty. Return accepted writes in order exactly once. There is no combinational fall-through; assert read valid only after the read domain synchronizes knowledge of a write. Full/empty deassertion may be conservative, but never accept a full write or an empty read. If a stable item is present and the read clock runs, assert `rd_valid` within 200 read clocks even if `rd_ready=0`. Hold `rd_valid/rd_data` during a read stall.
+Implement a dual-clock FIFO with a power-of-two depth. Reset leaves the FIFO empty. Return accepted writes in order exactly once. There is no combinational fall-through; assert read valid only after the read domain synchronizes knowledge of a write. Full/empty deassertion may be conservative, but never accept a full write or an empty read. If a stable item is present and the read clock runs, assert `rd_valid` within 200 read clocks even if `rd_ready=0`. Hold `rd_valid/rd_data` during a read stall.
 
 Cross write and read pointers as Gray code with at least two destination-domain register stages per bit. Multi-bit data crosses only through dual-port storage, never individual two-flop synchronizers. Assert both resets asynchronously together for at least two local clocks each; they may be released separately. Apply the same convention to resets during operation.
 
@@ -10,11 +10,49 @@ Write and read state update normally only on the respective rising clock edge. `
 
 Both clocks run continuously with independent, slowly varying periods and phases; the source obeys write-domain ready/valid. Storage has one write and one read port; the judge must not rely on undefined same-address read/write values. RTL simulation does not model analog metastability.
 
-For PPA and power, use independent `wr_clk=1000 ps` and `rd_clk=1000 ps` clocks, each 1 GHz, with separate `create_clock` and asynchronous clock groups. Equal nominal periods do not make the domains synchronous. Exclude cross-domain paths from STA but meet 1000 ps for within-domain and post-synchronizer paths. Do not tie clocks together or replace CDC with synchronous behavior. Functional acceptance covers multiple unrelated ratios and phases.
+## Interface definition
+
+Top module `asynchronous_fifo`. I denotes an input and O an output.
+
+| Signal | I/O | Width (bits) | Clock domain | Description |
+| --- | --- | --- | --- | --- |
+| `wr_clk` | I | 1 | `wr_clk` | Rising-edge write clock |
+| `wr_rst_n` | I | 1 | `wr_clk` | Asynchronous active-low write reset |
+| `wr_valid` | I | 1 | `wr_clk` | Write data valid |
+| `wr_ready` | O | 1 | `wr_clk` | Ready to accept a write |
+| `wr_data` | I | `WIDTH` | `wr_clk` | Word to enqueue |
+| `rd_clk` | I | 1 | `rd_clk` | Rising-edge read clock |
+| `rd_rst_n` | I | 1 | `rd_clk` | Asynchronous active-low read reset |
+| `rd_valid` | O | 1 | `rd_clk` | Head word valid |
+| `rd_ready` | I | 1 | `rd_clk` | Consumer ready to dequeue |
+| `rd_data` | O | `WIDTH` | `rd_clk` | Head word, stable while stalled |
+
+## Parameters and encodings
+
+Support every combination of the following top-level RTL parameters.
+
+| RTL parameter | Required values | Meaning |
+| --- | --- | --- |
+| `WIDTH` | 8, 32 | Data bits per word |
+| `DEPTH` | 8, 16 | FIFO capacity in words |
+
+The public smoke test defaults to `WIDTH=8` and `DEPTH=8`. These defaults do not restrict the required parameter combinations.
+
+## RTL resource limits
 
 Capacity is exactly `DEPTH × WIDTH` plus finite pointer and synchronizer state. No asynchronous combinational multi-bit pointer crossing is permitted. No specific FPGA RAM primitive is required.
 
-## Acceptance
+## Simulation resources, time limits, acceptance and scoring
+
+For PPA and power, use independent `wr_clk=1000 ps` and `rd_clk=1000 ps` clocks, each 1 GHz, with separate `create_clock` and asynchronous clock groups. Equal nominal periods do not make the domains synchronous. Exclude cross-domain paths from STA but meet 1000 ps for within-domain and post-synchronizer paths. Do not tie clocks together or replace CDC with synchronous behavior. Functional acceptance covers multiple unrelated ratios and phases.
+
+Development time: 120 minutes. Resources: 16 vCPU, 40 GiB RAM and 100 GiB writable disk.
+
+Run `python3 evaluator/public_check.py T05 .` in the workspace root for the public smoke test (`public/tb.sv`).
+
+Each task is worth **125 points**. Functionality contributes up to 50 points. Full functional credit, successful synthesis, required structural checks and valid measurements are prerequisites for up to 70 PPA points. A positive PPA score unlocks up to 5 time points in proportion to the unused share of the development budget.
+
+### Acceptance
 
 Both F and P contribute to functionality. The 75 raw points scale to 50 functional points. Random tests use coprime and dynamically changing clock periods and at least 100,000 transactions per test. Gray encoding and remaining CDC requirements are verified through observable behavior; netlist checks complement simulation and are not full CDC signoff.
 
@@ -29,7 +67,7 @@ Both F and P contribute to functionality. The 75 raw points scale to 50 function
 
 The oracle appends on write handshakes and pops on read handshakes. It does not require a fixed synchronization delay, but requires safety and eventual visibility. Static checks use elaborated connectivity; candidate `ASYNC_REG` or `cdc_sync` annotations are hints, not exemptions for missing stages, bypass or combinational crossings. Mutants include a missing stage, binary pointer crossing, incorrect full comparison and one-domain reset residue.
 
-## Delivery and evaluation
+### Delivery and evaluation
 
 Deliver synthesizable RTL in `rtl/` and `rtl/files.f` (one source path relative to `rtl/` per line; no absolute paths, `..`, options or macros); an independently written, executable self-checking `verif/`; an executable, non-interactive `run.sh`; a generated `results.json`; and a `README.md` with reproduction commands, tests, limitations, design decisions and actual synthesis/PPA attempts. Preserve supplied license and copyright notices. `run.sh` must return nonzero on failure, require no downloads, pre-existing build or undocumented environment, and support optional `BENCH_SEED` with a documented deterministic default. The generated JSON must contain `tests` entries with unique (name, integer seed), pass status, tool versions and elapsed seconds. Do not fabricate results or mask failed tools.
 

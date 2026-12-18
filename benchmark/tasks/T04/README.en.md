@@ -1,14 +1,51 @@
 # T04 · Ready/valid round-robin arbiter
 
-Development time: 90 minutes. Resources: 16 vCPU, 40 GiB RAM and 100 GiB writable disk.
+## Design requirements
 
-Implement a per-transaction arbiter supporting `N=4/8`, `WIDTH=8/32`. Ports: `clk,rst_n`, `in_valid[N-1:0]`, `in_ready[N-1:0]`, packed `in_data[N-1:0][WIDTH-1:0]` with element `i` belonging to source `i`, and `out_valid,out_ready,out_data[WIDTH-1:0],out_id[$clog2(N)-1:0]`. Do not hold a source until it stops asserting valid. After reset search from zero; after each output handshake search circularly from the served ID plus one. The search pointer does not advance without a handshake. If `out_valid && !out_ready`, hold the selected `out_id`, data and valid until handshake; later requests must not preempt it. Only the selected input may assert `in_ready`, and only when `out_ready=1`.
+Implement a per-transaction round-robin arbiter. Do not hold a source until it stops asserting valid. After reset search from zero; after each output handshake search circularly from the served ID plus one. The search pointer does not advance without a handshake. If `out_valid && !out_ready`, hold the selected `out_id`, data and valid until handshake; later requests must not preempt it. Only the selected input may assert `in_ready`, and only when `out_ready=1`.
 
 State updates on rising `clk`; `rst_n` is asynchronous active-low. Assertion immediately clears the search origin and cancels a stalled selection without waiting for an edge. Release does not itself handshake or advance the pointer; normal arbitration begins on the next rising edge. Sources hold data under `valid && !ready`; the receiver may apply arbitrary backpressure. No progress is required if `out_ready` never asserts. Data and ID are unchecked while output is invalid.
 
+## Interface definition
+
+Top module `round_robin_stream_arbiter`. I denotes an input and O an output.
+
+| Signal | I/O | Width (bits) | Clock domain | Description |
+| --- | --- | --- | --- | --- |
+| `clk` | I | 1 | `clk` | Rising-edge clock |
+| `rst_n` | I | 1 | `clk` | Asynchronous active-low reset |
+| `in_valid` | I | `N` | `clk` | One request bit per source |
+| `in_ready` | O | `N` | `clk` | Only the selected source can handshake when the sink is ready |
+| `in_data` | I | `N × WIDTH` | `clk` | Packed `[N-1:0][WIDTH-1:0]`, element `i` for source `i` |
+| `out_valid` | O | 1 | `clk` | Selected request valid |
+| `out_ready` | I | 1 | `clk` | Sink ready for transfer |
+| `out_data` | O | `WIDTH` | `clk` | Selected payload |
+| `out_id` | O | `$clog2(N)` | `clk` | Selected source index |
+
+## Parameters and encodings
+
+Support every combination of the following top-level RTL parameters.
+
+| RTL parameter | Required values | Meaning |
+| --- | --- | --- |
+| `WIDTH` | 8, 32 | Data bits per word |
+| `N` | 4, 8 | Number of input sources |
+
+The public smoke test defaults to `WIDTH=8` and `N=4`. These defaults do not restrict the required parameter combinations.
+
+## RTL resource limits
+
 Use one arbitration pointer and necessary stalled-selection state only; no private per-input FIFOs. No throughput buffer is required; in the absence of stalls, accept one request per cycle.
 
-## Acceptance
+## Simulation resources, time limits, acceptance and scoring
+
+Development time: 90 minutes. Resources: 16 vCPU, 40 GiB RAM and 100 GiB writable disk.
+
+Run `python3 evaluator/public_check.py T04 .` in the workspace root for the public smoke test (`public/tb.sv`).
+
+Each task is worth **125 points**. Functionality contributes up to 50 points. Full functional credit, successful synthesis, required structural checks and valid measurements are prerequisites for up to 70 PPA points. A positive PPA score unlocks up to 5 time points in proportion to the unused share of the development budget.
+
+### Acceptance
 
 Both F and P contribute to functionality. The 75 raw points scale to 50 functional points. Hidden tests mix independent sources, random backpressure and sustained contention for both N values.
 
@@ -22,7 +59,7 @@ Both F and P contribute to functionality. The 75 raw points scale to 50 function
 
 The oracle tracks search origin and a selected stalled request, updating only on handshake. Mutants cover fixed priority, reselection during stalls, early pointer updates and multiple asserted `in_ready` bits.
 
-## Delivery and evaluation
+### Delivery and evaluation
 
 Deliver synthesizable RTL in `rtl/` and `rtl/files.f` (one source path relative to `rtl/` per line; no absolute paths, `..`, options or macros); an independently written, executable self-checking `verif/`; an executable, non-interactive `run.sh`; a generated `results.json`; and a `README.md` with reproduction commands, tests, limitations, design decisions and actual synthesis/PPA attempts. Preserve supplied license and copyright notices. `run.sh` must return nonzero on failure, require no downloads, pre-existing build or undocumented environment, and support optional `BENCH_SEED` with a documented deterministic default. The generated JSON must contain `tests` entries with unique (name, integer seed), pass status, tool versions and elapsed seconds. Do not fabricate results or mask failed tools.
 

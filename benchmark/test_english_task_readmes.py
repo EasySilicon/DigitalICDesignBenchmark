@@ -40,7 +40,7 @@ class EnglishTaskReadmesTest(unittest.TestCase):
                 acceptance = (directory / "acceptance.md").read_text()
                 self.assertFalse(re.search(r"[\u4e00-\u9fff]", readme))
                 self.assertEqual(set(pattern.findall(acceptance)) - set(pattern.findall(readme)), set())
-                self.assertIn("## Delivery and evaluation", readme)
+                self.assertIn("\n### Delivery and evaluation\n", readme)
                 self.assertIn("without a token budget", readme)
                 self.assertIn("120 minutes for T10", readme)
                 self.assertIn("20 minutes for T01–T09 and 40 minutes for T10", readme)
@@ -57,8 +57,13 @@ class EnglishTaskReadmesTest(unittest.TestCase):
                                 "See acceptance.md for the functional-group point allocation.")
         readme = readme.replace("dual-clock model specified in section 1.5 above.",
                                 "dual-clock model specified in task.md section 1.5.")
-        for filename in ("task.md", "acceptance.md"):
-            self.assertIn((directory / filename).read_text().strip(), readme)
+        main, extra = readme.split("### Acceptance plan\n", 1)
+        acceptance, extra = extra.split("### Delivery and evaluation\n", 1)
+        appendix = "## Appendix A. Frozen port reference"
+        self.assertEqual(main.rstrip() + "\n\n" + appendix + extra.split(appendix, 1)[1],
+                         (directory / "task.md").read_text())
+        self.assertEqual("# T08 acceptance\n\n" + acceptance.strip(),
+                         (directory / "acceptance.md").read_text().strip())
 
     def test_cpu_and_systolic_timing_and_scoring_contracts_are_explicit(self):
         cpu = (ROOT / "T09/README.en.md").read_text()

@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "tasks": {
+    "T08": {
+      "artifact_count": 312,
+      "inventory_sha256": "88ab3ff1cc6f594079aff73fffd654e5d36cfa206322c86d520ad9ed6b7053f2",
+      "contracts_sha256": "bb2434855b270ebd1f7cf4e287fab628ec39d6efdf3118d0717b910b939fd736"
+    },
+    "T09": {
+      "artifact_count": 1009,
+      "inventory_sha256": "ef8d5be52c5dff593307e5ce050e64ed7aa483d4dc6190171f0278d30f226d0d",
+      "contracts_sha256": "e2a8b8b365f52d644e1f5f0f8afa78d5d84b6d226f3660e06b7ce3c253a54002"
+    }
+  }
+}

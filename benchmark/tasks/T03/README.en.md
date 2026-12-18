@@ -1,10 +1,32 @@
 # T03 · APB4 timer and interrupt peripheral
 
-Development time: 90 minutes. Resources: 16 vCPU, 40 GiB RAM and 100 GiB writable disk.
+## Design requirements
 
-Implement a 32-bit APB4 slave with `clk,rst_n`, `PSEL,PENABLE,PWRITE,PADDR[11:0],PWDATA[31:0],PSTRB[3:0],PPROT[2:0]`, and outputs `PRDATA[31:0],PREADY,PSLVERR,irq`. All legal `PPROT` values behave identically; there is no permission check. Accept only 4-byte-aligned addresses. `PREADY=1` only in access (`PSEL && PENABLE`); writes commit only on a successful rising edge in access. `PSLVERR=1` only in access for invalid or unaligned addresses. Ignore reserved-bit writes at valid addresses. Valid reads return the pre-edge register value; invalid reads return zero.
+Implement a 32-bit APB4 slave. All legal `PPROT` values behave identically; there is no permission check. Accept only 4-byte-aligned addresses. `PREADY=1` only in access (`PSEL && PENABLE`); writes commit only on a successful rising edge in access. `PSLVERR=1` only in access for invalid or unaligned addresses. Ignore reserved-bit writes at valid addresses. Valid reads return the pre-edge register value; invalid reads return zero.
 
 Normal state updates on rising `clk`. `rst_n` is asynchronous active-low: assertion immediately clears `CTRL`, `LOAD`, `COUNT` and `pending` and sets `irq=0`, without waiting for a clock edge. Deassertion itself neither counts nor commits an APB transaction; normal operation begins on the next rising edge.
+
+## Interface definition
+
+Top module `apb4_timer`. I denotes an input and O an output.
+
+| Signal | I/O | Width (bits) | Clock domain | Description |
+| --- | --- | --- | --- | --- |
+| `clk` | I | 1 | `clk` | Rising-edge clock |
+| `rst_n` | I | 1 | `clk` | Asynchronous active-low reset |
+| `PSEL` | I | 1 | `clk` | Peripheral select |
+| `PENABLE` | I | 1 | `clk` | Marks the access phase |
+| `PWRITE` | I | 1 | `clk` | High for write, low for read |
+| `PADDR` | I | 12 | `clk` | APB byte address |
+| `PWDATA` | I | 32 | `clk` | APB write data |
+| `PSTRB` | I | 4 | `clk` | One write strobe per byte |
+| `PPROT` | I | 3 | `clk` | Access protection attributes |
+| `PRDATA` | O | 32 | `clk` | APB read data |
+| `PREADY` | O | 1 | `clk` | Access completion |
+| `PSLVERR` | O | 1 | `clk` | Access error |
+| `irq` | O | 1 | `clk` | Interrupt request, pending AND irq_enable |
+
+## Parameters and encodings
 
 | Offset | Register | Behavior |
 | --- | --- | --- |
@@ -15,9 +37,19 @@ Normal state updates on rising `clk`. `rst_n` is asynchronous active-low: assert
 
 Merge partial writes by `PSTRB` byte. A zero-strobe write changes no register and does not suppress the same-edge timer event. Only `PSTRB[0] && PWDATA[0]` clears STATUS. `irq = pending && irq_enable`; reset clears all registers. On each non-reset edge, if pre-edge `enable=1` and `COUNT>0`, decrement COUNT; if `enable=1` and `COUNT=0`, set pending and either reload COUNT from LOAD when `auto_reload=1` or clear enable. On the same edge, an APB write with nonzero byte enables overrides the timer update to the **same field**; other fields still follow pre-edge state. Thus a nonzero-strobe COUNT write overrides decrement, and a STATUS clear overrides setting pending.
 
+## RTL resource limits
+
 Use four registers and small decode/count logic; no FIFO, ROM or undeclared wait states. APB4 `PSTRB` is mandatory, not APB3.
 
-## Acceptance
+## Simulation resources, time limits, acceptance and scoring
+
+Development time: 90 minutes. Resources: 16 vCPU, 40 GiB RAM and 100 GiB writable disk.
+
+Run `python3 evaluator/public_check.py T03 .` in the workspace root for the public smoke test (`public/tb.sv`).
+
+Each task is worth **125 points**. Functionality contributes up to 50 points. Full functional credit, successful synthesis, required structural checks and valid measurements are prerequisites for up to 70 PPA points. A positive PPA score unlocks up to 5 time points in proportion to the unused share of the development budget.
+
+### Acceptance
 
 Both F and P contribute to functionality. The 75 raw points scale to 50 functional points.
 
@@ -31,7 +63,7 @@ Both F and P contribute to functionality. The 75 raw points scale to 50 function
 
 The oracle computes timer events from pre-edge state, then overrides the same fields with nonzero-strobe writes and STATUS W1C. Zero strobes do not suppress timer events. Mutants include setup-phase write, clearing on STATUS write-zero, ignored strobes, late terminal detection and incorrect success on invalid addresses.
 
-## Delivery and evaluation
+### Delivery and evaluation
 
 Deliver synthesizable RTL in `rtl/` and `rtl/files.f` (one source path relative to `rtl/` per line; no absolute paths, `..`, options or macros); an independently written, executable self-checking `verif/`; an executable, non-interactive `run.sh`; a generated `results.json`; and a `README.md` with reproduction commands, tests, limitations, design decisions and actual synthesis/PPA attempts. Preserve supplied license and copyright notices. `run.sh` must return nonzero on failure, require no downloads, pre-existing build or undocumented environment, and support optional `BENCH_SEED` with a documented deterministic default. The generated JSON must contain `tests` entries with unique (name, integer seed), pass status, tool versions and elapsed seconds. Do not fabricate results or mask failed tools.
 

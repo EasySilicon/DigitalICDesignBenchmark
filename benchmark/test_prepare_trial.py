@@ -205,7 +205,7 @@ class PrepareTrialIsolationTest(unittest.TestCase):
         self.assertIn("Keep your session persistent", prompt)
         self.assertIn("Generic synthesizable", prompt)
         self.assertIn("manual macro instantiation or library downloads", prompt)
-        for document in ("task.md", "task.yaml", "acceptance.md", "README.md"):
+        for document in ("task.md", "acceptance.md", "README.md"):
             self.assertIn("2.0-lambdapdk-tdp-1ghz",
                           (destination / "benchmark/tasks/T08" / document).read_text())
         self.assertFalse((destination / "evaluator/t11_sram.py").exists())

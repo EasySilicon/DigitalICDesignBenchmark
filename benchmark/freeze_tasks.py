@@ -21,6 +21,7 @@ sys.path.insert(0, str(ROOT / "evaluator"))
 from ppa_aggregate import source_hash
 
 TASKS = ("T08", "T09")
+RECEIPTS = "benchmark/task-freezes.json"
 
 
 def sha(path: Path) -> str:
@@ -158,7 +159,7 @@ def file_inventory(task: str, root: Path = ROOT) -> list[str]:
         paths.add(path)
     selected = []
     for path in paths:
-        if not path.is_file() or "__pycache__" in path.parts or path.suffix == ".pyc" or path.name == "FREEZE.json":
+        if not path.is_file() or "__pycache__" in path.parts or path.suffix == ".pyc":
             continue
         if path.is_symlink() and not (path.is_relative_to(root / "vendor/asap7") and
                                      path.resolve().is_relative_to(root / "vendor/asap7")):
@@ -173,10 +174,10 @@ def contracts(task: str, root: Path = ROOT) -> dict:
     rules = read("evaluator/score_rules.json", root)
     row = next(row for row in manifest["tasks"] if row["id"] == task)
     metadata = yaml.safe_load((root / f"benchmark/tasks/{task}/task.yaml").read_text())
-    if row.get("status") != "frozen" or metadata.get("status") != "frozen":
+    if row.get("status") != "frozen":
         raise ValueError(f"{task} status is not frozen")
-    for key in ("title", "time_limit_minutes", "spec_revision", "judge_revision"):
-        if row.get(key) != metadata.get(key):
+    for key in ("id", "title", "level_hypothesis", "origin", "time_limit_minutes"):
+        if row[key] != metadata[key]:
             raise ValueError(f"{task} manifest/task metadata mismatch: {key}")
     baseline = read("benchmark/ppa-baselines.json", root)["tasks"][task]
     if baseline.get("qualification_status") != "qualified_1ghz" or \
@@ -231,7 +232,7 @@ def contracts(task: str, root: Path = ROOT) -> dict:
             "score_items": rules["tasks"][task], "ppa_baseline_sha256": digest(baseline),
             "source_lock_ppa": {k: v for k, v in sources["ppa"].items()
                                 if k not in ("finalized_parameter_set_status", "reference_values_status",
-                                             "frozen_task_receipts", "pending_baseline_tasks")},
+                                             "pending_baseline_tasks")},
             "source_lock_riscv": sources["riscv"] if task == "T09" else None}
 
 
@@ -245,14 +246,24 @@ def build(task: str, root: Path = ROOT) -> dict:
             "artifact_sha256": {p: sha(root / p) for p in file_inventory(task, root)}}
 
 
+def compact(receipt: dict) -> dict:
+    """Bind every relative path and its content hash, independent of traversal order."""
+    artifacts = receipt["artifact_sha256"]
+    return {"artifact_count": len(artifacts), "inventory_sha256": digest(artifacts),
+            "contracts_sha256": digest({k: v for k, v in receipt.items() if k != "artifact_sha256"})}
+
+
 def verify(task: str, root: Path = ROOT) -> dict:
-    stored = read(f"benchmark/tasks/{task}/FREEZE.json", root)
+    stored = read(RECEIPTS, root)
+    if stored.get("schema_version") != 1 or set(stored["tasks"]) != set(TASKS):
+        raise ValueError("invalid task freeze inventory")
     current = build(task, root)
-    if stored != current:
-        changed = [p for p in set(stored.get("artifact_sha256", {})) | set(current["artifact_sha256"])
-                   if stored.get("artifact_sha256", {}).get(p) != current["artifact_sha256"].get(p)]
-        raise ValueError(f"{task} freeze drift; changed artifacts={sorted(changed)}; contracts_changed={stored.get('contracts') != current['contracts']}")
-    return stored
+    expected = stored["tasks"][task]
+    actual = compact(current)
+    if expected != actual:
+        changed = sorted(k for k in set(expected) | set(actual) if expected.get(k) != actual.get(k))
+        raise ValueError(f"{task} freeze drift in {', '.join(changed)}")
+    return current
 
 
 def sync_results(root: Path = ROOT) -> None:
@@ -273,8 +284,8 @@ def sync_results(root: Path = ROOT) -> None:
         for task in TASKS:
             summary_row = next(row for row in summary["tasks"] if row["task_id"] == task)
             binding = {
-                "receipt": f"benchmark/tasks/{task}/FREEZE.json",
-                "receipt_sha256": sha(root / f"benchmark/tasks/{task}/FREEZE.json"),
+                "receipt": RECEIPTS,
+                "receipt_sha256": sha(root / RECEIPTS),
                 "reference_source_sha256": receipts[task]["reference_source_sha256"],
                 "scope": "current grading contract"
             }
@@ -296,8 +307,8 @@ def main() -> int:
                 verify_evidence(task, directory.resolve())
         receipts = {task: build(task) if args.write else verify(task) for task in TASKS}
         if args.write:
-            for task, receipt in receipts.items():
-                publish(ROOT / f"benchmark/tasks/{task}/FREEZE.json", receipt)
+            publish(ROOT / RECEIPTS, {"schema_version": 1, "tasks": {
+                task: compact(receipt) for task, receipt in receipts.items()}})
         if args.sync_results:
             sync_results()
         for task, receipt in receipts.items():

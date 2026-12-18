@@ -7,6 +7,8 @@ import json
 import re
 import unittest
 import zlib
+
+import yaml
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -154,21 +156,25 @@ class T08SpecTest(unittest.TestCase):
         for line in (TASK / "starter.sha256").read_text().splitlines():
             checksum, relative = line.split()
             self.assertEqual(hashlib.sha256((TASK / relative).read_bytes()).hexdigest(), checksum)
-        metadata = (TASK / "task.yaml").read_text()
-        self.assertIn("spec_revision: 3.0-frame-transactions", metadata)
-        self.assertIn("starter_revision: 3.0-coalesced-commit-regression", metadata)
-        self.assertIn("time_limit_minutes: 120", metadata)
+        manifest = yaml.safe_load((ROOT / "benchmark/manifest.yaml").read_text())
+        row = next(task for task in manifest["tasks"] if task["id"] == "T08")
+        self.assertEqual(row["spec_revision"], "3.0-frame-transactions")
+        self.assertEqual(row["starter_revision"], "3.0-coalesced-commit-regression")
+        metadata = yaml.safe_load((TASK / "task.yaml").read_text())
+        self.assertEqual(metadata["time_limit_minutes"], 120)
         self.assertNotIn("same_model_token_cap", metadata)
-        self.assertIn("ppa_policy_revision: 2.0-lambdapdk-tdp-1ghz", metadata)
-        self.assertIn("ppa_timing_corners: mixed_WC_standard_cells_TT_SRAM", metadata)
-        self.assertIn("ppa_memory_model: lambdapdk_fakeram7_tdp_4096x32", metadata)
-        self.assertIn("ppa_clock_relationship: asynchronous", metadata)
-        for clock in ("logic_clk", "tx_clk", "rx_clk"):
-            self.assertIn(f"  {clock}: 1000", metadata)
+        baseline = json.loads((ROOT / "benchmark/ppa-baselines.json").read_text())["tasks"]["T08"]
+        policy = baseline["parameter_set"]
+        self.assertEqual(policy["ppa_policy_revision"], "2.0-lambdapdk-tdp-1ghz")
+        self.assertEqual(policy["corner"], "mixed_WC_standard_cells_TT_SRAM")
+        self.assertEqual(policy["memory_mapping"], "lambdapdk_tdp_4096x32")
+        clocks = ["logic_clk", "tx_clk", "rx_clk"]
+        self.assertEqual(policy["asynchronous_clock_groups"], [clocks])
+        self.assertEqual(policy["clock_periods_ps"], dict.fromkeys(clocks, 1000))
         self.assertIn("PPA target: 1 GHz (1,000 ps)", SPEC)
         self.assertIn("Functional acceptance still uses 125 MHz TX/RX and 80–160 MHz logic_clk", SPEC)
         from evaluator.t08_check import JUDGE_REVISION
-        self.assertIn(f"judge_revision: {JUDGE_REVISION}", metadata)
+        self.assertEqual(row["judge_revision"], JUDGE_REVISION)
 
     def test_judge_case_inventory_and_unchanged_point_total(self):
         from evaluator.t08_check import GROUPS
@@ -201,7 +207,7 @@ class T08SpecTest(unittest.TestCase):
 
     def test_sram_policy_is_visible_and_consistent_without_new_functional_ticket(self):
         policy = "2.0-lambdapdk-tdp-1ghz"
-        for name in ("task.md", "task.yaml", "acceptance.md", "README.md"):
+        for name in ("task.md", "acceptance.md", "README.md"):
             text = (TASK / name).read_text()
             self.assertIn(policy, text, name)
             self.assertNotIn("1.0-uniform-1ghz", text, name)

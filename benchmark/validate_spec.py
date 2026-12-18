@@ -266,8 +266,10 @@ def validate_local() -> tuple[dict, dict]:
             fail(f"missing task-local acceptance plan: {task_id}")
         if f"| {task_id} |" not in readme:
             fail(f"missing overview row: {task_id}")
-        for key in ("id", "title", "level_hypothesis", "origin",
-                    "time_limit_minutes"):
+        fields = ("id", "title", "level_hypothesis", "origin", "time_limit_minutes")
+        if not isinstance(task_metadata, dict) or set(task_metadata) != set(fields):
+            fail(f"{task_id}: task.yaml must contain only {fields}")
+        for key in fields:
             if task_metadata.get(key) != row[key]:
                 fail(f"task metadata differs from manifest: {task_id}/{key}")
         if any(key in row or key in task_metadata for key in ("f_points", "p_points")):
