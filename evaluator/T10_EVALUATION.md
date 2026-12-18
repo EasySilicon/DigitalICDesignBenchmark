@@ -1,7 +1,7 @@
 # T10 独立验收与测量
 
 T10 通过题目固定端口检查数值、协议、结构和持续吞吐。验收器从候选的
-`rtl/files.f` 加载源码，采用严格数值 oracle；评分规则见[任务验收计划](../benchmark/tasks/T10/acceptance.md)。
+`rtl/files.f` 加载源码，采用严格数值 oracle；评分规则见[任务验收计划](../benchmark/tasks/T10/task.zh-CN.md#验收与评分规则)。
 
 ## 功能验收
 

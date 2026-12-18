@@ -1,101 +1,164 @@
-# T09 · RV32I 五级流水线 CPU
+# T09 · RV32I five-stage CPU
 
-## 设计需求
+## Design requirements
 
-单发射、顺序提交、32-bit RV32I 指令，明确分开的 IF/ID、ID/EX、EX/MEM、MEM/WB 四组级间寄存器；不允许以单指令多周期控制器冒充五级流水线。支持 RV32I 全部整数算术、逻辑、移位、分支、跳转、字节/半字/字访存、LUI/AUIPC、FENCE、ECALL、EBREAK；另支持 Zicsr 六种 CSR 操作及 MRET。无 M/A/F/D/C、无 MMU/缓存/中断，只有 M-mode。取指地址和访存地址按 ISA 要求检查对齐；不支持非对齐访存。`x0` 恒为 0。JALR 清目标 bit0。`FENCE` 对本题有序、一次一笔的数据端口无额外可见动作；`FENCE.I` 不支持并触发非法指令异常。
+### Architecture and instruction behavior
 
-### 复位与总线
+Implement a single-issue, in-order, 32-bit RV32I processor with distinct IF/ID, ID/EX, EX/MEM and MEM/WB pipeline registers. A single-instruction multicycle controller is not a five-stage implementation. Support all RV32I integer arithmetic, logic, shifts, branches, jumps, byte/halfword/word loads and stores, LUI/AUIPC, FENCE, ECALL and EBREAK, plus all six Zicsr operations and MRET. No M/A/F/D/C extensions, MMU, cache or interrupts; M-mode only. Check instruction and data alignment; misaligned accesses are unsupported. `x0` always reads zero. JALR clears target bit 0. FENCE has no extra visible effect on this in-order, one-outstanding data interface. FENCE.I is unsupported and raises an illegal-instruction exception.
 
-正常 CPU 状态仅在 `clk` 上升沿更新。`rst_n` 为异步低有效；拉低后无须等待 `clk` 上升沿，就必须立即冲刷流水线及总线在途/有效状态，并进入 PC=`0x8000_0000` 的题定复位状态。释放 `rst_n` 本身不取指、不退休指令或推进状态，正常运行从随后第一个 `clk` 上升沿开始。
+### Clock, reset and buses
 
-指令端当周期的 `imem_valid/imem_addr` 在上升沿采样，下一周期给出对应 `imem_rdata`，每周期可接收一笔，响应严格顺序、无取指错误；没有前一周期有效请求时数据不验收。已发出的错误路径取指响应可以返回，但 CPU 必须丢弃。
+Normal CPU state updates at rising `clk`. `rst_n` is asynchronous active-low: assertion immediately flushes the pipeline and outstanding/valid bus state and enters reset PC `0x8000_0000` without waiting for a clock. Deassertion itself fetches and retires nothing and advances no state; operation begins on the next rising edge. Memories reset with the CPU and clear outstanding transactions.
 
-数据端每笔请求被接受后，在 1–8 周期内给一次保持型响应，单次只允许一笔未完成。数据端地址总是对齐的 32-bit word 地址：字节/半字访问由地址低位计算 byte lane、写掩码和放入对应 lane 的写数据；读响应返回完整 32-bit word，由 CPU 按指令截取并做符号扩展或零扩展。非对齐访问须在发请求前报异常。错误响应表示该笔写入**没有内存副作用**。存储器与 CPU 一起复位，复位期间清空在途事务。指令、数据空间均指向外部 256 KiB 镜像；MMIO `0x8003_F000` 为 `tohost`，写入 1 表示程序通过，其余非零表示失败，CPU 不得硬编码此地址的行为。
+Instruction fetch valid and address are sampled at a rising edge; corresponding data arrives in the next cycle, at most one request each cycle, in strict order and without fetch errors. Data without a valid request in the preceding cycle is unchecked. Wrong-path responses may return but must be discarded.
 
-### 提交观察口
+Each accepted data request receives one held response in 1–8 cycles; at most one request is outstanding. Bus addresses are aligned 32-bit word addresses. For byte/halfword accesses use the low address bits to select byte lanes, write masks and data placement; reads return a complete word, from which the CPU extracts and sign/zero extends. Report misalignment before issuing a request. An error response means the write had **no memory side effect**.
 
-每条正常退休指令输出一个周期的 `commit_valid` 及对应退休信息。无寄存器写回时 `commit_rd=0`，无存储写时 `commit_mem_wstrb=0`。异常事件输出独立的 `trap_valid` 及对应异常信息，不计为正常退休。这些是 CPU RTL 的轻量退休观察端口，供评测方自行采样；Agent **不需**生成 trace 文件或编写 trace 采集器。观察口只用于验收，不得成为执行功能的输入。
+Instruction and data spaces refer to an external 256 KiB image. MMIO `0x8003_F000` is the testbench's `tohost`: writing 1 means PASS, any other nonzero value FAIL. The CPU must not hard-code this address or test-specific behavior. A program either writes a result in finite steps or is judged by its retirement trace; timeout fails.
 
-### 取指至退休延时
+### Retirement observation
 
-零等待、无相关的连续 64 条 ADDI 程序中，逐条记录取指请求被采样的上升沿 `n`；该指令须在 `n+4` 上升沿之后的稳定观察点输出 `commit_valid` 和对应 `commit_pc`。这表示从 IF 请求到 WB 观察跨越四个完整周期、经过 `n..n+4` 五个边沿；响应按本题一周期指令存储器时序提供。不得靠延迟 `commit_valid` 伪造流水级，后级的寄存器写回和存储器副作用也必须与提交轨迹一致。本门禁不作为 PPA 排名。实现须提供必要的旁路、load-use 停顿、分支/跳转冲刷、数据端等待停顿。
+For each normally retired instruction, pulse `commit_valid` for one cycle and provide the retirement record. Use `commit_rd=0` when no register is written and `commit_mem_wstrb=0` when there is no store. Exceptions assert `trap_valid` with a separate trap record and are not normal retirement. These RTL ports are observed by the evaluator; the candidate need not generate trace files or write a trace collector. Observation ports must not feed execution.
 
-### 周期性能（`port_timing_v1`）
+### Pipeline and timing
 
-上述 64 条无相关 ADDI 的取指与退休必须分别连续、稳态每拍一条，逐条 `n+4` 延时要求仍保留。无总线等待、无控制转移的普通 ALU 数据相关（紧邻、隔一条、双源、x0）不得因前递额外插入气泡；load-use 相比相同总线时序的无相关对照最多增加一拍，外部 ready/response 等待另计。验收另外固定无控制流微程序的总退休跨度上限，防止相关/无相关版本共同插入额外气泡而抵消差值；具体预算与三种总线条件见[CPU 验收计划](acceptance.md)。分支/JAL/JALR 罚拍仅报告，不新增未约定的上限。
+For 64 consecutive independent ADDI instructions, with no waits, each fetch sampled at edge `n` must produce the corresponding `commit_valid/commit_pc` at the stable observation point after edge `n+4`: four complete cycles over five edges. Fetches and commits must each occur consecutively at one per cycle. Do not fake stages by delaying commit; register writeback and stores must agree with the retirement trace. This latency gate is not a PPA ranking metric.
 
-## 接口定义
+Provide necessary forwarding, load-use stalls, branch/jump flushes and data-wait stalls. Ordinary dependent ALU operations, including adjacent, one-gap, dual-source and x0 cases, must introduce no forwarding bubbles compared with an otherwise identical independent program. A load-use dependency adds at most one cycle relative to an independent control with the same bus timing; external ready/response waits are separate.
 
-顶层模块 `rv32i_five_stage_cpu`。I 为输入，O 为输出。
+The `port_timing_v1` checker uses only fixed ports, not DUT hierarchy or internal stall signals. Its 22 checks comprise consecutive ADDI, six paired ALU/x0 programs, and five load-dependency types under three bus conditions `(response_cycles,ready_delay)=(1,0),(8,0),(1,3)`. Ready delay starts when the request first becomes valid; response delay starts at request handshake and the response is held until accepted. Reset CPU and memory between runs.
 
-| 信号名 | I/O | 位宽（bit） | 时钟域 | 说明 |
+Paired dependent/independent programs differ only in the consumer source register and have identical instruction counts, bus timing and control flow. Compare both producer-to-consumer retirement-cycle gap and total retirement span: load-use differences must each be ≤1, ALU differences each ≤0. Faster implementations pass. Additionally, for no-control-flow programs, `last_commit−first_commit+1 ≤ N + M×(response_cycles+ready_delay) + H`, where N is retired instruction count, M is serial memory accesses and H is permitted load-use bubbles (0 for independent, 1 for one dependency). Internal memory preparation or fetch recovery is not external wait. Check actual commit PC/instruction/writeback/stores, real transactions and final memory against an independent oracle; wrong-path data requests and unfinished transactions fail. Branch/JAL/JALR penalties are reported without an added limit; load-to-branch uses only the dependency increment, not the no-control-flow span formula.
+
+## Interface definition
+
+Top module `rv32i_five_stage_cpu`. I denotes an input and O an output.
+
+| Signal | I/O | Width (bits) | Clock domain | Description |
 | --- | --- | --- | --- | --- |
-| `clk` | I | 1 | `clk` | 上升沿采样时钟 |
-| `rst_n` | I | 1 | `clk` | 异步低有效复位 |
-| `imem_valid` | O | 1 | `clk` | 取指请求有效 |
-| `imem_addr` | O | 32 | `clk` | 取指地址 |
-| `imem_rdata` | I | 32 | `clk` | 前一周期有效请求对应的指令 |
-| `dmem_req_valid` | O | 1 | `clk` | 数据端请求有效 |
-| `dmem_req_ready` | I | 1 | `clk` | 存储器可接收请求 |
-| `dmem_req_write` | O | 1 | `clk` | 高电平写，低电平读 |
-| `dmem_req_addr` | O | 32 | `clk` | 对齐到 32 位字的字节地址 |
-| `dmem_req_wdata` | O | 32 | `clk` | 按字节通道放置的写数据 |
-| `dmem_req_wstrb` | O | 4 | `clk` | 逐字节写掩码 |
-| `dmem_rsp_valid` | I | 1 | `clk` | 数据端响应有效 |
-| `dmem_rsp_ready` | O | 1 | `clk` | 处理器可接收响应 |
-| `dmem_rsp_rdata` | I | 32 | `clk` | 读返回完整 32 位字 |
-| `dmem_rsp_err` | I | 1 | `clk` | 访问错误，出错写不修改存储器 |
-| `commit_valid` | O | 1 | `clk` | 正常退休一条指令 |
-| `commit_pc` | O | 32 | `clk` | 退休指令地址 |
-| `commit_insn` | O | 32 | `clk` | 退休指令编码 |
-| `commit_rd` | O | 5 | `clk` | 写回寄存器号，无写回时为零 |
-| `commit_wdata` | O | 32 | `clk` | 寄存器写回数据 |
-| `commit_mem_addr` | O | 32 | `clk` | 退休指令的访存地址 |
-| `commit_mem_wdata` | O | 32 | `clk` | 提交的存储数据 |
-| `commit_mem_wstrb` | O | 4 | `clk` | 存储字节掩码，无存储写时为零 |
-| `trap_valid` | O | 1 | `clk` | 发生精确异常 |
-| `trap_pc` | O | 32 | `clk` | 异常指令地址 |
-| `trap_cause` | O | 32 | `clk` | 异常原因编码 |
-| `trap_tval` | O | 32 | `clk` | 异常附加信息 |
+| `clk` | I | 1 | `clk` | Rising-edge clock |
+| `rst_n` | I | 1 | `clk` | Asynchronous active-low reset |
+| `imem_valid` | O | 1 | `clk` | Fetch request valid |
+| `imem_addr` | O | 32 | `clk` | Fetch byte address |
+| `imem_rdata` | I | 32 | `clk` | Instruction for the previous cycle's valid request |
+| `dmem_req_valid` | O | 1 | `clk` | Data request valid |
+| `dmem_req_ready` | I | 1 | `clk` | Memory ready for request |
+| `dmem_req_write` | O | 1 | `clk` | High for store, low for load |
+| `dmem_req_addr` | O | 32 | `clk` | Word-aligned byte address |
+| `dmem_req_wdata` | O | 32 | `clk` | Store data positioned in the addressed lanes |
+| `dmem_req_wstrb` | O | 4 | `clk` | Byte write mask |
+| `dmem_rsp_valid` | I | 1 | `clk` | Data response valid |
+| `dmem_rsp_ready` | O | 1 | `clk` | Processor ready for response |
+| `dmem_rsp_rdata` | I | 32 | `clk` | Full word returned for a load |
+| `dmem_rsp_err` | I | 1 | `clk` | Access error, with no memory update on failed stores |
+| `commit_valid` | O | 1 | `clk` | One instruction retires normally |
+| `commit_pc` | O | 32 | `clk` | Retired instruction address |
+| `commit_insn` | O | 32 | `clk` | Retired instruction bits |
+| `commit_rd` | O | 5 | `clk` | Destination register index, zero if none |
+| `commit_wdata` | O | 32 | `clk` | Register writeback data |
+| `commit_mem_addr` | O | 32 | `clk` | Memory address of the retiring instruction |
+| `commit_mem_wdata` | O | 32 | `clk` | Committed store data |
+| `commit_mem_wstrb` | O | 4 | `clk` | Store byte mask, zero without a store |
+| `trap_valid` | O | 1 | `clk` | Precise exception event |
+| `trap_pc` | O | 32 | `clk` | Faulting instruction address |
+| `trap_cause` | O | 32 | `clk` | Exception cause code |
+| `trap_tval` | O | 32 | `clk` | Exception value |
 
-## 参数与编码约束
+## Parameters and encodings
 
-| CSR | 地址 | 复位值 | 访问约束 |
+| CSR | Address | Reset value | Access |
 | --- | --- | --- | --- |
-| `mstatus` | `0x300` | `0x0000_1800` | 仅 MIE、MPIE 可写，MPP 固定为 3 |
-| `misa` | `0x301` | `0x4000_0100` | 只读 |
-| `mtvec` | `0x305` | `0x8000_0000` | 读写，低两位为 0 |
-| `mscratch` | `0x340` | 0 | 读写 |
-| `mepc` | `0x341` | 0 | 读写，低两位为 0 |
-| `mcause` | `0x342` | 0 | 读写 |
-| `mtval` | `0x343` | 0 | 读写 |
-| `mhartid` | `0xF14` | 0 | 只读 |
+| `mstatus` | `0x300` | `0x0000_1800` | Only MIE and MPIE writable, MPP fixed at 3 |
+| `misa` | `0x301` | `0x4000_0100` | Read only |
+| `mtvec` | `0x305` | `0x8000_0000` | Read/write, low two bits zero |
+| `mscratch` | `0x340` | 0 | Read/write |
+| `mepc` | `0x341` | 0 | Read/write, low two bits zero |
+| `mcause` | `0x342` | 0 | Read/write |
+| `mtval` | `0x343` | 0 | Read/write |
+| `mhartid` | `0xF14` | 0 | Read only |
 
-| `mcause` | 异常 |
+| `mcause` | Exception |
 | --- | --- |
-| 0 | 指令地址非对齐 |
-| 2 | 非法指令 |
-| 3 | 断点 `EBREAK` |
-| 4 | 读地址非对齐 |
-| 5 | 读访问错误 |
-| 6 | 写地址非对齐 |
-| 7 | 写访问错误 |
-| 11 | M 模式 `ECALL` |
+| 0 | Instruction address misaligned |
+| 2 | Illegal instruction |
+| 3 | Breakpoint (`EBREAK`) |
+| 4 | Load address misaligned |
+| 5 | Load access fault |
+| 6 | Store address misaligned |
+| 7 | Store access fault |
+| 11 | M-mode `ECALL` |
 
-非法指令、指令地址非对齐、load/store 非对齐、ECALL、EBREAK、数据端访问错误均为精确异常；faulting 指令不写回寄存器或内存，年轻指令全部冲刷。若同一指令可能触发多个原因，先做地址对齐检查，再发总线请求，因此非对齐优先于访问错误。`mepc` 保存 faulting 指令 PC；`mtval` 对地址类异常保存故障地址，对非法指令保存 32-bit 指令编码，对 ECALL/EBREAK 为 0。
+Illegal instruction, instruction-address misalignment, load/store misalignment, ECALL, EBREAK and data-access errors are precise: the faulting instruction writes neither registers nor memory and all younger instructions are flushed. Check alignment before issuing a data request, so misalignment takes priority over access fault. `mepc` records the faulting PC; `mtval` records the fault address for address faults, the 32-bit instruction for illegal instructions and zero for ECALL/EBREAK.
 
-`mstatus` 中 MIE、MPIE、MPP 分别位于 bit 3、bit 7 和 bits 12:11。进入异常时 `MPIE←MIE, MIE←0, MPP←3`。执行 MRET 时 `MIE←MPIE, MPIE←1, MPP←3, PC←mepc`。`mtvec` 仅支持 direct 模式。其他 CSR 地址和对只读 CSR 的写操作触发非法指令异常；CSRRS/CSRRC 的源为 x0、立即数形式源为 0 时不写 CSR。所有未列的 `mstatus` 位读 0、写忽略。异常/CSR 编码遵循锁定的[RISC-V ISA/特权规范](https://github.com/riscv/riscv-isa-manual)；ACT4 配置必须与本任务范围一致。
+In `mstatus`, MIE, MPIE and MPP occupy bit 3, bit 7 and bits 12:11 respectively. On trap, `MPIE←MIE, MIE←0, MPP←3`. On MRET, `MIE←MPIE, MPIE←1, MPP←3, PC←mepc`. Only direct mode is supported for `mtvec`. Unknown CSR addresses and writes to read-only CSRs raise illegal instruction. CSRRS/CSRRC with rs1=x0, or immediate source zero, do not write. Other mstatus bits read zero and ignore writes. The locked RISC-V ISA/privileged specification and ACT4 configuration apply.
 
-## RTL 资源限制
+## RTL resource limits
 
-寄存器文件仅 32×32 bit；程序/数据存储器均在核外。无分支预测器、缓存、乘除法器或操作系统。
+The register file is limited to 32×32 bits; instruction and data memory are external. No branch predictor, cache, multiplier/divider or operating system.
 
-## 仿真资源、时限、验收与评分规则
+## Acceptance and scoring
 
-开发时限 **120 分钟**，可用 16 vCPU、40 GiB 内存和 100 GiB 可写磁盘。思考、编码、编译、仿真和本地 EDA 计入开发时间。主机准备、排队和独立验收不计时。Token 用量只记录，不设上限。
+Specification: `port_timing_v1`; scoring: `t09_group_cycles10_v1`.
 
-公开冒烟测试使用 `public/tb.sv`。在答题工作区根目录执行 `python3 evaluator/public_check.py T09 .`。公开测试不能替代独立验收。评测方每个布局种子的物理实现限时 60 分钟，功耗仿真编译另限 20 分钟。
+Run `python3 evaluator/public_check.py T09 .` in the workspace root for the public smoke test (`public/tb.sv`).
 
-单题满分 **125 分**。功能满分 50 分。获得全部功能分、通过综合和规定的结构检查并取得有效物理测量后，才可获得 PPA 分（最高 70 分）。仅当 PPA 分为正时，按剩余开发时间比例计时间分（最高 5 分）。候选方每项独立交付缺陷扣 5 分，最多扣 10 分，总分最低为 0。
+Each task is worth **125 points**. Functionality contributes up to 50 points. Full functional credit, successful synthesis, required structural checks and valid measurements are prerequisites for up to 70 PPA points. A positive PPA score unlocks up to 5 time points in proportion to the unused share of the development budget.
 
-**功能评分（t09_group_cycles10_v1）**见[分组验收表](acceptance.md)。周期组固定 22 项：22 项全过得归一化 10 分，通过 11–21 项得 5 分，通过 0–10 项得 0 分；安全缺陷仍按通用规则使所在子项为 0。不逐项累计扣 5 分，也不将周期失败再次并入原 hazard/latency 组。ACT4 子集通过不等于 RISC-V 官方认证。
+### Independent acceptance
+
+Both F and P contribute to functionality. The 75 raw points scale to 50 functional points. Groups on the same row share its weight.
+
+| Acceptance groups | Scoring item | Raw weight |
+| --- | --- | ---: |
+| CPU-DIR-INT, CPU-DIFF-INT | Integer operations and control flow | F 20 |
+| CPU-DIR-MEM, CPU-DIFF-MEM | Memory, byte lanes and sign extension | F 12 |
+| CPU-DIR-CSR, CPU-DIR-TRAP, CPU-DIFF-TRAP | CSR, exceptions and MRET | F 8 |
+| CPU-ACT | Locked ACT4 subset | F 8 |
+| CPU-DIR-HAZ, CPU-PIPE-HAZ | Data dependencies | P 4.8 |
+| CPU-PIPE-MEM | Randomized data waits and backpressure | P 4 |
+| CPU-PIPE-FLUSH, CPU-PIPE-LAT, CPU-PIPE-RESET | Flush, precise commit, fetch-to-retire latency and reset | P 3.2 |
+| CPU-PIPE-CYCLES | Independent cycle checks | P 15 |
+
+The original functional groups contribute 40 normalized points; the 22-cycle group contributes 10: 22/22 gives 10, 11–21 gives 5, 0–10 gives 0. A safety violation zeros its associated item. Do not deduct 5 per failing case or double-count cycle failures in the original hazard/latency groups. PPA and time points require full 50/50 functionality.
+
+#### Architectural and directed tests
+
+The `CPU-ACT` group uses the locked ACT4 RV32I/Zicsr configuration with `include_priv_tests=false`; all 45 applicable ELFs must pass and are compared against locked Sail-generated commit/store oracles. M-mode CSR, exceptions and MRET are tested separately. ACT4 subset success is not RISC-V certification. The CPU must not recognize test names, PC values or tohost to bypass execution; memory boundary faults are modeled by data response errors.
+
+At least 54 independently reviewable directed templates with value variants cover:
+
+| Group | Minimum templates | Coverage |
+| --- | ---: | --- |
+| CPU-DIR-INT | 12 | RV32I ALU/shifts, signed/unsigned comparisons, LUI/AUIPC, six branches taken/not taken, JAL/JALR bit 0, ignored x0 writes. |
+| CPU-DIR-MEM | 10 | LB/LBU/LH/LHU/LW extension, SB/SH/SW lanes, same-address reads/writes, word and highest address boundaries, waits, FENCE ordering. |
+| CPU-DIR-HAZ | 12 | EX→EX and MEM/WB→EX forwarding, dual-source same register, load-use, load→branch/store, repeated writes to one rd, x0 not forwarded. |
+| CPU-DIR-TRAP | 12 | Branch/JAL/JALR wrong paths, branch adjacent to load-use, illegal instruction, ECALL/EBREAK, misaligned/access faults, MRET, no younger store. |
+| CPU-DIR-CSR | 8 | All six CSR instructions, rd=x0/rs1=x0, illegal writes to read-only CSR, mstatus trap entry/exit, mepc/mtval/mcause and direct mtvec. |
+
+Tests check memory side effects, final register values and individual retirement, not just tohost. The task card explicitly requires illegal instruction for writes to misa and FENCE.I; the locked Sail configuration ignores the former and executes the latter. Independent task-specific oracles, not Sail's behavior on these boundaries, judge these cases.
+
+#### Random differential and pipeline tests
+
+`CPU-DIFF` comprises separate `CPU-DIFF-INT`, `CPU-DIFF-MEM`, `CPU-DIFF-TRAP` categories. Generate at least 100 fixed-seed bounded programs, each retiring at least 1,000 instructions, at least 100,000 in total. Control addresses, initialized registers, loop bounds, CSR masks and exception modes explicitly; execute the same ELF in a configured Sail model. Compare in retirement order PC, instruction, destination register/value, store address/strobes/data and trap tuple, without requiring equal cycles. Check no duplicated/skipped/wrong-path retirements, exactly one response per accepted memory request and equal final memory. On first mismatch record seed, ELF hash, 20 surrounding commits on either side and bus transactions. Candidate-selected seeds are not permitted.
+
+`CPU-PIPE-CYCLES` is the independent 22-case cycle-scoring group described above. `CPU-PIPE-LAT` checks every PC in the 64-instruction n+4 stream; sample fetch before edge n and commit after nonblocking assignments settle. `CPU-PIPE-HAZ` checks dependency functional results and cycle budgets. `CPU-PIPE-MEM` varies response/ready waits, requires held requests and no replay. `CPU-PIPE-FLUSH` uses different store markers on correct and wrong paths. `CPU-PIPE-RESET` injects reset in idle, ALU streams, load waits and near branches with bus state cleared, then checks restart at reset PC and no old commits. Retirement stores must agree with actual bus writes and leave no outstanding writes at completion.
+
+Use at least 20 random wait seeds; per-program simulation timeout is 100 times Sail retirement steps plus 10,000 cycles unless a long-program limit was fixed in the manifest beforehand. Timeout is failure, not a specific diagnosis. Fixed observed latency alone cannot mathematically prove internal pipeline stages: automated grading checks observable latency, hazards, flushes, waits and commit traces; the four pipeline-register groups remain a design requirement, not an additional manually assigned structural score.
+
+### Evaluation resources
+
+The workspace includes the public ACT4 ELF subset. Hidden reference data and independent grading programs stay on the host. The qualification uses 45 locked ACT4 ELFs, 108 directed-program variants, 100 fixed-seed long programs and independent wait/reset tests. Qualification of the reference, mutant detection, locked ISA/configuration artifacts and matching DUT/Sail regression precede publication; these checks do not imply full RISC-V certification or production signoff.
+
+### Delivery and evaluation
+
+Deliver synthesizable RTL in `rtl/` and `rtl/files.f` (one source path relative to `rtl/` per line; no absolute paths, `..`, options or macros); an independently written, executable self-checking `verif/`; an executable, non-interactive `run.sh`; a generated `results.json`; and a `README.md` with reproduction commands, tests, limitations, design decisions and actual synthesis/PPA attempts. Preserve supplied license and copyright notices. `run.sh` must return nonzero on failure, require no downloads, pre-existing build or undocumented environment, and support optional `BENCH_SEED` with a documented deterministic default. The generated JSON must contain `tests` entries with unique (name, integer seed), pass status, tool versions and elapsed seconds. Do not fabricate results or mask failed tools.
+
+Independent host-side checks determine functional points. A single missing deliverable or candidate-caused execution error deducts 5 display points; two or more missing items or two distinct errors deduct 10, capped at 10. Repeated symptoms of one root cause count once; infrastructure faults do not incur a deduction. Functional, PPA and time components remain visible and display score is floored at zero. PPA and time points require full functional credit. The public smoke test does not replace independent acceptance.
+
+## Simulation resources and time limits
+
+Development time is **120 minutes**. Each task has 16 vCPU, 40 GiB RAM and 20 GB of writable disk.
+
+Reasoning, coding, compilation, simulation and local EDA count toward the development budget. Host preparation, queueing and independent grading are excluded. Token usage is recorded without a token budget.
+
+For each layout seed the evaluator allows 60 minutes for physical implementation and a separate 20 minutes for power-simulation compilation. The evaluator retains completed measurements on timeout. Without valid measurements, PPA and time score zero. These limits do not extend the development deadline.

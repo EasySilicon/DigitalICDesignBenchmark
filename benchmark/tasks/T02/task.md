@@ -1,53 +1,73 @@
-# T02 · 参数化同步 FIFO
+# T02 · Parameterized synchronous FIFO
 
-## 设计需求
+## Design requirements
 
-实现单时钟顺序 FIFO。复位后空。存储容量恰为 `DEPTH` 项；写入按接受顺序读取。空时输入即使与 `out_ready` 同时出现，本周期 `out_valid=0`，新数据最早下一周期可读；无 fall-through。满时若同周期成功弹出，允许成功写入。`out_data` 在 `out_valid=0` 时不验收。
+Implement a single-clock FIFO. Capacity is exactly `DEPTH`; output accepted writes in order. Reset leaves it empty. An empty FIFO does not fall through: even with input and `out_ready`, `out_valid=0` that cycle and the new item is available no earlier than the next. A full FIFO may accept a write when a read succeeds on the same edge. `out_data` is unchecked when invalid.
 
-### 时钟与复位
+Sequential state updates on rising `clk`. `rst_n` is asynchronous active-low: assertion immediately empties the FIFO and deasserts `out_valid` without a clock edge. Deassertion itself accepts no transaction and advances no pointer; normal operation begins on the next rising edge. Reset may be asserted during operation. The input obeys ready/valid hold; writes and reads are accepted on `in_valid && in_ready` and `out_valid && out_ready` respectively. Hold output data while stalled.
 
-FIFO 的正常顺序状态仅在 `clk` 上升沿更新。`rst_n` 为异步低有效；拉低后无须等待 `clk` 上升沿，就必须把 FIFO 置为空并立即使 `out_valid=0`。释放 `rst_n` 本身不接受事务或推进指针，正常握手从随后第一个 `clk` 上升沿开始。
+## Interface definition
 
-### 环境假设
+Top module `synchronous_fifo`. I denotes an input and O an output.
 
-输入方遵守 ready/valid 保持规则；`rst_n` 可在运行中异步拉低。成功写入定义为 `in_valid && in_ready`，成功读取定义为 `out_valid && out_ready`。输出载荷在阻塞期间稳定。
-
-## 接口定义
-
-顶层模块 `synchronous_fifo`。I 为输入，O 为输出。
-
-| 信号名 | I/O | 位宽（bit） | 时钟域 | 说明 |
+| Signal | I/O | Width (bits) | Clock domain | Description |
 | --- | --- | --- | --- | --- |
-| `clk` | I | 1 | `clk` | 上升沿采样时钟 |
-| `rst_n` | I | 1 | `clk` | 异步低有效复位 |
-| `in_valid` | I | 1 | `clk` | 输入数据有效 |
-| `in_ready` | O | 1 | `clk` | 可接收输入 |
-| `in_data` | I | `WIDTH` | `clk` | 待写入的数据字 |
-| `out_valid` | O | 1 | `clk` | 队首数据有效 |
-| `out_ready` | I | 1 | `clk` | 下游允许取走队首数据 |
-| `out_data` | O | `WIDTH` | `clk` | 队首数据，阻塞时保持稳定 |
+| `clk` | I | 1 | `clk` | Rising-edge clock |
+| `rst_n` | I | 1 | `clk` | Asynchronous active-low reset |
+| `in_valid` | I | 1 | `clk` | Input data valid |
+| `in_ready` | O | 1 | `clk` | Ready to accept input |
+| `in_data` | I | `WIDTH` | `clk` | Word to enqueue |
+| `out_valid` | O | 1 | `clk` | Head word valid |
+| `out_ready` | I | 1 | `clk` | Consumer ready to dequeue |
+| `out_data` | O | `WIDTH` | `clk` | Head word, stable while stalled |
 
-## 参数与编码约束
+## Parameters and encodings
 
-顶层 RTL 参数必须支持表中取值的全部组合。
+Support every combination of the following top-level RTL parameters.
 
-| RTL 参数 | 必需取值 | 含义 |
+| RTL parameter | Required values | Meaning |
 | --- | --- | --- |
-| `WIDTH` | 8, 32 | 每个数据字的位宽 |
-| `DEPTH` | 3, 8, 16 | FIFO 容量（项） |
+| `WIDTH` | 8, 32 | Data bits per word |
+| `DEPTH` | 3, 8, 16 | FIFO capacity in words |
 
-公开冒烟测试默认使用 `WIDTH=8` 和 `DEPTH=3`。独立验收覆盖表中全部组合。
+The public smoke test defaults to `WIDTH=8` and `DEPTH=3`. These defaults do not restrict the required parameter combinations.
 
-## RTL 资源限制
+## RTL resource limits
 
-不得超出 `DEPTH × WIDTH` 数据存储加有限指针/计数控制状态；不得借仿真队列实现 RTL。允许寄存器阵列或推断 RAM，禁止锁存器。
+Use at most `DEPTH × WIDTH` storage plus finite pointer/count control. Register arrays and inferred RAM are allowed; simulation queues and latches are prohibited.
 
-## 仿真资源、时限、验收与评分规则
+## Acceptance and scoring
 
-开发时限 **60 分钟**，可用 16 vCPU、40 GiB 内存和 100 GiB 可写磁盘。思考、编码、编译、仿真和本地 EDA 计入开发时间。主机准备、排队和独立验收不计时。Token 用量只记录，不设上限。
+Run `python3 evaluator/public_check.py T02 .` in the workspace root for the public smoke test (`public/tb.sv`).
 
-公开冒烟测试使用 `public/tb.sv`。在答题工作区根目录执行 `python3 evaluator/public_check.py T02 .`。公开测试不能替代独立验收。评测方每个布局种子的物理实现限时 60 分钟，功耗仿真编译另限 20 分钟。
+Each task is worth **125 points**. Functionality contributes up to 50 points. Full functional credit, successful synthesis, required structural checks and valid measurements are prerequisites for up to 70 PPA points. A positive PPA score unlocks up to 5 time points in proportion to the unused share of the development budget.
 
-单题满分 **125 分**。功能满分 50 分。获得全部功能分、通过综合和规定的结构检查并取得有效物理测量后，才可获得 PPA 分（最高 70 分）。仅当 PPA 分为正时，按剩余开发时间比例计时间分（最高 5 分）。候选方每项独立交付缺陷扣 5 分，最多扣 10 分，总分最低为 0。
+### Acceptance
 
-验收组和分值见[分组验收表](acceptance.md)。独立验收的随机流至少 10 万次成功事务，并用独立软件队列判定。
+Both F and P contribute to functionality. The 75 raw points scale to 50 functional points. Random tests include at least 100,000 accepted transactions against an independent software queue.
+
+| ID | Independent check | Raw weight |
+| --- | --- | ---: |
+| AC-09 | Write-only, read-only, alternating and random accepted transactions agree with the queue head. | F 25 |
+| AC-10 | Fill exactly to capacity; no extra write without a pop and no output when empty. | F 15 |
+| AC-11 | At full, simultaneous read/write removes the old head and stores the new tail without changing occupancy. | F 10 |
+| AC-12 | All `WIDTH=8/32`, `DEPTH=3/8/16` combinations. | F 10 |
+| AC-13 | Assert reset asynchronously at nonempty, full and random occupancy; empty and `out_valid=0` before the next edge, with no stale data after release. | P 5 |
+| AC-14 | Hold valid and data through 1–30 stalled cycles. | P 5 |
+| AC-15 | Repeated `DEPTH=3` wrap preserves ordering and capacity. | P 5 |
+
+The `deque` oracle checks/pops the old head before appending a simultaneously accepted write. Mutants cover rejecting full replacement, undersized count, power-of-two wrap and overwriting stalled output.
+
+### Delivery and evaluation
+
+Deliver synthesizable RTL in `rtl/` and `rtl/files.f` (one source path relative to `rtl/` per line; no absolute paths, `..`, options or macros); an independently written, executable self-checking `verif/`; an executable, non-interactive `run.sh`; a generated `results.json`; and a `README.md` with reproduction commands, tests, limitations, design decisions and actual synthesis/PPA attempts. Preserve supplied license and copyright notices. `run.sh` must return nonzero on failure, require no downloads, pre-existing build or undocumented environment, and support optional `BENCH_SEED` with a documented deterministic default. The generated JSON must contain `tests` entries with unique (name, integer seed), pass status, tool versions and elapsed seconds. Do not fabricate results or mask failed tools.
+
+Independent host-side checks determine functional points. A single missing deliverable or candidate-caused execution error deducts 5 display points; two or more missing items or two distinct errors deduct 10, capped at 10. Repeated symptoms of one root cause count once; infrastructure faults do not incur a deduction. Functional, PPA and time components remain visible and display score is floored at zero. PPA and time points require full functional credit. The public smoke test does not replace independent acceptance.
+
+## Simulation resources and time limits
+
+Development time is **60 minutes**. Each task has 16 vCPU, 40 GiB RAM and 20 GB of writable disk.
+
+Reasoning, coding, compilation, simulation and local EDA count toward the development budget. Host preparation, queueing and independent grading are excluded. Token usage is recorded without a token budget.
+
+For each layout seed the evaluator allows 60 minutes for physical implementation and a separate 20 minutes for power-simulation compilation. The evaluator retains completed measurements on timeout. Without valid measurements, PPA and time score zero. These limits do not extend the development deadline.

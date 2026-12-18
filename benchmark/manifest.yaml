@@ -7,7 +7,7 @@ token_usage_policy: record_only
 hardware_limit:
   vcpu: 16
   ram_gib: 40
-  disk_gib: 100
+  disk_gb: 20
   gpu: false
 score:
   functional: 50

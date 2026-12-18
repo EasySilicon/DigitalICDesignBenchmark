@@ -2,15 +2,15 @@
 
 [中文](README.md)
 
-This directory defines ten digital IC engineering tasks and their public evaluation contract: synthesizable RTL, self-checking verification, PPA exploration and reproducible delivery. Results prioritize functionality, PPA and completion time. See the [project overview](../README.en.md) for motivation and capability coverage.
+This directory defines ten digital IC engineering tasks and their public evaluation contract: synthesizable RTL, self-checking verification, PPA exploration and reproducible delivery. Results prioritize functionality, PPA and completion time. See the [project overview](../README.md) for motivation and capability coverage.
 
-The current suite is `ic-delivery-rtl-v0.3`, still a pre-release suite. Reference baselines exist for all ten tasks; T10 measures one PE. Historical pilot results are in [results](../results/README.md).
+The current suite is `ic-delivery-rtl-v0.3`, still a pre-release suite. All ten tasks have reference baselines. T10 measures whole-design area and energy and timing within one PE. Historical pilot results are in [results](../results/README.md).
 
 ## Entry points
 
 | Subject | Authoritative source |
 | --- | --- |
-| Task behavior, interfaces, legal inputs and acceptance | Each task's `task.md`, `task.yaml` and `acceptance.md` |
+| Task behavior, interfaces, legal inputs and acceptance | `task.md` in English and `task.zh-CN.md` in Chinese. T08 uses `task.md` in both modes. |
 | Development budgets, resources and task weights | [manifest.yaml](manifest.yaml) |
 | Delivery and deductions | [candidate-rules.md](candidate-rules.md), [delivery-policy.md](delivery-policy.md) |
 | Scoring | [score_rules.json](../evaluator/score_rules.json), [score_run.py](../evaluator/score_run.py) and current budget wrappers |
@@ -23,16 +23,16 @@ Task-specific requirements override shared rules. Public smoke checks demonstrat
 
 | ID | Specification | Acceptance | Development limit | Display weight |
 | --- | --- | --- | ---: | ---: |
-| T01 | [SerDes RX comma aligner](tasks/T01/task.md) | [T01](tasks/T01/acceptance.md) | 30 min | 3% |
-| T02 | [Synchronous FIFO](tasks/T02/task.md) | [T02](tasks/T02/acceptance.md) | 60 min | 3% |
-| T03 | [APB4 timer](tasks/T03/task.md) | [T03](tasks/T03/acceptance.md) | 90 min | 6% |
-| T04 | [Round-robin arbiter](tasks/T04/task.md) | [T04](tasks/T04/acceptance.md) | 90 min | 6% |
-| T05 | [Asynchronous FIFO](tasks/T05/task.md) | [T05](tasks/T05/acceptance.md) | 120 min | 6% |
-| T06 | [AXI4-Lite/APB4 bridge](tasks/T06/task.md) | [T06](tasks/T06/acceptance.md) | 120 min | 10% |
-| T07 | [Direct-mapped write-back cache](tasks/T07/task.md) | [T07](tasks/T07/acceptance.md) | 120 min | 10% |
-| T08 | [1GbE MAC repair and VLAN admission](tasks/T08/task.md) | [T08](tasks/T08/acceptance.md) | 120 min | 11% |
-| T09 | [RV32I five-stage CPU](tasks/T09/task.md) | [T09](tasks/T09/acceptance.md) | 120 min | 20% |
-| T10 | [Multi-precision systolic matrix multiplication](tasks/T10/task.md) | [T10](tasks/T10/acceptance.md) | 240 min | 25% |
+| T01 | [SerDes RX comma aligner](tasks/T01/task.md) | [T01](tasks/T01/task.md#acceptance-and-scoring) | 30 min | 3% |
+| T02 | [Synchronous FIFO](tasks/T02/task.md) | [T02](tasks/T02/task.md#acceptance-and-scoring) | 60 min | 3% |
+| T03 | [APB4 timer](tasks/T03/task.md) | [T03](tasks/T03/task.md#acceptance-and-scoring) | 90 min | 6% |
+| T04 | [Round-robin arbiter](tasks/T04/task.md) | [T04](tasks/T04/task.md#acceptance-and-scoring) | 90 min | 6% |
+| T05 | [Asynchronous FIFO](tasks/T05/task.md) | [T05](tasks/T05/task.md#acceptance-and-scoring) | 120 min | 6% |
+| T06 | [AXI4-Lite/APB4 bridge](tasks/T06/task.md) | [T06](tasks/T06/task.md#acceptance-and-scoring) | 120 min | 10% |
+| T07 | [Direct-mapped write-back cache](tasks/T07/task.md) | [T07](tasks/T07/task.md#acceptance-and-scoring) | 120 min | 10% |
+| T08 | [1GbE MAC repair and VLAN admission](tasks/T08/task.md) | [T08](tasks/T08/task.md#acceptance-and-scoring) | 120 min | 11% |
+| T09 | [RV32I five-stage CPU](tasks/T09/task.md) | [T09](tasks/T09/task.md#acceptance-and-scoring) | 120 min | 20% |
+| T10 | [Multi-precision systolic matrix multiplication](tasks/T10/task.md) | [T10](tasks/T10/task.md#acceptance-and-scoring) | 240 min | 25% |
 
 Top modules, ports, parameters, clock/reset and handshake semantics come from the task cards. Internal module organization and verification frameworks may vary. T01–T07, T09 and T10 use asynchronous active-low reset; T08 uses per-domain asynchronous active-high reset. A ready/valid transfer is accepted on the relevant rising edge when both are high; the sender holds valid and payload while stalled. Task cards define exceptions.
 
@@ -42,7 +42,7 @@ The evaluator drives and observes the specified DUT ports with independent stimu
 
 Failures retain points from independently passing groups under the [scoring map](../evaluator/score_rules.json). T05 includes CDC structure checks; T10 includes the full 256-PE mesh, local accumulation, resource and sustained-throughput checks. A passing single PE does not qualify the full DUT. V1 T10 uses the strict `exact-dot-v1` numerical rules.
 
-Executable entry points are documented in [evaluator](../evaluator/README.en.md). See [T09 acceptance](tasks/T09/acceptance.md) and the [NPU plan](npu-validation.md) for task-specific requirements.
+Executable entry points are documented in [evaluator](../evaluator/README.en.md). See [T09 acceptance](tasks/T09/task.md#acceptance-and-scoring) and the [NPU plan](npu-validation.md) for task-specific requirements.
 
 ## Delivery
 
@@ -60,7 +60,7 @@ Honest failed or non-improving PPA attempts are acceptable exploration records. 
 
 ## Evaluation and ranking
 
-The allocation is 16 vCPU, 40 GiB RAM and 100 GiB writable disk, without a GPU. Token usage is recorded without a cumulative cap. Reasoning, builds, simulation, EDA and retries count toward development time; host preparation, queueing and post-submission grading do not.
+The allocation is 16 vCPU, 40 GiB RAM and 20 GB writable disk, without a GPU. Token usage is recorded without a cumulative cap. Reasoning, builds, simulation, EDA and retries count toward development time; host preparation, queueing and post-submission grading do not.
 
 Use [benchmark.runner](runner/README.en.md) with fresh per-task sessions and workspaces, keeping candidate materials separate from host judges. Record model, effort, language, Skills, tools and collaboration settings; interpret differing conditions separately. The preparer copies only the assigned task's public inputs:
 

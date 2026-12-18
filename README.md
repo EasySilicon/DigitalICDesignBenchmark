@@ -56,16 +56,16 @@ The current suite is `ic-delivery-rtl-v0.3` (pre-release `design_only`), contain
 
 | ID | Task | IC design domain | Capabilities exercised | Time limit | Weight |
 | --- | --- | --- | --- | ---: | ---: |
-| T01 | [SerDes RX comma aligner](benchmark/tasks/T01/README.en.md) | Serial-link PCS & symbol sync | Cross-slice bit windows, alignment training, word assembly, lock/relock | 30 min | 3% |
-| T02 | [Parameterized synchronous FIFO](benchmark/tasks/T02/README.en.md) | Stream buffering & storage | ready/valid, simultaneous push/pop, empty/full, non-power-of-two wrap | 60 min | 3% |
-| T03 | [APB4 timer peripheral](benchmark/tasks/T03/README.en.md) | Register peripherals & FSMs | APB timing, byte writes, W1C, interrupts, event priorities | 90 min | 6% |
-| T04 | [ready/valid round-robin arbiter](benchmark/tasks/T04/README.en.md) | Multiport flow control | Fairness, sustained contention, payload retention under backpressure | 90 min | 6% |
-| T05 | [Asynchronous FIFO](benchmark/tasks/T05/README.en.md) | CDC & dual-clock buffering | Gray pointers, two-stage synchronizers, conservative flags, dual-domain reset | 120 min | 6% |
-| T06 | [AXI4-Lite to APB4 bridge](benchmark/tasks/T06/README.en.md) | On-chip interconnect | Independent AW/W arrival, concurrent R/W, wait states, stalls, errors | 120 min | 10% |
-| T07 | [Direct-mapped write-back cache](benchmark/tasks/T07/README.en.md) | Memory hierarchy | Tag/index, dirty replacement, write allocate, byte enables, dual-side stalls | 120 min | 10% |
-| T08 | [1GbE MAC bug fix & VLAN admission](benchmark/tasks/T08/README.en.md) | Brownfield Ethernet MAC | Long-spec & large-codebase comprehension, corner-case fixes, VLAN admission | 120 min | 11% |
-| T09 | [RV32I five-stage pipelined CPU](benchmark/tasks/T09/README.en.md) | Processor microarchitecture | Five-stage pipeline, forwarding/hazards, variable-latency memory, precise traps & CSRs | 120 min | 20% |
-| T10 | [Multi-precision systolic matrix multiply](benchmark/tasks/T10/README.en.md) | NPU / spatial array | 256-PE systolic mesh, multi-format exact arithmetic, sustained-stream throughput | 240 min | 25% |
+| T01 | [SerDes RX comma aligner](benchmark/tasks/T01/task.md) | Serial-link PCS & symbol sync | Cross-slice bit windows, alignment training, word assembly, lock/relock | 30 min | 3% |
+| T02 | [Parameterized synchronous FIFO](benchmark/tasks/T02/task.md) | Stream buffering & storage | ready/valid, simultaneous push/pop, empty/full, non-power-of-two wrap | 60 min | 3% |
+| T03 | [APB4 timer peripheral](benchmark/tasks/T03/task.md) | Register peripherals & FSMs | APB timing, byte writes, W1C, interrupts, event priorities | 90 min | 6% |
+| T04 | [ready/valid round-robin arbiter](benchmark/tasks/T04/task.md) | Multiport flow control | Fairness, sustained contention, payload retention under backpressure | 90 min | 6% |
+| T05 | [Asynchronous FIFO](benchmark/tasks/T05/task.md) | CDC & dual-clock buffering | Gray pointers, two-stage synchronizers, conservative flags, dual-domain reset | 120 min | 6% |
+| T06 | [AXI4-Lite to APB4 bridge](benchmark/tasks/T06/task.md) | On-chip interconnect | Independent AW/W arrival, concurrent R/W, wait states, stalls, errors | 120 min | 10% |
+| T07 | [Direct-mapped write-back cache](benchmark/tasks/T07/task.md) | Memory hierarchy | Tag/index, dirty replacement, write allocate, byte enables, dual-side stalls | 120 min | 10% |
+| T08 | [1GbE MAC bug fix & VLAN admission](benchmark/tasks/T08/task.md) | Brownfield Ethernet MAC | Long-spec & large-codebase comprehension, corner-case fixes, VLAN admission | 120 min | 11% |
+| T09 | [RV32I five-stage pipelined CPU](benchmark/tasks/T09/task.md) | Processor microarchitecture | Five-stage pipeline, forwarding/hazards, variable-latency memory, precise traps & CSRs | 120 min | 20% |
+| T10 | [Multi-precision systolic matrix multiply](benchmark/tasks/T10/task.md) | NPU / spatial array | 256-PE systolic mesh, multi-format exact arithmetic, sustained-stream throughput | 240 min | 25% |
 
 ## Scoring and acceptance overview
 
@@ -124,7 +124,7 @@ See [benchmark/runner/README.en.md](benchmark/runner/README.en.md) for configura
 | Location | Purpose |
 | --- | --- |
 | [benchmark/README.en.md](benchmark/README.en.md) | Shared task rules, delivery contract, acceptance, and PPA scoring |
-| [benchmark/tasks/](benchmark/tasks/) | Per-task `task.md`, `README.en.md`, `acceptance.md`, `task.yaml`, and `public/` |
+| [benchmark/tasks/](benchmark/tasks/) | Task specifications, acceptance criteria and public testbenches |
 | [benchmark/manifest.yaml](benchmark/manifest.yaml) | Suite tasks, time/resource limits, and scoring weights |
 | [benchmark/runner/](benchmark/runner/README.en.md) | Formal isolated experiment runner and CLI adapters |
 | [evaluator/](evaluator/README.en.md) | Smoke tests, independent functional/structural/delivery checks, and PPA scorers |

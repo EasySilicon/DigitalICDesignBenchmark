@@ -107,7 +107,7 @@ PYTHONPATH=evaluator python3 -m unittest \
   evaluator.test_ppa_aggregate evaluator.test_t10_structure_check -v
 ```
 
-带日期的 `t*_pilot_*.json` 是历史试跑证据，其中的旧时限和旧分数单位按实际运行原样保留，不是当前配置。当前时限只以 [`benchmark/manifest.yaml`](../benchmark/manifest.yaml) 和各题 `task.yaml` 为准。
+带日期的 `t*_pilot_*.json` 是历史试跑证据，其中的旧时限和旧分数单位按实际运行原样保留，不是当前配置。当前时限只以 [`benchmark/manifest.yaml`](../benchmark/manifest.yaml) 为准。
 
 T10 的[任务包内公开数值 oracle](../benchmark/tasks/T10/public/matmul_oracle.py)定义精确格式解码、MX scale 和数值误差界，可供参赛者复核题意；[公开测试平台](../benchmark/tasks/T10/public/tb.sv) 是固定流接口的 248 块持续吞吐公开冒烟，并额外检查一个背压块。T10 的 PPA 计分要求功能、结构与持续吞吐全通过，并具备合格的三种子测量记录。
 
@@ -130,7 +130,7 @@ T07 的独立功能入口为 `python3 evaluator/t07_check.py /path/to/submission
 
 T09 的独立功能入口为 `python3 evaluator/check_t09_with_power_budget.py /path/to/submission --elapsed-seconds SECONDS`。它运行 45 个 ACT4、108 个定向、100 个差分随机、80 个总线等待、4 个运行中复位、4 个题卡专项异常和 64 条取指至退休延时检查，再交给统一评分器汇总。冻结 ELF、汇编源和压缩提交 oracle 位于 `t09_data/`，可用 `python3 evaluator/verify_t09_artifacts.py` 校验清单、SHA-256、压缩 JSONL 和事件数。`python3 evaluator/t09_mutation_check.py` 在临时目录生成并验证二十一个可综合缺陷变异体。当前参考 RTL 的归一化功能分为 50/50，新增周期检查 22/22 通过；2026-10-09 重新冻结的资格记录见 `t09_qualification.json`。T09 的三种子 ASAP7 WC 1 GHz 参考物理基线已完成，全部 setup/hold/DRC 通过；最薄的 seed 47 setup 裕量为 +9.008 ps，详见 `benchmark/ppa-baselines.json`。
 
-`port_timing_v1` 通过 `t09_timing_check.py` 运行 22 项固定端口周期检查，在 `t09_group_cycles10_v1` 中组成独立的 `CPU-PIPE-CYCLES` 组：22 项全过得 10 分，通过 11–21 项得 5 分，通过 0–10 项得 0 分，其余验收组共 40 分。检查涵盖独立 ADDI 的四拍延时和 IPC=1、ALU 前递、load-use 气泡及直线程序退休跨度预算，使用三种固定 ready/response 时序。分支/JAL/JALR 罚拍作为诊断记录。具体规则见 `benchmark/tasks/T09/acceptance.md`；参考资格见 `t09_timing_qualification.json`，原始测量输出留在仓库外。
+`port_timing_v1` 通过 `t09_timing_check.py` 运行 22 项固定端口周期检查，在 `t09_group_cycles10_v1` 中组成独立的 `CPU-PIPE-CYCLES` 组：22 项全过得 10 分，通过 11–21 项得 5 分，通过 0–10 项得 0 分，其余验收组共 40 分。检查涵盖独立 ADDI 的四拍延时和 IPC=1、ALU 前递、load-use 气泡及直线程序退休跨度预算，使用三种固定 ready/response 时序。分支/JAL/JALR 罚拍作为诊断记录。具体规则见 [T09 验收与评分规则](../benchmark/tasks/T09/task.zh-CN.md#验收与评分规则)；参考资格见 `t09_timing_qualification.json`，原始测量输出留在仓库外。
 
 参考重新冻结入口为 `python3 evaluator/t09_reference_freeze.py --measurement /path/to/three_seed_measurement.json --evidence-dir /path/to/external/NEW_T09_EVIDENCE`。它重新汇总三种子，逐一核对实际 RTL、1 GHz SDC、最终报告和功耗 workload，并重新运行全部功能、22 项周期与 21 个变异体；任一种子 setup/hold/DRC 不过、证据不全或源代码不一致都会拒绝。证据目录须为新目录，PPA 基线最后原子更新，不自动重算历史候选成绩。
 

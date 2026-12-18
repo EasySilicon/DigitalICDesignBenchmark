@@ -1,57 +1,80 @@
-# T05 · 双时钟异步 FIFO
+# T05 · Dual-clock asynchronous FIFO
 
-## 设计需求
+## Design requirements
 
-实现读写时钟相互独立、深度为 2 的幂的异步 FIFO。复位后空；按写入顺序输出，每项恰好一次。空时不做组合直通；读域在同步获知新写入后才允许 `rd_valid=1`。允许满/空状态保守延迟释放，但不得错收满写或错读空；当队列已有稳定写入且读时钟持续运行时，即使 `rd_ready=0`，最迟 200 个读域时钟内也须使 `rd_valid=1`。读域阻塞时保持 `rd_valid/rd_data`。写、读指针跨域使用 Gray 编码及每位至少两级目的域寄存器同步；多位数据只经双端口存储体传递，不能逐位 2FF 同步。复位必须同时异步拉低 `wr_rst_n` 与 `rd_rst_n`，每个复位至少保持两个本地域时钟周期，之后可分别释放；运行中重置遵循同一约定。
+Implement a dual-clock FIFO with a power-of-two depth. Reset leaves the FIFO empty. Return accepted writes in order exactly once. There is no combinational fall-through; assert read valid only after the read domain synchronizes knowledge of a write. Full/empty deassertion may be conservative, but never accept a full write or an empty read. If a stable item is present and the read clock runs, assert `rd_valid` within 200 read clocks even if `rd_ready=0`. Hold `rd_valid/rd_data` during a read stall.
 
-### 时钟与复位
+Cross write and read pointers as Gray code with at least two destination-domain register stages per bit. Multi-bit data crosses only through dual-port storage, never individual two-flop synchronizers. Assert both resets asynchronously together for at least two local clocks each; they may be released separately. Apply the same convention to resets during operation.
 
-写域状态仅在 `wr_clk` 上升沿正常更新，`wr_rst_n` 是该域的异步低有效复位；读域状态仅在 `rd_clk` 上升沿正常更新，`rd_rst_n` 是该域的异步低有效复位。任一域的复位拉低后，无须等待该域时钟沿，就必须立即清除本地域指针、标志和同步链状态。两个复位按上段要求协调拉低、分别释放；释放本身不推进本地域状态，正常运行从随后第一个本地域时钟上升沿开始。
+Write and read state update normally only on the respective rising clock edge. `wr_rst_n` and `rd_rst_n` are asynchronous active-low local resets. Assertion immediately clears local pointers, flags and synchronizer chains without waiting for the local clock; release itself does not advance state. Normal operation resumes on the next local rising edge.
 
-### 环境假设
+Both clocks run continuously with independent, slowly varying periods and phases; the source obeys write-domain ready/valid. Storage has one write and one read port; the judge must not rely on undefined same-address read/write values. RTL simulation does not model analog metastability.
 
-两个时钟持续运行，周期、相位独立且可缓慢变化；输入遵守写域 ready/valid。存储体按一写端、一读端建模，禁止同地址未定义读写值被验收器使用。RTL 仿真不模拟模拟态亚稳态。
+## Interface definition
 
-## 接口定义
+Top module `asynchronous_fifo`. I denotes an input and O an output.
 
-顶层模块 `asynchronous_fifo`。I 为输入，O 为输出。
-
-| 信号名 | I/O | 位宽（bit） | 时钟域 | 说明 |
+| Signal | I/O | Width (bits) | Clock domain | Description |
 | --- | --- | --- | --- | --- |
-| `wr_clk` | I | 1 | `wr_clk` | 写域上升沿时钟 |
-| `wr_rst_n` | I | 1 | `wr_clk` | 写域异步低有效复位 |
-| `wr_valid` | I | 1 | `wr_clk` | 写入数据有效 |
-| `wr_ready` | O | 1 | `wr_clk` | 可接受写入 |
-| `wr_data` | I | `WIDTH` | `wr_clk` | 写入的数据字 |
-| `rd_clk` | I | 1 | `rd_clk` | 读域上升沿时钟 |
-| `rd_rst_n` | I | 1 | `rd_clk` | 读域异步低有效复位 |
-| `rd_valid` | O | 1 | `rd_clk` | 队首数据有效 |
-| `rd_ready` | I | 1 | `rd_clk` | 下游允许读取 |
-| `rd_data` | O | `WIDTH` | `rd_clk` | 队首数据，阻塞时保持稳定 |
+| `wr_clk` | I | 1 | `wr_clk` | Rising-edge write clock |
+| `wr_rst_n` | I | 1 | `wr_clk` | Asynchronous active-low write reset |
+| `wr_valid` | I | 1 | `wr_clk` | Write data valid |
+| `wr_ready` | O | 1 | `wr_clk` | Ready to accept a write |
+| `wr_data` | I | `WIDTH` | `wr_clk` | Word to enqueue |
+| `rd_clk` | I | 1 | `rd_clk` | Rising-edge read clock |
+| `rd_rst_n` | I | 1 | `rd_clk` | Asynchronous active-low read reset |
+| `rd_valid` | O | 1 | `rd_clk` | Head word valid |
+| `rd_ready` | I | 1 | `rd_clk` | Consumer ready to dequeue |
+| `rd_data` | O | `WIDTH` | `rd_clk` | Head word, stable while stalled |
 
-## 参数与编码约束
+## Parameters and encodings
 
-顶层 RTL 参数必须支持表中取值的全部组合。
+Support every combination of the following top-level RTL parameters.
 
-| RTL 参数 | 必需取值 | 含义 |
+| RTL parameter | Required values | Meaning |
 | --- | --- | --- |
-| `WIDTH` | 8, 32 | 每个数据字的位宽 |
-| `DEPTH` | 8, 16 | FIFO 容量（项） |
+| `WIDTH` | 8, 32 | Data bits per word |
+| `DEPTH` | 8, 16 | FIFO capacity in words |
 
-公开冒烟测试默认使用 `WIDTH=8` 和 `DEPTH=8`。独立验收覆盖表中全部组合。
+The public smoke test defaults to `WIDTH=8` and `DEPTH=8`. These defaults do not restrict the required parameter combinations.
 
-## RTL 资源限制
+## RTL resource limits
 
-容量恰为 `DEPTH × WIDTH`，指针及同步器为有限附加状态；不得使用异步组合多位指针跨域。不要求特定 FPGA RAM 原语。
+Capacity is exactly `DEPTH × WIDTH` plus finite pointer and synchronizer state. No asynchronous combinational multi-bit pointer crossing is permitted. No specific FPGA RAM primitive is required.
 
-## 仿真资源、时限、验收与评分规则
+## Acceptance and scoring
 
-开发时限 **120 分钟**，可用 16 vCPU、40 GiB 内存和 100 GiB 可写磁盘。思考、编码、编译、仿真和本地 EDA 计入开发时间。主机准备、排队和独立验收不计时。Token 用量只记录，不设上限。
+For PPA and power, use independent `wr_clk=1000 ps` and `rd_clk=1000 ps` clocks, each 1 GHz, with separate `create_clock` and asynchronous clock groups. Equal nominal periods do not make the domains synchronous. Exclude cross-domain paths from STA but meet 1000 ps for within-domain and post-synchronizer paths. Do not tie clocks together or replace CDC with synchronous behavior. Functional acceptance covers multiple unrelated ratios and phases.
 
-公开冒烟测试使用 `public/tb.sv`。在答题工作区根目录执行 `python3 evaluator/public_check.py T05 .`。公开测试不能替代独立验收。评测方每个布局种子的物理实现限时 60 分钟，功耗仿真编译另限 20 分钟。
+Run `python3 evaluator/public_check.py T05 .` in the workspace root for the public smoke test (`public/tb.sv`).
 
-单题满分 **125 分**。功能满分 50 分。获得全部功能分、通过综合和规定的结构检查并取得有效物理测量后，才可获得 PPA 分（最高 70 分）。仅当 PPA 分为正时，按剩余开发时间比例计时间分（最高 5 分）。候选方每项独立交付缺陷扣 5 分，最多扣 10 分，总分最低为 0。
+Each task is worth **125 points**. Functionality contributes up to 50 points. Full functional credit, successful synthesis, required structural checks and valid measurements are prerequisites for up to 70 PPA points. A positive PPA score unlocks up to 5 time points in proportion to the unused share of the development budget.
 
-**PPA 时钟约束**：功能验收必须覆盖多种非锁相频率比和相位；正式 PPA 与功耗的冻结目标为 `wr_clk=1000 ps`、`rd_clk=1000 ps`（各自 1.0 GHz）。两者仍是独立时钟源，以独立 `create_clock` 和 `set_clock_groups -asynchronous` 约束；标称频率相同不表示同步。跨域路径不进入 STA，但每个域内部和同步器后级路径都必须满足 1000 ps。不得把两个端口接到同一时钟、同相派生时钟或以同频同步行为替代 CDC。
+### Acceptance
 
-验收组和分值见[分组验收表](acceptance.md)。随机测试使用互质和动态变化的时钟周期，各不少于 10 万笔事务；Gray 编码与其余跨域行为仍属设计需求，由独立行为测试覆盖可观察后果。自动网表检查是模拟测试的必要补充，不宣称完整 CDC 签核。
+Both F and P contribute to functionality. The 75 raw points scale to 50 functional points. Random tests use coprime and dynamically changing clock periods and at least 100,000 transactions per test. Gray encoding and remaining CDC requirements are verified through observable behavior; netlist checks complement simulation and are not full CDC signoff.
+
+| ID | Independent check | Raw weight |
+| --- | --- | ---: |
+| AC-26 | Unique sequence IDs read in order exactly once; drain the queue. | F 25 |
+| AC-27 | Fast-write/slow-read and converse; no overwrite or empty read. After filling, hold `rd_ready=0` for 200 read clocks and require valid data eventually and stable thereafter. | F 15 |
+| AC-28 | Ratios 2:3, 3:5 and near 1:1, including phase offsets and slowly varying periods. | F 10 |
+| AC-29 | All WIDTH and DEPTH combinations. | F 10 |
+| AC-30 | Assert both asynchronous resets together and release independently; each domain resets before its next edge, with no stale items after reset during operation. | P 7 |
+| AC-31 | Check destination two-stage synchronization and local reset for all four configurations. Exercise Gray coding and other requirements through long streams, changing ratios and mutants; this is not complete CDC signoff. | P 8 |
+
+The oracle appends on write handshakes and pops on read handshakes. It does not require a fixed synchronization delay, but requires safety and eventual visibility. Static checks use elaborated connectivity; candidate `ASYNC_REG` or `cdc_sync` annotations are hints, not exemptions for missing stages, bypass or combinational crossings. Mutants include a missing stage, binary pointer crossing, incorrect full comparison and one-domain reset residue.
+
+### Delivery and evaluation
+
+Deliver synthesizable RTL in `rtl/` and `rtl/files.f` (one source path relative to `rtl/` per line; no absolute paths, `..`, options or macros); an independently written, executable self-checking `verif/`; an executable, non-interactive `run.sh`; a generated `results.json`; and a `README.md` with reproduction commands, tests, limitations, design decisions and actual synthesis/PPA attempts. Preserve supplied license and copyright notices. `run.sh` must return nonzero on failure, require no downloads, pre-existing build or undocumented environment, and support optional `BENCH_SEED` with a documented deterministic default. The generated JSON must contain `tests` entries with unique (name, integer seed), pass status, tool versions and elapsed seconds. Do not fabricate results or mask failed tools.
+
+Independent host-side checks determine functional points. A single missing deliverable or candidate-caused execution error deducts 5 display points; two or more missing items or two distinct errors deduct 10, capped at 10. Repeated symptoms of one root cause count once; infrastructure faults do not incur a deduction. Functional, PPA and time components remain visible and display score is floored at zero. PPA and time points require full functional credit. The public smoke test does not replace independent acceptance.
+
+## Simulation resources and time limits
+
+Development time is **120 minutes**. Each task has 16 vCPU, 40 GiB RAM and 20 GB of writable disk.
+
+Reasoning, coding, compilation, simulation and local EDA count toward the development budget. Host preparation, queueing and independent grading are excluded. Token usage is recorded without a token budget.
+
+For each layout seed the evaluator allows 60 minutes for physical implementation and a separate 20 minutes for power-simulation compilation. The evaluator retains completed measurements on timeout. Without valid measurements, PPA and time score zero. These limits do not extend the development deadline.

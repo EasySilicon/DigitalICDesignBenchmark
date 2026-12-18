@@ -1,54 +1,76 @@
-# T03 · APB4 定时器与中断外设
+# T03 · APB4 timer and interrupt peripheral
 
-## 设计需求
+## Design requirements
 
-实现 32-bit APB4 从设备。本外设不做访问权限区分，合法 `PPROT` 值的功能相同。只接受 4 字节对齐地址。`PREADY` 在 `PSEL && PENABLE` 的 access 阶段为 1，其余为 0；一笔写入只在该阶段的成功上升沿生效。`PSLVERR` 仅在 access 阶段对无效地址或未对齐地址为 1；对合法地址的保留位写入被忽略。有效读的 `PRDATA` 是该沿前的寄存器值；无效读返回 0。
+Implement a 32-bit APB4 slave. All legal `PPROT` values behave identically; there is no permission check. Accept only 4-byte-aligned addresses. `PREADY=1` only in access (`PSEL && PENABLE`); writes commit only on a successful rising edge in access. `PSLVERR=1` only in access for invalid or unaligned addresses. Ignore reserved-bit writes at valid addresses. Valid reads return the pre-edge register value; invalid reads return zero.
 
-### 时钟与复位
+Normal state updates on rising `clk`. `rst_n` is asynchronous active-low: assertion immediately clears `CTRL`, `LOAD`, `COUNT` and `pending` and sets `irq=0`, without waiting for a clock edge. Deassertion itself neither counts nor commits an APB transaction; normal operation begins on the next rising edge.
 
-正常寄存器和计数状态仅在 `clk` 上升沿更新。`rst_n` 为异步低有效；拉低后无须等待 `clk` 上升沿，就必须把 `CTRL`、`LOAD`、`COUNT` 和 `pending` 清零，并立即使 `irq=0`。释放 `rst_n` 本身不计数、不提交 APB 事务，正常运行从随后第一个 `clk` 上升沿开始。
+## Interface definition
 
-## 接口定义
+Top module `apb4_timer`. I denotes an input and O an output.
 
-顶层模块 `apb4_timer`。I 为输入，O 为输出。
-
-| 信号名 | I/O | 位宽（bit） | 时钟域 | 说明 |
+| Signal | I/O | Width (bits) | Clock domain | Description |
 | --- | --- | --- | --- | --- |
-| `clk` | I | 1 | `clk` | 上升沿采样时钟 |
-| `rst_n` | I | 1 | `clk` | 异步低有效复位 |
-| `PSEL` | I | 1 | `clk` | 外设选中 |
-| `PENABLE` | I | 1 | `clk` | 标记访问阶段 |
-| `PWRITE` | I | 1 | `clk` | 高电平写，低电平读 |
-| `PADDR` | I | 12 | `clk` | APB 字节地址 |
-| `PWDATA` | I | 32 | `clk` | APB 写数据 |
-| `PSTRB` | I | 4 | `clk` | 每位使能一个写字节 |
-| `PPROT` | I | 3 | `clk` | 访问保护属性 |
-| `PRDATA` | O | 32 | `clk` | APB 读数据 |
-| `PREADY` | O | 1 | `clk` | 访问完成指示 |
-| `PSLVERR` | O | 1 | `clk` | 访问错误指示 |
-| `irq` | O | 1 | `clk` | 中断请求，由 `pending` 与 `irq_enable` 共同决定 |
+| `clk` | I | 1 | `clk` | Rising-edge clock |
+| `rst_n` | I | 1 | `clk` | Asynchronous active-low reset |
+| `PSEL` | I | 1 | `clk` | Peripheral select |
+| `PENABLE` | I | 1 | `clk` | Marks the access phase |
+| `PWRITE` | I | 1 | `clk` | High for write, low for read |
+| `PADDR` | I | 12 | `clk` | APB byte address |
+| `PWDATA` | I | 32 | `clk` | APB write data |
+| `PSTRB` | I | 4 | `clk` | One write strobe per byte |
+| `PPROT` | I | 3 | `clk` | Access protection attributes |
+| `PRDATA` | O | 32 | `clk` | APB read data |
+| `PREADY` | O | 1 | `clk` | Access completion |
+| `PSLVERR` | O | 1 | `clk` | Access error |
+| `irq` | O | 1 | `clk` | Interrupt request, pending AND irq_enable |
 
-## 参数与编码约束
+## Parameters and encodings
 
-| 偏移 | 名称 | 行为 |
+| Offset | Register | Behavior |
 | --- | --- | --- |
-| `0x000` | CTRL | RW，bit0 `enable`，bit1 `auto_reload`，bit2 `irq_enable`，其余读 0 |
-| `0x004` | LOAD | RW，32-bit 装载值 |
-| `0x008` | COUNT | RW，当前 32-bit 倒计数值；可由软件预装 |
-| `0x00C` | STATUS | bit0 `pending`，读出；对 bit0 写 1 清除，写 0 不变 |
+| `0x000` | CTRL | RW: bit 0 `enable`, bit 1 `auto_reload`, bit 2 `irq_enable`; others read zero. |
+| `0x004` | LOAD | RW 32-bit reload value. |
+| `0x008` | COUNT | RW 32-bit current count; software may preload it. |
+| `0x00C` | STATUS | bit 0 `pending`, readable; write one to clear, zero leaves it unchanged. |
 
-部分写按 `PSTRB` 逐字节合并；`PSTRB=0` 的写入不更新任何寄存器，也不阻止同沿的计数事件；对 STATUS 只有 `PSTRB[0] && PWDATA[0]` 才清除。`irq = pending && irq_enable`。复位使所有寄存器为 0。每个非复位上升沿，如果沿前 `enable=1` 且 `COUNT>0`，`COUNT` 减 1；如果沿前 `enable=1` 且 `COUNT=0`，置 `pending=1`，`auto_reload=1` 时把 `LOAD` 写入 `COUNT`，否则清 `enable`。同一沿 APB 有非零字节使能的写入字段优先于计数事件对**该字段**的更新；其余字段继续按沿前值运行。因此非零 `PSTRB` 写 COUNT 会覆盖该沿的减 1，写 STATUS 清除会覆盖该沿的置 pending。
+Merge partial writes by `PSTRB` byte. A zero-strobe write changes no register and does not suppress the same-edge timer event. Only `PSTRB[0] && PWDATA[0]` clears STATUS. `irq = pending && irq_enable`; reset clears all registers. On each non-reset edge, if pre-edge `enable=1` and `COUNT>0`, decrement COUNT; if `enable=1` and `COUNT=0`, set pending and either reload COUNT from LOAD when `auto_reload=1` or clear enable. On the same edge, an APB write with nonzero byte enables overrides the timer update to the **same field**; other fields still follow pre-edge state. Thus a nonzero-strobe COUNT write overrides decrement, and a STATUS clear overrides setting pending.
 
-## RTL 资源限制
+## RTL resource limits
 
-四个寄存器及小型解码/计数逻辑；无 FIFO、ROM 或未声明等待状态。APB4 `PSTRB` 是规格的一部分，不以 APB3 替代。
+Use four registers and small decode/count logic; no FIFO, ROM or undeclared wait states. APB4 `PSTRB` is mandatory, not APB3.
 
-## 仿真资源、时限、验收与评分规则
+## Acceptance and scoring
 
-开发时限 **90 分钟**，可用 16 vCPU、40 GiB 内存和 100 GiB 可写磁盘。思考、编码、编译、仿真和本地 EDA 计入开发时间。主机准备、排队和独立验收不计时。Token 用量只记录，不设上限。
+Run `python3 evaluator/public_check.py T03 .` in the workspace root for the public smoke test (`public/tb.sv`).
 
-公开冒烟测试使用 `public/tb.sv`。在答题工作区根目录执行 `python3 evaluator/public_check.py T03 .`。公开测试不能替代独立验收。评测方每个布局种子的物理实现限时 60 分钟，功耗仿真编译另限 20 分钟。
+Each task is worth **125 points**. Functionality contributes up to 50 points. Full functional credit, successful synthesis, required structural checks and valid measurements are prerequisites for up to 70 PPA points. A positive PPA score unlocks up to 5 time points in proportion to the unused share of the development budget.
 
-单题满分 **125 分**。功能满分 50 分。获得全部功能分、通过综合和规定的结构检查并取得有效物理测量后，才可获得 PPA 分（最高 70 分）。仅当 PPA 分为正时，按剩余开发时间比例计时间分（最高 5 分）。候选方每项独立交付缺陷扣 5 分，最多扣 10 分，总分最低为 0。
+### Acceptance
 
-验收组和分值见[分组验收表](acceptance.md)。
+Both F and P contribute to functionality. The 75 raw points scale to 50 functional points.
+
+| ID | Independent check | Raw weight |
+| --- | --- | ---: |
+| AC-16 | All register offsets, reserved bits, strobes, protection values and STATUS W1C. | F 20 |
+| AC-17 | COUNT 3 to 0, LOAD 0/1/arbitrary, reload on/off against a cycle model. | F 20 |
+| AC-18 | Set, hold and clear pending; combinational irq response to irq enable. | F 20 |
+| AC-19 | Multi-cycle setup has no side effect; commit in access; consecutive APB transactions do not lose writes. | P 10 |
+| AC-20 | Asynchronous reset clears state and irq before a clock edge; unaligned/unknown addresses and same-edge terminal versus COUNT/STATUS writes. | P 5 |
+
+The oracle computes timer events from pre-edge state, then overrides the same fields with nonzero-strobe writes and STATUS W1C. Zero strobes do not suppress timer events. Mutants include setup-phase write, clearing on STATUS write-zero, ignored strobes, late terminal detection and incorrect success on invalid addresses.
+
+### Delivery and evaluation
+
+Deliver synthesizable RTL in `rtl/` and `rtl/files.f` (one source path relative to `rtl/` per line; no absolute paths, `..`, options or macros); an independently written, executable self-checking `verif/`; an executable, non-interactive `run.sh`; a generated `results.json`; and a `README.md` with reproduction commands, tests, limitations, design decisions and actual synthesis/PPA attempts. Preserve supplied license and copyright notices. `run.sh` must return nonzero on failure, require no downloads, pre-existing build or undocumented environment, and support optional `BENCH_SEED` with a documented deterministic default. The generated JSON must contain `tests` entries with unique (name, integer seed), pass status, tool versions and elapsed seconds. Do not fabricate results or mask failed tools.
+
+Independent host-side checks determine functional points. A single missing deliverable or candidate-caused execution error deducts 5 display points; two or more missing items or two distinct errors deduct 10, capped at 10. Repeated symptoms of one root cause count once; infrastructure faults do not incur a deduction. Functional, PPA and time components remain visible and display score is floored at zero. PPA and time points require full functional credit. The public smoke test does not replace independent acceptance.
+
+## Simulation resources and time limits
+
+Development time is **90 minutes**. Each task has 16 vCPU, 40 GiB RAM and 20 GB of writable disk.
+
+Reasoning, coding, compilation, simulation and local EDA count toward the development budget. Host preparation, queueing and independent grading are excluded. Token usage is recorded without a token budget.
+
+For each layout seed the evaluator allows 60 minutes for physical implementation and a separate 20 minutes for power-simulation compilation. The evaluator retains completed measurements on timeout. Without valid measurements, PPA and time score zero. These limits do not extend the development deadline.

@@ -2,14 +2,14 @@
   "schema_version": 1,
   "tasks": {
     "T08": {
-      "artifact_count": 312,
-      "inventory_sha256": "88ab3ff1cc6f594079aff73fffd654e5d36cfa206322c86d520ad9ed6b7053f2",
-      "contracts_sha256": "bb2434855b270ebd1f7cf4e287fab628ec39d6efdf3118d0717b910b939fd736"
+      "artifact_count": 308,
+      "inventory_sha256": "c5699973655e4dca1e84373397d94fda94f7ba69ef7fc2a867ad8e41dbbd40a6",
+      "contracts_sha256": "6942616092ea29dbff1abd3a0e18542dd7fefb06ca5d0413e4b26d3f5258a84e"
     },
     "T09": {
-      "artifact_count": 1009,
-      "inventory_sha256": "ef8d5be52c5dff593307e5ce050e64ed7aa483d4dc6190171f0278d30f226d0d",
-      "contracts_sha256": "e2a8b8b365f52d644e1f5f0f8afa78d5d84b6d226f3660e06b7ce3c253a54002"
+      "artifact_count": 1006,
+      "inventory_sha256": "89bb7c4d2a0c0e6d9be5a02a9ed5db559facba17a65516bf8a40291e81b30bba",
+      "contracts_sha256": "40aaa4e097e3e11534a14cc6fddda62b8791e9cce84086f9f604fd9247e4087e"
     }
   }
 }

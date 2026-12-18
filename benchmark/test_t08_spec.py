@@ -160,9 +160,8 @@ class T08SpecTest(unittest.TestCase):
         row = next(task for task in manifest["tasks"] if task["id"] == "T08")
         self.assertEqual(row["spec_revision"], "3.0-frame-transactions")
         self.assertEqual(row["starter_revision"], "3.0-coalesced-commit-regression")
-        metadata = yaml.safe_load((TASK / "task.yaml").read_text())
-        self.assertEqual(metadata["time_limit_minutes"], 120)
-        self.assertNotIn("same_model_token_cap", metadata)
+        self.assertEqual(row["time_limit_minutes"], 120)
+        self.assertNotIn("same_model_token_cap", row)
         baseline = json.loads((ROOT / "benchmark/ppa-baselines.json").read_text())["tasks"]["T08"]
         policy = baseline["parameter_set"]
         self.assertEqual(policy["ppa_policy_revision"], "2.0-lambdapdk-tdp-1ghz")
@@ -207,10 +206,9 @@ class T08SpecTest(unittest.TestCase):
 
     def test_sram_policy_is_visible_and_consistent_without_new_functional_ticket(self):
         policy = "2.0-lambdapdk-tdp-1ghz"
-        for name in ("task.md", "acceptance.md", "README.md"):
-            text = (TASK / name).read_text()
-            self.assertIn(policy, text, name)
-            self.assertNotIn("1.0-uniform-1ghz", text, name)
+        for part in SPEC.split("### Acceptance plan\n", 1):
+            self.assertIn(policy, part)
+            self.assertNotIn("1.0-uniform-1ghz", part)
         section = SPEC.split("### 1.5 FIFO memory implementation and physical evaluation", 1)[1].split("## 2.", 1)[0]
         for obligation in ("generic synthesizable FIFO memory arrays", "4,096-entry capacity",
                            "two independent positive-edge clocks", "read is synchronous",

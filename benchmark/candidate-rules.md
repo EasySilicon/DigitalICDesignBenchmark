@@ -1,9 +1,12 @@
 # Candidate rules and delivery contract
 
-评测方物理实现每个布局种子限时：T01–T09 为 60 分钟，T10 为 120 分钟。超时后按已有有效完整测量判分；无有效结果则 PPA 分和时间分计零。该时限不替代模型的任务开发时限，详见[物理评估规则](physical-runtime-policy.md)。
+Host physical implementation has a cumulative per-seed limit of 60 minutes
+for T01–T09 and 120 minutes for T10. Timeouts retain valid completed
+measurements. Without valid measurements, PPA and time score zero.
+These limits do not extend the development deadline.
 
-This workspace contains one assigned task only. Read its task.md and
-acceptance.md completely. They define the fixed top-level ports, legal inputs,
+This workspace contains one assigned task only. Read its entire `task.md`,
+including acceptance and scoring. It defines the fixed top-level ports, legal inputs,
 reset/clock behavior, resource constraints, time budget and scoring status.
 Task-specific requirements override this generic delivery contract.
 
@@ -33,7 +36,9 @@ available. Use one model session; do not delegate work to other model Agents.
 
 ## Resources
 
-The suite allocation is 16 vCPU, 40 GiB RAM and 100 GiB writable disk.
+Each task has 16 vCPU, 40 GiB RAM and 20 GB of writable disk (20,000,000,000 bytes).
+The limit covers the workspace, agent home, temporary files and private session
+state. Read-only tools and host grading outputs are excluded.
 The RAM ceiling limits actual memory, not virtual address space.
 Token usage is recorded only. There is no token budget, and cumulative token
 usage must not terminate a run.

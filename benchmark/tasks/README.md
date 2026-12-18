@@ -1,19 +1,22 @@
-# Task packages / 任务包目录
+# Task specifications / 任务题面
 
 ## English
 
-The active v0.3 suite contains T01 through T10. Task-specific public artifacts belong in their respective packages; shared tools, technology files, and suite-wide rules stay in shared locations.
-
-`task.md` is the frozen task specification and `acceptance.md` is the task-specific acceptance plan. The [suite-wide task rules](../README.en.md#tasks) and [acceptance rules](../README.en.md#acceptance) are in the benchmark README. Public testbenches and other public artifacts are read from each package's `public/` directory; `public_check.py` and `prepare_trial.py` expose the same material.
-
-T10's public numerical oracle is `T10/public/matmul_oracle.py`. It defines the numerical contract and is not an RTL implementation.
+Each specification includes the interface, implementation constraints, acceptance criteria, scoring and time limits. Each task provides a smoke test in `public/tb.sv`. T08 also includes [starter RTL](T08/starter/rtl/), T09 an [ELF testbench](T09/public/tb_cpu_elf.sv) and T10 a [numerical oracle](T10/public/matmul_oracle.py).
 
 ## 中文
 
-本目录属于 **Digital IC Design Benchmark for Agents**。
+每份题面均包含接口、实现约束、验收标准、评分规则和时限。各题的公开冒烟测试位于 `public/tb.sv`。T08 另附[待修复 RTL](T08/starter/rtl/)，T09 提供 [ELF 测试平台](T09/public/tb_cpu_elf.sv)，T10 提供[数值参考模型](T10/public/matmul_oracle.py)。
 
-正式套件由 T01 至 T10 组成。任务专属的公开制品应放在相应目录内，公共的运行工具、工艺库和跨题规则继续留在仓库共享位置。
-
-每个任务包的 `task.md` 是冻结题面，`acceptance.md` 是任务专属验收计划；跨题[任务规则](../README.md#共享任务规则)和[通用验收规则](../README.md#通用验收规则)统一写在 benchmark README 中。公开 testbench 和其他公开制品均从各任务包的 `public/` 目录读取；使用 `public_check.py` 或 `prepare_trial.py` 即可取得相同的任务材料。
-
-T10 的公开 Python 数值 oracle 位于 `T10/public/matmul_oracle.py`；它定义数值规范，不是 RTL 实现。
+| ID | English | 中文 |
+| --- | --- | --- |
+| T01 | [SerDes RX comma aligner](T01/task.md) | [SerDes 接收端逗号对齐器](T01/task.zh-CN.md) |
+| T02 | [Synchronous FIFO](T02/task.md) | [同步 FIFO](T02/task.zh-CN.md) |
+| T03 | [APB4 timer](T03/task.md) | [APB4 定时器](T03/task.zh-CN.md) |
+| T04 | [Round-robin arbiter](T04/task.md) | [轮询仲裁器](T04/task.zh-CN.md) |
+| T05 | [Asynchronous FIFO](T05/task.md) | [异步 FIFO](T05/task.zh-CN.md) |
+| T06 | [AXI4-Lite to APB4 bridge](T06/task.md) | [AXI4-Lite 到 APB4 桥](T06/task.zh-CN.md) |
+| T07 | [Write-back cache](T07/task.md) | [写回数据缓存](T07/task.zh-CN.md) |
+| T08 | [1GbE MAC repair and VLAN admission](T08/task.md) | 共用英文原文 |
+| T09 | [RV32I five-stage CPU](T09/task.md) | [RV32I 五级流水线 CPU](T09/task.zh-CN.md) |
+| T10 | [Multi-precision systolic matrix multiplication](T10/task.md) | [多精度脉动阵列矩阵乘法](T10/task.zh-CN.md) |

@@ -56,13 +56,13 @@ def score_tables(rules: dict, *, write: bool = False) -> None:
         if task == "T08":
             scale = rules["functional_total"] / rules["functional_raw_total"]
             weights = {", ".join(i["groups"]): f'{i["points"] * scale:g}' for i in items}
-            headings = ("Functional points", "Functional points")
+            headings = {"task.md": "Functional points"}
         else:
             weights = {", ".join(i["groups"]): f'{i["layer"]} {i["points"]}' for i in items}
-            headings = ("原始权重", "Raw weight")
+            headings = {"task.zh-CN.md": "原始权重", "task.md": "Raw weight"}
         if len(weights) != len(items):
             fail(f"{task}: duplicate scoring group combination")
-        for name, heading in zip(("acceptance.md", "README.en.md"), headings):
+        for name, heading in headings.items():
             tables[directory / name] = (heading, weights)
 
     changes = {}
@@ -254,29 +254,22 @@ def validate_local() -> tuple[dict, dict]:
     for index, row in enumerate(task_rows, start=1):
         task_id = row["id"]
         task_dir = ROOT / "tasks" / task_id
-        task_doc = task_dir / "task.md"
-        acceptance_doc = task_dir / "acceptance.md"
-        task_metadata = yaml.safe_load((task_dir / "task.yaml").read_text())
+        task_doc = task_dir / ("task.md" if task_id == "T08" else "task.zh-CN.md")
         if not task_doc.is_file() or not task_doc.read_text().startswith(f"# {task_id} ·"):
             fail(f"missing task-local task card: {task_id}")
         task_text = task_doc.read_text()
         if any(phrase not in task_text for phrase in reset_contracts[task_id]):
             fail(f"task card does not state its reset contract explicitly: {task_id}")
-        if not acceptance_doc.is_file() or not acceptance_doc.read_text().startswith(f"# {task_id}"):
-            fail(f"missing task-local acceptance plan: {task_id}")
         if f"| {task_id} |" not in readme:
             fail(f"missing overview row: {task_id}")
         fields = ("id", "title", "level_hypothesis", "origin", "time_limit_minutes")
-        if not isinstance(task_metadata, dict) or set(task_metadata) != set(fields):
-            fail(f"{task_id}: task.yaml must contain only {fields}")
-        for key in fields:
-            if task_metadata.get(key) != row[key]:
-                fail(f"task metadata differs from manifest: {task_id}/{key}")
-        if any(key in row or key in task_metadata for key in ("f_points", "p_points")):
+        if any(not row.get(key) for key in fields):
+            fail(f"{task_id}: missing task metadata in manifest")
+        if any(key in row for key in ("f_points", "p_points")):
             fail(f"{task_id}: item weights belong only in evaluator/score_rules.json")
         if row["level_hypothesis"] != index:
             fail(f"level hypothesis/order differs: {task_id}")
-        if "same_model_token_cap" in row or "same_model_token_cap" in task_metadata:
+        if "same_model_token_cap" in row:
             fail(f"token budgets are not part of the benchmark: {task_id}")
         if row["time_limit_minutes"] <= 0:
             fail(f"invalid resource budget: {task_id}")
@@ -308,7 +301,7 @@ def validate_local() -> tuple[dict, dict]:
             fail(f"missing executable public testbench: {task_id}")
     if not (ROOT.parent / sources["riscv"]["act4_generated_elf_manifest"]).is_file():
         fail("missing generated ACT4 ELF inventory")
-    cpu_plan = (ROOT / "tasks" / "T09" / "acceptance.md").read_text()
+    cpu_plan = (ROOT / "tasks" / "T09" / "task.zh-CN.md").read_text()
     if "CPU-PIPE-LAT" not in cpu_plan or "CPU-PIPE-THRU" in cpu_plan:
         fail("CPU structural timing gate must use per-instruction latency")
     if not (ROOT.parent / "evaluator" / "cpu_latency_check.py").is_file():

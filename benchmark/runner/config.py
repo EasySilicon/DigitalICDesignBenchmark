@@ -115,7 +115,7 @@ class RunnerConfig:
     readonly_mounts: tuple[MountConfig, ...]
     agent: AgentConfig
     grader: GraderConfig
-    task_language: str = "original"
+    task_language: str = "en"
     proxy_url: str | None = None
 
 
@@ -219,7 +219,7 @@ def load_config(path: Path) -> RunnerConfig:
     if not isinstance(image, str) or not image or not isinstance(tool_path, str) or not tool_path:
         raise ValueError("image and tool_path must be nonempty strings")
     orfs = data.get("orfs_root")
-    language = data.get("task_language", "original")
+    language = data.get("task_language", "en")
     if language not in {"original", "en"}:
         raise ValueError("task_language must be original or en")
     proxy = data.get("proxy_url")

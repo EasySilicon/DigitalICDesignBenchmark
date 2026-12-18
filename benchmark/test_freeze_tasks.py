@@ -6,6 +6,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import jsonschema
+import yaml
 
 from benchmark import freeze_tasks as freeze
 from benchmark.prepare_trial import prepare
@@ -26,15 +27,20 @@ class FreezeTasksTest(unittest.TestCase):
         self.assertNotEqual(freeze.compact(receipt)["inventory_sha256"], original["inventory_sha256"])
 
     def test_published_receipts_match_all_current_artifacts(self):
+        manifest = yaml.safe_load((freeze.ROOT / "benchmark/manifest.yaml").read_text())
         for task in freeze.TASKS:
             receipt = freeze.verify(task)
+            row = next(item for item in manifest["tasks"] if item["id"] == task)
+            self.assertEqual(receipt["contracts"]["task_metadata"], row)
             self.assertEqual(receipt["status"], "frozen")
             self.assertEqual(receipt["contracts"]["hardware_limit"]["ram_gib"], 40)
             self.assertEqual(receipt["contracts"]["token_usage_policy"], "record_only")
             self.assertNotIn("same_model_token_cap", receipt["contracts"]["task_metadata"])
-            for name in (f"benchmark/tasks/{task}/task.md", f"benchmark/tasks/{task}/acceptance.md",
-                         f"benchmark/tasks/{task}/task.yaml", f"evaluator/{task.lower()}_check.py",
-                         "evaluator/score_run.py", "benchmark/prepare_trial.py"):
+            names = [f"benchmark/tasks/{task}/task.md", f"evaluator/{task.lower()}_check.py",
+                     "evaluator/score_run.py", "benchmark/prepare_trial.py"]
+            if task == "T09":
+                names.append("benchmark/tasks/T09/task.zh-CN.md")
+            for name in names:
                 self.assertIn(name, receipt["artifact_sha256"])
 
     def test_source_or_judge_drift_is_rejected(self):

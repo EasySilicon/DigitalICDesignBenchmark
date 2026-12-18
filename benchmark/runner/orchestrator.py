@@ -29,6 +29,7 @@ from .pipeline import DevelopmentGradingPipeline
 
 
 SNAPSHOT_DIRS = ("benchmark", "evaluator", "env", "vendor")
+DISK_SAMPLE_SECONDS = 10
 
 
 def utc() -> str:
@@ -50,6 +51,16 @@ def inventory(root: Path) -> dict[str, str]:
     return {path.relative_to(root).as_posix(): digest_bytes(path.read_bytes())
             for path in sorted(root.rglob("*"))
             if path.is_file() and "__pycache__" not in path.parts and path.suffix != ".pyc"}
+
+
+def disk_limit_bytes(hardware: dict[str, Any]) -> int:
+    # Trials frozen before the GB policy store their allowance in binary GiB.
+    if ("disk_gb" in hardware) == ("disk_gib" in hardware):
+        raise ValueError("specify exactly one disk limit in GB or GiB")
+    key, unit = ("disk_gb", 10**9) if "disk_gb" in hardware else ("disk_gib", 2**30)
+    if type(hardware[key]) is not int or hardware[key] <= 0:
+        raise ValueError(f"invalid benchmark hardware limit: {key}")
+    return hardware[key] * unit
 
 
 def disk_usage(root: Path) -> int:
@@ -77,6 +88,7 @@ class SuiteRunner:
         self.config = config
         self.root = config.trial_root
         self.frozen = self.root / "frozen/ic_bcmk"
+        self.task_language = config.task_language
         self.adapter = make_adapter(config)
         self._event_lock = threading.RLock()
         self._state: dict[str, dict[str, Any] | None] = {"development": None, "grading": None}
@@ -122,9 +134,10 @@ class SuiteRunner:
         if manifest.get("token_usage_policy") != "record_only":
             raise ValueError("official runner requires record-only token accounting")
         hardware = manifest.get("hardware_limit", {})
-        for key in ("vcpu", "ram_gib", "disk_gib"):
+        for key in ("vcpu", "ram_gib"):
             if type(hardware.get(key)) is not int or hardware[key] <= 0:
                 raise ValueError(f"invalid benchmark hardware limit: {key}")
+        disk_limit_bytes(hardware)
         by_id = {task["id"]: task for task in manifest.get("tasks", [])}
         order = self.config.task_order or tuple(by_id)
         if any(task not in by_id for task in order):
@@ -140,6 +153,10 @@ class SuiteRunner:
             existing = json.loads(run_manifest.read_text())
             if existing.get("config_sha256") != config_sha or existing.get("frozen_sha256") != frozen_sha:
                 raise ValueError("trial configuration or frozen inputs changed after launch")
+            # A config without task_language used to default to the original language.
+            self.task_language = existing.get("task_language", "original")
+            if self.task_language not in ("original", "en"):
+                raise ValueError("invalid task language in trial manifest")
         else:
             try:
                 commit = subprocess.check_output(
@@ -155,7 +172,7 @@ class SuiteRunner:
                 "schema_version": 1, "suite_id": manifest.get("suite_id"),
                 "model": self.config.agent.model,
                 "reasoning_effort": self.config.agent.reasoning_effort,
-                "task_language": self.config.task_language,
+                "task_language": self.task_language,
                 "proxy_url": self.config.proxy_url,
                 "adapter": self.config.agent.adapter,
                 "agent_binary": str(self.config.agent.binary),
@@ -215,7 +232,7 @@ class SuiteRunner:
         for name in ("agent_home", "empty_skills", "tmp"):
             (directory / name).mkdir(mode=0o700)
         command = [sys.executable, str(self.frozen / "benchmark/prepare_trial.py"),
-                   task_id, str(directory / "workspace"), "--language", self.config.task_language]
+                   task_id, str(directory / "workspace"), "--language", self.task_language]
         if task_id in ("T08", "T09", "T10"):
             assert self.config.orfs_root is not None
             command += ["--orfs-root", str(self.config.orfs_root)]
@@ -326,6 +343,18 @@ class SuiteRunner:
         self._summary()
         return directory
 
+    def _check_disk(self, directory: Path, container: str | None = None) -> int:
+        """Count only candidate-writable files, excluding host logs and read-only kits."""
+        assert self.manifest is not None
+        limit = disk_limit_bytes(self.manifest["hardware_limit"])
+        used = sum(disk_usage(directory / name) for name in ("workspace", "agent_home", "tmp"))
+        used += disk_usage(self.config.private_root / self.root.name / directory.name)
+        if used > limit:
+            if container is not None:
+                subprocess.run(["docker", "stop", "--time", "10", container], capture_output=True)
+            raise RuntimeError(f"{directory.name} exceeded the benchmark disk limit ({used} > {limit} bytes)")
+        return used
+
     def _recover_agent(self, task: dict[str, Any], directory: Path,
                        runtime: AdapterRuntime) -> Path | None:
         if (directory / "agent_result.json").is_file():
@@ -342,7 +371,11 @@ class SuiteRunner:
             raise RuntimeError(f"{task['id']} started but its container evidence is missing")
         clock = json.loads(clock_path.read_text())
         deadline = float(clock["deadline_epoch"])
+        next_sample = 0.0
         while state.get("Running"):
+            if time.monotonic() >= next_sample:
+                self._check_disk(directory, metadata["container"])
+                next_sample = time.monotonic() + DISK_SAMPLE_SECONDS
             if time.time() > deadline + 30:
                 subprocess.run(["docker", "stop", "--time", "10", metadata["container"]],
                                capture_output=True)
@@ -350,6 +383,7 @@ class SuiteRunner:
             state = self._container_state(metadata["container"])
             if state is None:
                 raise RuntimeError("candidate container vanished during recovery")
+        self._check_disk(directory)
         recovered_log = directory / "session.recovered.jsonl"
         with recovered_log.open("w") as stream:
             subprocess.run(["docker", "logs", metadata["container"]], stdout=stream,
@@ -408,23 +442,15 @@ class SuiteRunner:
                 self.event("AGENT_START", task=task_id, model=self.config.agent.model,
                            reasoning_effort=self.config.agent.reasoning_effort,
                            limit_minutes=task["time_limit_minutes"], container=container)
-                heartbeat = disk_sample = 0.0
+                heartbeat = next_sample = 0.0
                 peak_disk = 0
                 while process.poll() is None:
                     now = time.monotonic()
                     audit = self.adapter.audit(directory, runtime)
-                    if now - disk_sample >= 10:
-                        # Count candidate-writable state only. The read-only public EDA
-                        # kit and host-side logs are infrastructure, not candidate disk.
-                        current_disk = sum(disk_usage(directory / name)
-                                           for name in ("workspace", "agent_home", "tmp"))
-                        current_disk += disk_usage(private_dir)
+                    if now >= next_sample:
+                        current_disk = self._check_disk(directory, container)
                         peak_disk = max(peak_disk, current_disk)
-                        if current_disk > hardware["disk_gib"] * 1024 ** 3:
-                            subprocess.run(["docker", "stop", "--time", "10", container],
-                                           capture_output=True)
-                            raise RuntimeError(f"{task_id} exceeded the benchmark disk limit")
-                        disk_sample = now
+                        next_sample = now + DISK_SAMPLE_SECONDS
                     atomic_json(directory / "telemetry.json", {
                         "utc": utc(), "elapsed_seconds": time.time() - started,
                         "tokens": audit.tokens, "disk_bytes": current_disk,
@@ -442,6 +468,7 @@ class SuiteRunner:
             # Polling logs and sampling disk usage can finish well after Docker.
             finished = dt.datetime.fromisoformat(state["FinishedAt"].replace("Z", "+00:00")).timestamp()
             elapsed = max(0.0, finished - started)
+            self._check_disk(directory)
             return self._finalize_agent(task, directory, runtime, state, elapsed)
         finally:
             subprocess.run(["docker", "stop", "--time", "2", container], capture_output=True)

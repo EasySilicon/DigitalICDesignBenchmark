@@ -104,8 +104,7 @@ PYTHONPATH=evaluator python3 -m unittest \
 
 Dated `t*_pilot_*.json` files are historical run evidence. Their original time
 limits and score units remain unchanged and are not the active configuration.
-Only [`benchmark/manifest.yaml`](../benchmark/manifest.yaml) and each task's
-`task.yaml` define current time limits.
+[`benchmark/manifest.yaml`](../benchmark/manifest.yaml) defines current time limits.
 
 
 
@@ -125,7 +124,7 @@ T07's independent functional entry point is `python3 evaluator/t07_check.py /pat
 
 T09's independent functional entry point is `python3 evaluator/check_t09_with_power_budget.py /path/to/submission --elapsed-seconds SECONDS`. It runs 45 ACT4 programs, 108 directed programs, 100 differential-random programs, 80 memory-wait runs, four live-reset cases, four task-specific exception cases, and the 64-instruction fetch-to-retire latency check before invoking the common scorer. Frozen ELF files, assembly sources, and compressed commit oracles are under `t09_data/`; `python3 evaluator/verify_t09_artifacts.py` checks their manifests, SHA-256 digests, compressed JSONL, and event counts. `python3 evaluator/t09_mutation_check.py` builds and checks twenty-one synthesizable fault variants in a temporary directory. The current reference RTL scores 50/50 normalized functional points and passes all 22 cycle checks; its 2026-10-09 requalification hashes and evidence are in `t09_qualification.json`. The three-seed ASAP7 WC 1 GHz T09 reference baseline is complete, with setup, hold, and DRC passing in all seeds; the smallest setup margin is +9.008 ps in seed 47. See `benchmark/ppa-baselines.json`.
 
-`port_timing_v1` runs 22 fixed-port cycle checks through `t09_timing_check.py`. Under `t09_group_cycles10_v1`, the independent `CPU-PIPE-CYCLES` group earns 10 points for 22 passes, 5 for 11–21, and zero for 0–10; other groups contribute 40 functional points. Checks cover four-cycle independent-ADDI latency and IPC=1, ALU forwarding, load-use bubbles, and straight-line retirement-span budgets using three fixed ready/response profiles. Branch/JAL/JALR penalties are diagnostic. Rules: `benchmark/tasks/T09/acceptance.md`; qualification: `t09_timing_qualification.json`; raw measurement outputs stay outside the repository.
+`port_timing_v1` runs 22 fixed-port cycle checks through `t09_timing_check.py`. Under `t09_group_cycles10_v1`, the independent `CPU-PIPE-CYCLES` group earns 10 points for 22 passes, 5 for 11–21, and zero for 0–10; other groups contribute 40 functional points. Checks cover four-cycle independent-ADDI latency and IPC=1, ALU forwarding, load-use bubbles, and straight-line retirement-span budgets using three fixed ready/response profiles. Branch/JAL/JALR penalties are diagnostic. Rules: [T09 acceptance](../benchmark/tasks/T09/task.md#acceptance-and-scoring); qualification: `t09_timing_qualification.json`; raw measurement outputs stay outside the repository.
 
 Re-freeze with `python3 evaluator/t09_reference_freeze.py --measurement /path/to/three_seed_measurement.json --evidence-dir /path/to/external/NEW_T09_EVIDENCE`. It reaggregates all three seeds, verifies the actual RTL, unchanged 1 GHz SDC, finish reports and frozen power workload, then reruns full functional, 22 cycle and 21 mutation checks. Every reference seed must pass setup, hold and DRC. A new evidence directory is required; the authoritative baseline is published last with an atomic replacement. Historical contestant scores are not automatically regraded.
 

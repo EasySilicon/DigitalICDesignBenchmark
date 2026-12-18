@@ -11,12 +11,77 @@ import yaml
 
 from benchmark.runner.config import load_config
 from benchmark.runner.adapters import AdapterRuntime, AuditResult
-from benchmark.runner.orchestrator import SuiteRunner
+from benchmark.runner.orchestrator import SuiteRunner, disk_limit_bytes
 from benchmark.runner.pipeline import PipelineError
 from benchmark.test_runner_config import valid_config
 
 
 class RunnerOrchestratorTest(unittest.TestCase):
+    def test_resuming_an_implicit_language_keeps_the_frozen_selection(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            value = valid_config(root)
+            repo = Path(value["repo_root"])
+            source = Path(__file__).parent
+            for name in ("evaluator", "env", "vendor", "benchmark"):
+                (repo / name).mkdir()
+            for name in ("manifest.yaml", "prepare_trial.py", "candidate-rules.md"):
+                shutil.copy2(source / name, repo / "benchmark" / name)
+            for task in value["task_order"]:
+                shutil.copytree(source / "tasks" / task, repo / "benchmark/tasks" / task)
+            shutil.copy2(source.parent / "evaluator/public_check.py", repo / "evaluator")
+            config_path = root / "runner.yaml"
+            config_path.write_text(yaml.safe_dump(value))
+            config = load_config(config_path)
+            # Simulate a trial created when the implicit language was "original".
+            first = SuiteRunner(replace(config, task_language="original"))
+            first.initialize()
+            resumed = SuiteRunner(config)
+            resumed.initialize()
+            task, _ = resumed._prepare_task(resumed.tasks[1])
+            spec = task / "workspace/benchmark/tasks/T02/task.md"
+            self.assertEqual(spec.read_bytes(), (source / "tasks/T02/task.zh-CN.md").read_bytes())
+
+    def test_disk_limit_units_and_old_snapshots(self):
+        self.assertEqual(disk_limit_bytes({"disk_gb": 20}), 20_000_000_000)
+        self.assertEqual(disk_limit_bytes({"disk_gib": 100}), 100 * 2**30)
+        for value in ({}, {"disk_gb": 0}, {"disk_gb": True}, {"disk_gib": -1},
+                      {"disk_gb": 20, "disk_gib": 100}):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                disk_limit_bytes(value)
+
+    def test_candidate_disk_boundary_and_recovery(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            config = root / "runner.yaml"
+            config.write_text(yaml.safe_dump(valid_config(root)))
+            runner = SuiteRunner(load_config(config))
+            runner.manifest = yaml.safe_load((Path(__file__).parent / "manifest.yaml").read_text())
+            task = runner.root / "tasks/T01"
+            private = runner.config.private_root / runner.root.name / "T01"
+            for path in (task / "workspace", task / "agent_home", task / "tmp", private):
+                path.mkdir(parents=True)
+                (path / "data").write_bytes(b"x")
+            (task / "session.jsonl").write_text("host log")
+            self.assertEqual(runner._check_disk(task), 4)
+            (task / "run_manifest.json").write_text('{"container":"fake"}')
+            (task / "workspace/TRIAL_CLOCK.json").write_text('{"deadline_epoch":0}')
+            with patch("benchmark.runner.orchestrator.disk_usage",
+                       side_effect=[20_000_000_000, 0, 0, 0]):
+                self.assertEqual(runner._check_disk(task), 20_000_000_000)
+            for running in (True, False):
+                runner._container_state = Mock(return_value={"Running": running})
+                with self.subTest(running=running), patch("benchmark.runner.orchestrator.disk_usage",
+                        side_effect=[20_000_000_000, 0, 0, 1]), patch(
+                        "benchmark.runner.orchestrator.subprocess.run") as docker:
+                    with self.assertRaisesRegex(RuntimeError, "exceeded the benchmark disk limit"):
+                        runner._recover_agent({"id": "T01"}, task, AdapterRuntime(""))
+                    if running:
+                        docker.assert_called_once_with(["docker", "stop", "--time", "10", "fake"],
+                                                       capture_output=True)
+                    else:
+                        docker.assert_not_called()
+
     def test_summary_uses_frozen_weights_even_after_restart(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)

@@ -36,8 +36,8 @@ class PrepareTrialIsolationTest(unittest.TestCase):
             (task / "public").mkdir(parents=True)
             (repo / "benchmark/candidate-rules.md").write_text("public contract")
             (repo / "benchmark/AGENTS.md").write_text("private maintainer checks")
-            allowed = {"task.md", "README.md", "README.en.md", "acceptance.md", "task.yaml", "public/tb.sv"}
-            for name in allowed | {"AGENTS.md", "notes.json", "public/AGENTS.md", "public/extra.sv"}:
+            allowed = {"task.md", "public/tb.sv"}
+            for name in allowed | {"task.zh-CN.md", "AGENTS.md", "notes.json", "public/AGENTS.md", "public/extra.sv"}:
                 (task / name).write_text(name)
             with patch.object(prepare_trial, "ROOT", repo):
                 copy_public_task_materials("T03", destination)
@@ -45,6 +45,14 @@ class PrepareTrialIsolationTest(unittest.TestCase):
             package = destination / "benchmark/tasks/T03"
             self.assertEqual({str(p.relative_to(package)) for p in package.rglob("*") if p.is_file()},
                              allowed)
+
+    def test_default_workspace_is_english(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            destination = Path(temporary)
+            prepare("T01", destination)
+            path = Path("benchmark/tasks/T01/task.md")
+            self.assertEqual((destination / path).read_bytes(), (prepare_trial.ROOT / path).read_bytes())
+            self.assertIn("## Design requirements", (destination / path).read_text())
 
     def test_public_file_must_be_local_and_match_its_inventory(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -66,15 +74,19 @@ class PrepareTrialIsolationTest(unittest.TestCase):
                 prepare(task, destination, language="en")
                 self.assert_task_scoring(destination)
                 directory = destination / "benchmark/tasks" / task
-                english = (directory / "README.en.md").read_text()
+                source = prepare_trial.ROOT / "benchmark/tasks" / task
+                english = (source / "task.md").read_text()
                 self.assertEqual((directory / "task.md").read_text(), english)
+                self.assertEqual([p.name for p in directory.glob("*.md") if p.name != "PROVENANCE.md"],
+                                 ["task.md"])
+                self.assertFalse((destination / "benchmark/npu-validation.md").exists())
                 self.assertEqual((directory / "public/tb.sv").read_bytes(),
                                  (prepare_trial.ROOT / "benchmark/tasks" / task / "public/tb.sv").read_bytes())
                 self.assertFalse((destination / "evaluator/public").exists())
-                for path in (directory / "task.md", directory / "acceptance.md",
+                for path in (directory / "task.md",
                              destination / "benchmark/README.md", destination / "PROMPT.md"):
                     self.assertIsNone(re.search(r"[\u4e00-\u9fff]", path.read_text()), str(path))
-                self.assertIn("README.en.md", (destination / "PROMPT.md").read_text())
+                self.assertIn(f"benchmark/tasks/{task}/task.md", (destination / "PROMPT.md").read_text())
                 self.assertFalse(any(destination.rglob("SKILL.md")))
                 if task == "T08":
                     self.assertTrue((destination / "rtl/mac_1g_repair.sv").is_file())
@@ -112,22 +124,25 @@ class PrepareTrialIsolationTest(unittest.TestCase):
                 prompt = (destination / "PROMPT.md").read_text()
                 self.assertIn("no token hard limit", prompt)
                 self.assertNotIn("aggregate input-plus-output budget", prompt)
-                metadata = (destination / f"benchmark/tasks/{task}/task.yaml").read_text()
-                self.assertNotIn("same_model_token_cap", metadata)
+                self.assertFalse((destination / f"benchmark/tasks/{task}/task.yaml").exists())
+                self.assertIn("There is no token budget", (destination / "benchmark/README.md").read_text())
                 self.assert_task_scoring(destination)
 
     def prepare(self, task: str) -> Path:
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
         destination = Path(temporary.name) / "submission"
-        prepare(task, destination)
+        prepare(task, destination, language="original")
         return destination
 
     def assert_common_isolation(self, destination: Path, task: str) -> None:
         task_dirs = sorted(path.name for path in (destination / "benchmark/tasks").iterdir())
         self.assertEqual(task_dirs, [task])
         self.assertTrue((destination / f"benchmark/tasks/{task}/task.md").is_file())
-        self.assertTrue((destination / f"benchmark/tasks/{task}/acceptance.md").is_file())
+        self.assertFalse((destination / f"benchmark/tasks/{task}/task.zh-CN.md").exists())
+        self.assertEqual((destination / f"benchmark/tasks/{task}/task.md").read_bytes(),
+                         (prepare_trial.ROOT / "benchmark/tasks" / task /
+                          ("task.md" if task == "T08" else "task.zh-CN.md")).read_bytes())
         self.assertTrue((destination / f"benchmark/tasks/{task}/public/tb.sv").is_file())
         self.assertFalse((destination / "evaluator/public").exists())
         self.assertTrue((destination / "evaluator/public_check.py").is_file())
@@ -191,26 +206,34 @@ class PrepareTrialIsolationTest(unittest.TestCase):
         self.assertFalse((destination / "evaluator/t08_validation.json").exists())
         self.assertFalse((destination / "benchmark/tasks/T08/SPEC_CHANGELOG.md").exists())
         self.assertFalse((destination / "benchmark/tasks/T08/AUTHOR_GUIDE.md").exists())
-        readme = (destination / "benchmark/tasks/T08/README.md").read_text()
-        self.assertNotIn("t08_mutation_check", readme)
-        self.assertNotIn("gpt-6.1-sol", readme)
         spec = (destination / "benchmark/tasks/T08/task.md").read_text()
+        self.assertNotIn("t08_mutation_check", spec)
+        self.assertNotIn("gpt-6.1-sol", spec)
         self.assertIn("Specification revision: 3.0-frame-transactions", spec)
         self.assertFalse((destination / "evaluator/t08_repair_qualification.py").exists())
         self.assertGreaterEqual(len(spec.splitlines()), 3000)
         prompt = (destination / "PROMPT.md").read_text()
         self.assertIn("no token hard limit", prompt)
         self.assertNotIn("1200000", prompt)
-        self.assertIn("override shared rules", prompt)
+        self.assertIn("overrides the shared rules", prompt)
         self.assertIn("Keep your session persistent", prompt)
         self.assertIn("Generic synthesizable", prompt)
         self.assertIn("manual macro instantiation or library downloads", prompt)
-        for document in ("task.md", "acceptance.md", "README.md"):
-            self.assertIn("2.0-lambdapdk-tdp-1ghz",
-                          (destination / "benchmark/tasks/T08" / document).read_text())
+        self.assertIn("2.0-lambdapdk-tdp-1ghz", spec)
         self.assertFalse((destination / "evaluator/t11_sram.py").exists())
         self.assertFalse((destination / "evaluator/run_t08_sram_ppa.py").exists())
         self.assertFalse((destination / "vendor").exists())
+
+    def test_t08_trial_budget_updates_the_whole_specification(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            workspace = Path(temporary)
+            prepare("T08", workspace, time_limit_minutes=90)
+            spec = (workspace / "benchmark/tasks/T08/task.md").read_text()
+            for value in ("Budget: 90 minutes", "90-minute budget", "5,400 seconds"):
+                self.assertIn(value, spec)
+            for value in ("120 minutes", "120-minute budget", "7,200 seconds"):
+                self.assertNotIn(value, spec)
+            self.assertIn("90 minutes", (workspace / "PROMPT.md").read_text())
 
 
 if __name__ == "__main__":

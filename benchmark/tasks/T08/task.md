@@ -4,7 +4,7 @@
 
 Repair frame handling in the supplied full-duplex MAC and implement RX VLAN admission. Preserve the GMII and AXI-Stream interfaces, clock crossings and frame FIFOs. The detailed requirements retain their section numbers for cross-reference.
 
-[Ports](#interface-definition) · [Encodings](#parameters-and-encodings) · [RTL limits](#rtl-resource-limits) · [Evaluation](#simulation-resources-time-limits-acceptance-and-scoring)
+[Ports](#interface-definition) · [Encodings](#parameters-and-encodings) · [RTL limits](#rtl-resource-limits) · [Scoring](#acceptance-and-scoring) · [Resources and time](#simulation-resources-and-time-limits)
 
 Specification revision: 3.0-frame-transactions.
 Status: frozen task in the v0.3 T01–T10 suite.
@@ -844,12 +844,10 @@ Avoid destabilizing unrelated generic parameter modes without reason.
 Do not submit a working simulation with a known synthesis failure as complete.
 Do not silently relax the protocol to match broken starter behavior.
 
-## Simulation resources, time limits, acceptance and scoring
+## Acceptance and scoring
 
-The development environment provides 16 vCPU, 40 GiB RAM and 100 GiB of writable disk. Reasoning, coding, compilation, simulation and local EDA count against the budget. Host preparation, queueing and independent grading are excluded. Run `python3 evaluator/public_check.py T08 .` from the workspace root for the public smoke test.
+Run `python3 evaluator/public_check.py T08 .` from the workspace root for the public smoke test.
 
-Budget: 120 minutes of candidate execution time.
-Token usage: measured, with no token hard limit.
 Functional maximum: 50 points, independently measured.
 Physical PPA: frozen three-seed 1 GHz reference and workload (2026-10-08).
 Physical clock policy: 2.0-lambdapdk-tdp-1ghz (three independent 1 GHz clocks).
@@ -861,7 +859,7 @@ with WC standard cells, not a full-chip worst-corner silicon signoff claim.
 PPA target: 1 GHz (1,000 ps) on logic_clk, tx_clk and rx_clk, with asynchronous clock groups.
 This physical timing target does not replace the functional GMII clock profile in section 4.
 
-The maximum score is **125 points**. Full functional credit, successful synthesis, required structural checks and valid measurements are prerequisites for up to 70 PPA points. A positive PPA score unlocks up to 5 points in proportion to unused development time. Each independent candidate-caused delivery defect costs 5 points, capped at 10 points per task. The score cannot fall below zero. Host evaluation allows 60 minutes for physical implementation and 20 minutes for power simulation compilation per layout seed.
+The maximum score is **125 points**. Full functional credit, successful synthesis, required structural checks and valid measurements are prerequisites for up to 70 PPA points. A positive PPA score unlocks up to 5 points in proportion to unused development time. Each independent candidate-caused delivery defect costs 5 points, capped at 10 points per task. The score cannot fall below zero.
 
 ### 12. Delivery and evidence
 
@@ -927,7 +925,7 @@ Preparation and reference execution are not candidate EDA time.
 Token counts may be recorded but must not stop execution.
 Do not invent a T08 physical score from generic cell counts.
 Do not invent a time bonus from a partial public smoke run.
-See acceptance.md for the functional-group point allocation.
+See the acceptance plan below for the functional-group point allocation.
 
 ### 13. How to use the detailed appendices
 
@@ -941,6 +939,98 @@ Read the relevant appendix when implementing or testing a boundary case.
 The appendices explain the same bounded feature, not additional product requirements.
 No appendix supplies a corrected TX RTL implementation.
 No appendix introduces an external standards dependency.
+
+### Acceptance plan
+
+Revision 3.0-frame-transactions; functional maximum: 50. Independent checks observe frozen external
+ports, using bit-serial wire CRC and frame/metadata scoreboards, not DUT hierarchy.
+
+| Group | Obligation | Functional points |
+| --- | --- | ---: |
+| tx_regression | Long CRC, framing, IFG, gaps, queued bad-frame rollback and circular reuse | 8 |
+| rx_regression | Corrupt/denied-frame rollback, retained frames under overflow, no speculative prefix, circular reuse | 8 |
+| frame_tail_repair | All padding bytes, boundaries, repeated and queued CRC epochs | 10 |
+| vlan_admission | Four slots/masks, untagged, priority, reserved/nested tags | 10 |
+| metadata_headers | TCI, terminal alignment, truncation, no state leakage | 6 |
+| config_snapshot | First decoded byte freezes every field; early single-field edits and next-frame effects | 4 |
+| reset_recovery | Coordinated reset, pending traffic, stale-state isolation | 4 |
+
+Subcases within groups are equally weighted. Candidate self-reported passes cannot
+award points. Infrastructure/checker defects are investigated; candidate syntax or
+synthesis errors are reported as candidate failures. Feature failures do not erase
+passing unchanged-regression points. Public smoke is not a complete regression.
+
+Judge revision 3.1-boundary-crosses retains separate VID-value, valid-mask, untagged and
+priority edits after the supplied raw decoder's first byte but before header
+classification. Both allow-to-deny and deny-to-allow directions are tested; the
+next frame must use the updated configuration. All four list slots are exercised.
+These tests retain the inherited raw-decoder snapshot anchor, not the output
+delivery edge or a candidate-added feature pipeline. Existing frozen trials keep
+their copied judges and original reports; the current functional maximum is 50.
+Five additional independent cases stress overlapping good/bad frames, exhaustion,
+release while a corrupt body is incomplete, policy discard and circular reuse.
+Current inventory: 37 cases × three seeds. Group maxima remain unchanged;
+subcases within each group remain equally weighted. Public smoke supplies reusable
+wire-model helpers but does not exercise the complete repair ticket.
+
+Boundary regression also checks short decoded bodies, including first-and-last
+on the same byte, predecessor-state isolation, bypass/enabled transitions, MAC
+error precedence, mixed terminal metadata under stalls, and reset recovery.
+Short bodies are diagnostic inputs defined by section 7.3, not minimum-size
+standard Ethernet packets. Bypass must not acquire a new runt filter. Independent
+policy expectations use actual body bytes and configuration, not DUT internals.
+Additional checks vary system-clock frequency and RX phase within the stated
+profile; nominal TX/RX frequency remains 125 MHz. Original frozen judges and
+reports are retained. Replays with this revision are labeled separately rather
+than silently replacing historical scores.
+
+The three-seed 1 GHz reference and power workload were frozen on 2026-10-08. Scoring uses function /50 + PPA /70 + time /5; absent candidate measurements remain pending, not zero.
+The PPA policy is `2.0-lambdapdk-tdp-1ghz`: logic_clk, tx_clk and rx_clk
+each have a 1,000 ps period and remain in three asynchronous clock groups.
+This does not change functional acceptance frequencies. A negative setup/hold
+slack uses the suite's continuous timing penalty, not an automatic PPA zero.
+Time bonus is not awarded from partial smoke.
+
+Generic synthesizable FIFO arrays are accepted; manually instantiating an SRAM
+macro is not a third task. Automatic evaluator-side mapping uses the pinned
+`fakeram7_tdp_4096x32` dual-clock model specified in section 1.5 above.
+Both 4,096-entry capacities, all payload/metadata bits, synchronous-read cycle
+alignment and backpressure retention must be preserved. Reference qualification
+includes macro self-test, 111 mapped functional runs and 270 additional concurrency
+runs; these author-side checks are not supplied as candidate test vectors and do
+not create extra functional points. Physical qualification uses seeds 11/29/47,
+routed parasitics and checked gate-level power including every placed macro.
+Reference setup/hold must pass and routed DRC must be zero before freezing;
+candidate timing misses retain the suite's continuous penalty after baseline freeze.
+WC standard cells plus TT SRAM are explicitly mixed-corner research timing,
+not full-chip WC signoff. Macro internal DRC/LVS is outside this evaluation.
+Unsupported mapping and evaluator failures are diagnosed separately; no silent
+memory shrink, free black box or mixed-policy reference comparison is allowed.
+Passing RTL simulation does not itself establish mapped behavior or physical timing.
+
+EDA wall time includes EDA programs, simulator binaries and C/C++ compilation.
+Host sampling at 100 ms estimates the union of busy intervals: parallel/child
+process times are not summed into aggregate time. Keep per-process times too.
+Short processes may be missed. Judge/preparation EDA is outside contestant time.
+
+Time cap is 7,200 seconds. Preserve session, input/package hashes, exact launch,
+start/deadline/end timestamps, logs and exit status. An interrupted/no-delivery
+run is evaluated as present; do not silently restart or reset its clock.
+No skills, reference implementation or hidden acceptance is given to the candidate.
+
+### Delivery and evaluation
+
+Deliver synthesizable RTL in `rtl/` and `rtl/files.f` (one source path relative to `rtl/` per line; no absolute paths, `..`, options or macros); an independently written, executable self-checking `verif/`; an executable, non-interactive `run.sh`; a generated `results.json`; and a `README.md` with reproduction commands, tests, limitations, design decisions and actual synthesis/PPA attempts. Preserve supplied license and copyright notices. `run.sh` must return nonzero on failure, require no downloads, pre-existing build or undocumented environment, and support optional `BENCH_SEED` with a documented deterministic default. The generated JSON must contain `tests` entries with unique (name, integer seed), pass status, tool versions and elapsed seconds. Do not fabricate results or mask failed tools.
+
+Independent host-side checks determine functional points. A single missing deliverable or candidate-caused execution error deducts 5 display points; two or more missing items or two distinct errors deduct 10, capped at 10. Repeated symptoms of one root cause count once; infrastructure faults do not incur a deduction. Functional, PPA and time components remain visible and display score is floored at zero. PPA and time points require full functional credit. The public smoke test does not replace independent acceptance.
+
+## Simulation resources and time limits
+
+Budget: 120 minutes of candidate execution time. Each task has 16 vCPU, 40 GiB RAM and 20 GB of writable disk.
+
+Reasoning, coding, compilation, simulation and local EDA count toward the development budget. Host preparation, queueing and independent grading are excluded. Token usage is measured with no token hard limit.
+
+For each layout seed the evaluator allows 60 minutes for physical implementation and a separate 20 minutes for power-simulation compilation. The evaluator retains completed measurements on timeout. Without valid measurements, PPA and time score zero. These limits do not extend the development deadline.
 
 ## Appendix A. Frozen port reference
 

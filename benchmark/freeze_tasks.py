@@ -173,12 +173,8 @@ def contracts(task: str, root: Path = ROOT) -> dict:
     sources = yaml.safe_load((root / "benchmark/sources.lock.yaml").read_text())
     rules = read("evaluator/score_rules.json", root)
     row = next(row for row in manifest["tasks"] if row["id"] == task)
-    metadata = yaml.safe_load((root / f"benchmark/tasks/{task}/task.yaml").read_text())
     if row.get("status") != "frozen":
         raise ValueError(f"{task} status is not frozen")
-    for key in ("id", "title", "level_hypothesis", "origin", "time_limit_minutes"):
-        if row[key] != metadata[key]:
-            raise ValueError(f"{task} manifest/task metadata mismatch: {key}")
     baseline = read("benchmark/ppa-baselines.json", root)["tasks"][task]
     if baseline.get("qualification_status") != "qualified_1ghz" or \
             source_hash(root / f"evaluator/reference/{task}") != baseline["source_sha256"]:
@@ -238,7 +234,7 @@ def contracts(task: str, root: Path = ROOT) -> dict:
 
 def build(task: str, root: Path = ROOT) -> dict:
     return {"schema_version": 1, "task_id": task, "status": "frozen",
-            "publication_date": "2026-10-09", "resource_policy_revision": "2026-10-21",
+            "publication_date": "2026-10-09", "resource_policy_revision": "2026-12-18",
             "scope": "task-level; not a suite-wide release",
             "baseline_authority": f"benchmark/ppa-baselines.json#tasks.{task}",
             "reference_source_sha256": source_hash(root / f"evaluator/reference/{task}"),
