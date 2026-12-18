@@ -110,6 +110,10 @@ def docker_command(config: RunnerConfig, task_dir: Path, runtime: AdapterRuntime
             raise ValueError(f"duplicate mount target: {mount.target}")
         seen_targets.add(mount.target)
         command += ["-v", _mount_arg(mount)]
+    # A mounted Verilator may have been built with ccache on the host.
+    # An empty OBJCACHE lets verilated.mk look for it on the container PATH.
+    if not any(value.startswith("OBJCACHE=") for value in runtime.environment):
+        command += ["-e", "OBJCACHE="]
     for value in runtime.environment:
         if "=" not in value or value.split("=", 1)[0] in {"HOME", "PATH"}:
             raise ValueError(f"invalid adapter environment entry: {value}")

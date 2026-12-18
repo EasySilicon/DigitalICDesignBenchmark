@@ -58,6 +58,20 @@ class RunnerContainerTest(unittest.TestCase):
             self.assertNotIn("MAX_OUTPUT_TOKENS", joined)
             self.assertNotIn("--max-budget-usd", joined)
 
+    def test_verilator_cache_defaults_to_container_discovery(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            config, task = self.config(root), self.task(root)
+            for environment, expected in (((), "OBJCACHE="),
+                                          (("CCACHE_DIR=/tmp/ccache",), "OBJCACHE="),
+                                          (("OBJCACHE=/opt/cache",), "OBJCACHE=/opt/cache")):
+                with self.subTest(environment=environment):
+                    runtime = AdapterRuntime("true", environment=environment)
+                    command = docker_command(config, task, runtime, "candidate", cpus=2, memory_gib=4)
+                    env = [command[i + 1] for i, arg in enumerate(command[:-1]) if arg == "-e"]
+                    self.assertEqual([v for v in env if v.startswith("OBJCACHE=")], [expected])
+                    self.assertTrue(set(environment).issubset(env))
+
     def test_antigravity_nested_sandbox_keeps_outer_container_unprivileged(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
