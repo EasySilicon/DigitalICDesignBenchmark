@@ -2,7 +2,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from t08_power_probe import (activity_window, checked_operations, checked_macro_power,
+from evaluator.physical.T08.power import (activity_window, checked_operations, checked_macro_power,
                              sanitize_openroad_vcd_identifiers)
 
 

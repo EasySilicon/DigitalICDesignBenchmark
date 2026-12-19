@@ -1,23 +1,25 @@
 """Regression checks for T10 hidden MX overflow and cancellation vectors."""
 
 import unittest
+import json
+import hashlib
 from copy import deepcopy
 import subprocess
 import tempfile
 from pathlib import Path
 from unittest.mock import patch
 
-from runner_t10 import (Case, GROUP_COUNTS, LEGACY_GROUP_COUNTS, WIDTH, generate_cases,
+from evaluator.tasks.T10.vectors import (Case, GROUP_COUNTS, LEGACY_GROUP_COUNTS, WIDTH, generate_cases,
                         cancellation_cases, parse_output)
-from t10_score_evidence import systolic_passed
-from runner_t10_stream import compile_hierarchical, stream_cases, functional_passed
-from matmul_oracle import MAX_F32, dot_terms, expected_dot
-from score_run import load_rules, score_functional
-from t10_structure_check import _paths
-from t10_fast_oracle import check_output_fast
-from runner_t10 import check_output
-from make_t10_power_vectors import generate as generate_power_cases
-from t10_mutation_regression import MUTATIONS, calibration_cases, materialize, witness
+from evaluator.tasks.T10.score_evidence import systolic_passed
+from evaluator.tasks.T10.check import compile_hierarchical, stream_cases, functional_passed
+from benchmark.tasks.T10.public.matmul_oracle import MAX_F32, dot_terms, expected_dot
+from evaluator.common.scoring import load_rules, score_functional
+from evaluator.tasks.T10.structure import _paths
+from evaluator.tasks.T10.fast_oracle import check_output_fast
+from evaluator.tasks.T10.vectors import check_output
+from evaluator.tasks.T10.power_vectors import create, generate as generate_power_cases
+from evaluator.tasks.T10.mutation import MUTATIONS, calibration_cases, materialize, witness
 
 
 class T10ScaleGenerationTest(unittest.TestCase):
@@ -132,7 +134,7 @@ class T10ScaleGenerationTest(unittest.TestCase):
         first = subprocess.CompletedProcess(command, 1, "-DVM_TRACE=\n",
                                             "error: #if with no expression")
         second = subprocess.CompletedProcess(command, 0, "compiled", "")
-        with patch("runner_t10_stream.subprocess.run", side_effect=[first, second]) as run:
+        with patch("evaluator.tasks.T10.check.subprocess.run", side_effect=[first, second]) as run:
             result, build, transcript = compile_hierarchical(command, Path("/tmp/t10_build"))
         self.assertEqual(result.returncode, 0)
         self.assertEqual(build, Path("/tmp/t10_build_trace"))
@@ -212,7 +214,7 @@ class T10ScaleGenerationTest(unittest.TestCase):
         self.assertEqual(case.group, "MM-PROTO")
         log = "MM_CASE 0 1 1 1 16\n" + "".join(
             f"MM_ROW 0 {row} {0:0256x}\n" for row in range(16))
-        with patch("runner_t10.check_output", return_value=["wrong C[0][0]"]):
+        with patch("evaluator.tasks.T10.vectors.check_output", return_value=["wrong C[0][0]"]):
             groups, _ = parse_output(log, [case], {"passed": True})
         self.assertEqual(groups["MM-PROTO"]["cases_passed"], 0)
 
@@ -244,7 +246,7 @@ class T10ScaleGenerationTest(unittest.TestCase):
                     if case.group == "MM-PROTO")
         log = "MM_CASE 0 1 0 1 16\n" + "".join(
             f"MM_ROW 0 {row} {0:0256x}\n" for row in range(16))
-        with patch("runner_t10.check_output", return_value=[]):
+        with patch("evaluator.tasks.T10.vectors.check_output", return_value=[]):
             groups, _ = parse_output(log, [case], {"passed": True},
                                      require_timing=True)
         self.assertEqual(groups["MM-PROTO"]["cases_passed"], 0)
@@ -272,7 +274,7 @@ class T10ScaleGenerationTest(unittest.TestCase):
             f"MM_ROW 0 {row} {0:0256x}\n" for row in range(16))
         log += "MM_STREAM input_bubble_phases=00000000000000 finished=1\n"
         log += "%Fatal: pre-backpressure phase did not drain\n"
-        with patch("runner_t10.check_output", return_value=[]):
+        with patch("evaluator.tasks.T10.vectors.check_output", return_value=[]):
             groups, failures = parse_output(log, [case], {"passed": True},
                                              require_timing=True)
         self.assertEqual(groups["MM-INT"]["cases_passed"], 1)
@@ -296,6 +298,14 @@ class T10ScaleGenerationTest(unittest.TestCase):
                         if phase == mode + 1]
             self.assertEqual(len(selected) * WIDTH[mode], 128)
             self.assertEqual({case.mode for case in selected}, {mode})
+
+    def test_power_workload_manifest_matches_scoring_baseline(self) -> None:
+        baseline = Path(__file__).resolve().parents[2] / 'benchmark/ppa-baselines.json'
+        expected = json.loads(baseline.read_text())['tasks']['T10']['workload_sha256']
+        with tempfile.TemporaryDirectory() as tmp:
+            output = Path(tmp)
+            create(output)
+            self.assertEqual(hashlib.sha256((output / 'manifest.json').read_bytes()).hexdigest(), expected)
 
     def test_power_workload_all_output_points_are_finite(self) -> None:
         cases, _ = generate_power_cases(20260925)

@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from ppa_probe import T08_IO_DOMAINS, constraint_text, write_config
+from evaluator.physical.route import T08_IO_DOMAINS, constraint_text, write_config
 
 
 class T08ConstraintsTest(unittest.TestCase):

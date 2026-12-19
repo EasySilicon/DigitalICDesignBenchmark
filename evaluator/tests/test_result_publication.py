@@ -2,7 +2,7 @@
 import copy
 import unittest
 
-from result_publication import final_summary, final_task, task_record
+from evaluator.common.publication import final_summary, final_task, task_record
 
 
 def sample_summary():

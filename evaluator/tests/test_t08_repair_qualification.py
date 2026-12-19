@@ -1,8 +1,8 @@
 from __future__ import annotations
 
 import unittest
-from evaluator.t08_check import GROUPS
-from evaluator.t08_repair_qualification import FAULTS, VARIANTS, inject
+from evaluator.tasks.T08.check import GROUPS
+from evaluator.tasks.T08.repair_qualification import FAULTS, VARIANTS, inject
 
 
 class T08RepairQualificationTest(unittest.TestCase):

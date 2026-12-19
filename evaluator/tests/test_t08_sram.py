@@ -5,8 +5,8 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from ppa_probe import write_config, report_fields
-from t08_sram import contract, validated_mapping, CELL, MACRO_SIM, sha256
+from evaluator.physical.route import write_config, report_fields
+from evaluator.physical.T08.sram import contract, validated_mapping, CELL, MACRO_SIM, sha256
 
 
 class SramPolicyTest(unittest.TestCase):

@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from evaluator.elf_image import MEMORY_BASE, MEMORY_SIZE, TOHOST, load_elf
+from evaluator.tasks.T09.elf_image import MEMORY_BASE, MEMORY_SIZE, TOHOST, load_elf
 
 
 def make_elf(path: Path, segments: list[tuple[int, bytes, int]],

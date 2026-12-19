@@ -1,13 +1,9 @@
 """Integer-exact PE activity averaging and full-instance coverage checks."""
-import importlib.util
 from pathlib import Path
 import tempfile
 import unittest
 
-PATH = Path(__file__).resolve().parents[1] / "physical/T10/merge_pe_saif.py"
-SPEC = importlib.util.spec_from_file_location("t10_merge_pe_saif", PATH)
-MODULE = importlib.util.module_from_spec(SPEC)
-SPEC.loader.exec_module(MODULE)
+from evaluator.physical.T10 import merge_pe_saif as MODULE
 
 
 class PeSaifTest(unittest.TestCase):
@@ -52,7 +48,7 @@ class PeSaifTest(unittest.TestCase):
             self.merge(self.source(unknown=True))
 
     def test_hierarchy_discovery_requires_exactly_256_pes(self):
-        from t10_candidate_power import validate_paths
+        from evaluator.physical.T10.gate import validate_paths
 
         source = 'module npu_systolic_matmul_16x16();\n'
         source += ''.join(f' t10_reference_pe p{i} ();\n' for i in range(256))

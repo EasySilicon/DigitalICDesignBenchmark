@@ -2,6 +2,7 @@
 from contextlib import redirect_stderr
 from dataclasses import replace
 import io
+import hashlib
 import json
 from pathlib import Path
 import subprocess
@@ -10,13 +11,14 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import Mock, patch
 
-from evaluator import grading, physical_budget, physical_grading as ppa, power_compile_budget
-from evaluator.delivery_policy import assessment
-from evaluator.score_run import load_rules
-from evaluator import grade as cli
+from evaluator.common import grading
+from evaluator.physical import budget as physical_budget, grading as ppa, power_budget as power_compile_budget
+from evaluator.common.delivery_policy import assessment
+from evaluator.common.scoring import load_rules
+import evaluator.grade as cli
 from evaluator.grade import TASKS
 from evaluator.public_check import sources_from_filelist
-from evaluator.task_registry import mac_groups
+from evaluator.tasks.registry import mac_groups
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -37,6 +39,25 @@ class ReferenceLayoutTest(unittest.TestCase):
             with self.subTest(task=task):
                 self.assertTrue(sources_from_filelist(references / task))
 
+    def test_each_reference_has_one_qualification_bound_to_the_baseline(self):
+        evaluator = ROOT / "evaluator"
+        self.assertFalse(list(evaluator.glob("*.json")))
+        self.assertTrue((evaluator / "common/score_rules.json").is_file())
+        baselines = json.loads((ROOT / "benchmark/ppa-baselines.json").read_text())["tasks"]
+        for task in TASKS:
+            with self.subTest(task=task):
+                reference = evaluator / "reference" / task
+                self.assertEqual({p.name for p in reference.glob("*.json")}, {"qualification.json"})
+                record = json.loads((reference / "qualification.json").read_text())
+                self.assertEqual(record["task_id"], task)
+                self.assertEqual(record["source_sha256"], baselines[task]["source_sha256"])
+                if task <= "T07":
+                    # These seven baselines identify the sole RTL file by its content hash.
+                    source, = sources_from_filelist(reference)
+                    self.assertEqual(hashlib.sha256(source.read_bytes()).hexdigest(), record["source_sha256"])
+                    self.assertEqual(record["eligible_mutants"], record["killed_mutants"])
+                    self.assertEqual(set(record["reference_groups"]), set(passing(task)["groups"]))
+
     def test_rtl_power_probes_use_the_qualified_hidden_bench(self):
         for n in range(1, 8):
             task = f"T{n:02d}"
@@ -44,7 +65,7 @@ class ReferenceLayoutTest(unittest.TestCase):
                 trial = SimpleNamespace(repo=ROOT, task=task)
                 _, args = ppa.rtl_workload(trial, {"seed": 11})
                 bench = args[args.index("--testbench") + 1]
-                qualification = json.loads((ROOT / f"evaluator/t{n:02d}_qualification.json").read_text())
+                qualification = json.loads((ROOT / f"evaluator/reference/{task}/qualification.json").read_text())
                 self.assertEqual(bench, ROOT / "evaluator" / qualification["hidden_tb_path"])
                 ppa.verify_workload(bench, qualification["hidden_tb_sha256"])
 
@@ -79,9 +100,9 @@ class GradingTest(unittest.TestCase):
         self.assertEqual(set(TASKS), set(load_rules()["tasks"]))
         for index in range(1, 8):
             t = self.trial(f"T{index:02d}")
-            with patch("evaluator.task_registry.import_module") as module:
+            with patch("evaluator.tasks.registry.import_module") as module:
                 TASKS[t.task].functional(t)
-                module.assert_called_once_with(t.task.lower() + "_check")
+                module.assert_called_once_with(f"evaluator.tasks.{t.task}.check")
                 module.return_value.run.assert_called_once_with(t.submission, 20260927 if index == 1 else 20260928)
 
     def test_independent_functional_only_uses_answer_and_current_judge(self):
@@ -148,7 +169,7 @@ class GradingTest(unittest.TestCase):
     def test_mac_compile_failure_is_not_111_failed_simulations(self):
         trial = self.trial("T08")
         failed = subprocess.CompletedProcess([], 1, stdout="", stderr="compiler failed")
-        with patch("evaluator.t08_check.subprocess.run", return_value=failed):
+        with patch("evaluator.tasks.T08.check.subprocess.run", return_value=failed):
             with self.assertRaisesRegex(RuntimeError, "attribution required"):
                 grading.grade(trial, TASKS["T08"])
         self.assertFalse((trial.output / "report.json").exists())
@@ -273,7 +294,7 @@ class GradingTest(unittest.TestCase):
             grading.atomic_json(work / item["model"] / f"seed{seed}/physical_budget.json", receipt)
             return {"exit_code": 0}, {}
 
-        with patch("t10_physical_with_slang.physical", side_effect=complete), patch.object(ppa, "_hybrid_power") as power:
+        with patch("evaluator.physical.T10.resources.physical", side_effect=complete), patch.object(ppa, "_hybrid_power") as power:
             evidence = ppa.hybrid(t, {}, source, report)
         self.assertEqual([r["layout_seed"] for r in evidence.physical], list(t.seeds))
         power.assert_called_once()

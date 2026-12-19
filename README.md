@@ -87,7 +87,7 @@ Full specifications & policies: [evaluation & ranking](benchmark/README.en.md#ev
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r env/requirements-spec.txt
 python3 env/check_env.py --profile spec
-python3 benchmark/validate_spec.py
+python3 benchmark/tasks/validate_spec.py
 ```
 
 See [env/README.en.md](env/README.en.md) for the full open-source EDA toolchain, pinned sources, and `--profile functional` / `--profile ppa` checks.
@@ -96,11 +96,11 @@ See [env/README.en.md](env/README.en.md) for the full open-source EDA toolchain,
 
 ```bash
 python3 evaluator/public_check.py T03 /path/to/submission     # Public DUT-port smoke test
-python3 evaluator/t03_check.py /path/to/submission            # Independent functional check (--reference verifies setup)
-python3 evaluator/delivery_check.py T03 /path/to/submission   # Self-test & delivery contract check
+python3 evaluator/tasks/T03/check.py /path/to/submission            # Independent functional check (--reference verifies setup)
+python3 evaluator/common/delivery_check.py T03 /path/to/submission   # Self-test & delivery contract check
 ```
 
-See [evaluator/README.en.md](evaluator/README.en.md) and [evaluator/T10_EVALUATION.md](evaluator/T10_EVALUATION.md) for all tasks, T09/T10 entry points, and PPA scoring scripts.
+See [evaluator/README.en.md](evaluator/README.en.md) and [evaluator/tasks/T10/README.md](evaluator/tasks/T10/README.md) for all tasks, T09/T10 entry points, and PPA scoring scripts.
 
 ### 3. Run agent evaluations
 

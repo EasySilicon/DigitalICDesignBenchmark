@@ -1,0 +1,174 @@
+{
+  "task_id": "T09",
+  "qualification_date": "2026-10-09T10:36:41.214965+08:00",
+  "source_sha256": "b1f384af97b3d69f56b8e91e30033b9a07ba9061b45ab746f0aaf4c1edb7cddb",
+  "seed": 20260928,
+  "reference_groups": {
+    "CPU-ACT": {
+      "passed": 45,
+      "total": 45
+    },
+    "CPU-DIR-INT": {
+      "passed": 24,
+      "total": 24
+    },
+    "CPU-DIR-MEM": {
+      "passed": 20,
+      "total": 20
+    },
+    "CPU-DIR-HAZ": {
+      "passed": 24,
+      "total": 24
+    },
+    "CPU-DIR-TRAP": {
+      "passed": 28,
+      "total": 28
+    },
+    "CPU-DIR-CSR": {
+      "passed": 16,
+      "total": 16
+    },
+    "CPU-DIFF-INT": {
+      "passed": 34,
+      "total": 34
+    },
+    "CPU-DIFF-MEM": {
+      "passed": 33,
+      "total": 33
+    },
+    "CPU-DIFF-TRAP": {
+      "passed": 33,
+      "total": 33
+    },
+    "CPU-PIPE-HAZ": {
+      "passed": 8,
+      "total": 8
+    },
+    "CPU-PIPE-FLUSH": {
+      "passed": 8,
+      "total": 8
+    },
+    "CPU-PIPE-MEM": {
+      "passed": 80,
+      "total": 80
+    },
+    "CPU-PIPE-RESET": {
+      "passed": 4,
+      "total": 4
+    },
+    "CPU-PIPE-LAT": {
+      "passed": 64,
+      "total": 64
+    },
+    "CPU-PIPE-CYCLES": {
+      "passed": 22,
+      "total": 22
+    }
+  },
+  "functional_total_normalized": 50,
+  "eligible_mutants": 21,
+  "killed_mutants": 21,
+  "timing": {
+    "phase": "run",
+    "timing_policy": "port_timing_v1",
+    "rtl_sha256": {
+      "ref.sv": "e7d93ba595d9ebb3fcec4a93f230226fb3c737d2f579bd339082439fc0302e6d"
+    },
+    "outcomes": [
+      {
+        "name": "continuous_addi",
+        "passed": true
+      },
+      {
+        "name": "alu_rs1_gap0_response1_ready0",
+        "passed": true
+      },
+      {
+        "name": "alu_rs2_gap0_response1_ready0",
+        "passed": true
+      },
+      {
+        "name": "alu_both_gap0_response1_ready0",
+        "passed": true
+      },
+      {
+        "name": "alu_rs1_gap1_response1_ready0",
+        "passed": true
+      },
+      {
+        "name": "alu_rs1_gap2_response1_ready0",
+        "passed": true
+      },
+      {
+        "name": "x0_gap0_response1_ready0",
+        "passed": true
+      },
+      {
+        "name": "load_rs1_gap0_response1_ready0",
+        "passed": true
+      },
+      {
+        "name": "load_rs1_gap0_response8_ready0",
+        "passed": true
+      },
+      {
+        "name": "load_rs1_gap0_response1_ready3",
+        "passed": true
+      },
+      {
+        "name": "load_rs2_gap0_response1_ready0",
+        "passed": true
+      },
+      {
+        "name": "load_rs2_gap0_response8_ready0",
+        "passed": true
+      },
+      {
+        "name": "load_rs2_gap0_response1_ready3",
+        "passed": true
+      },
+      {
+        "name": "load_both_gap0_response1_ready0",
+        "passed": true
+      },
+      {
+        "name": "load_both_gap0_response8_ready0",
+        "passed": true
+      },
+      {
+        "name": "load_both_gap0_response1_ready3",
+        "passed": true
+      },
+      {
+        "name": "load_store_gap0_response1_ready0",
+        "passed": true
+      },
+      {
+        "name": "load_store_gap0_response8_ready0",
+        "passed": true
+      },
+      {
+        "name": "load_store_gap0_response1_ready3",
+        "passed": true
+      },
+      {
+        "name": "load_branch_gap0_response1_ready0",
+        "passed": true
+      },
+      {
+        "name": "load_branch_gap0_response8_ready0",
+        "passed": true
+      },
+      {
+        "name": "load_branch_gap0_response1_ready3",
+        "passed": true
+      }
+    ]
+  },
+  "evidence_record_sha256": "fb36c9d1326628e184b92d8d055fb969d0c8ea6f81b10333f7e545265f36a564",
+  "reference_check_sha256": {
+    "functional.json": "ed1e1852b8e396503068cafe753ca02c0b7501624392744e9ea1d431584e0d61",
+    "timing.json": "69353aca6daa82f3512cb49c4a086791b40933749d546435f86cc103d0b49750",
+    "mutations.json": "4e9af4df8479c221d3718df757dfbbcec6a6a9dcd405b8141147ec341f44833f"
+  }
+}

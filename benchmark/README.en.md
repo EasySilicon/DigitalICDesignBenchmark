@@ -11,9 +11,9 @@ The current suite is `ic-delivery-rtl-v0.3`, still a pre-release suite. All ten 
 | Subject | Authoritative source |
 | --- | --- |
 | Task behavior, interfaces, legal inputs and acceptance | `task.md` in English and `task.zh-CN.md` in Chinese. |
-| Development budgets, resources and task weights | [manifest.yaml](manifest.yaml) |
+| Task inventory, development budgets and resources | [manifest.yaml](manifest.yaml) |
 | Delivery and deductions | [candidate-rules.md](candidate-rules.md), [Delivery deductions](scoring-policy.md#delivery-contract-deductions) |
-| Scoring | [score_rules.json](../evaluator/score_rules.json), [score_run.py](../evaluator/score_run.py) and current budget wrappers |
+| Scoring and task weights | [score_rules.json](../evaluator/common/score_rules.json), [evaluator/common/scoring.py](../evaluator/common/scoring.py) |
 | Reference PPA values | [ppa-baselines.json](ppa-baselines.json) |
 | Running the suite | [Runner](runner/README.en.md), [environment setup](../env/README.en.md), [source lock](sources.lock.yaml) |
 
@@ -40,9 +40,9 @@ Top modules, ports, parameters, clock/reset and handshake semantics come from th
 
 The evaluator drives and observes the specified DUT ports with independent stimulus and expected results. It does not use candidate `run.sh` or self-reported PASS as the RTL oracle. Candidate self-tests, public smoke and independent acceptance are separate checks.
 
-Failures retain points from independently passing groups under the [scoring map](../evaluator/score_rules.json). T05 includes CDC structure checks; T10 includes the full 256-PE mesh, local accumulation, resource and sustained-throughput checks. A passing single PE does not qualify the full DUT. V1 T10 uses the strict `exact-dot-v1` numerical rules.
+Failures retain points from independently passing groups under the [scoring map](../evaluator/common/score_rules.json). T05 includes CDC structure checks; T10 includes the full 256-PE mesh, local accumulation, resource and sustained-throughput checks. A passing single PE does not qualify the full DUT. V1 T10 uses the strict `exact-dot-v1` numerical rules.
 
-Executable entry points are documented in [evaluator](../evaluator/README.en.md). See [T09 acceptance](tasks/T09/task.md#acceptance-and-scoring) and the [NPU plan](../evaluator/npu-validation.md) for task-specific requirements.
+Executable entry points are documented in [evaluator](../evaluator/README.en.md). See [T09 acceptance](tasks/T09/task.md#acceptance-and-scoring) and [T10 acceptance](tasks/T10/task.md#acceptance-and-scoring) for task-specific requirements. The [T10 evaluation guide](../evaluator/tasks/T10/README.md) covers regression tests and physical measurements.
 
 ## Delivery
 
@@ -134,7 +134,7 @@ P_base  = min(70, 35 × R(A_ref/A)^0.35 × R(D_ref/D_eff)^0.35 × R(E_ref/E)^0.3
 PPA     = P_base × (T/D_setup)^4 × (0.5 if any DRC violations, otherwise 1)
 ```
 
-The reference receives 35/70. Candidate negative slack is penalized continuously and DRC halves the result. Valid complete measurements, activity annotation and provenance remain mandatory. Current candidates use budget wrappers; frozen legacy entry points are for historical baseline replay only. See the [current entry points](scoring-policy.md#所有题目的功耗仿真编译时限).
+The reference receives 35/70. Candidate negative slack is penalized continuously and DRC halves the result. Valid complete measurements, activity annotation and provenance remain mandatory. See the [current entry points](scoring-policy.md#所有题目的功耗仿真编译时限).
 
 ## Domain and difficulty coverage
 

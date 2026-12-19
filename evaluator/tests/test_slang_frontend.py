@@ -6,13 +6,13 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-import slang_frontend as frontend
-import route_with_slang as route
-import t10_structure_with_slang as structure
-import t10_candidate_physical as physical
-import t10_physical_with_slang as current_physical
-import t10_power_with_slang as current_power
-import run_t10_candidate_40g as backend
+import evaluator.physical.slang_frontend as frontend
+import evaluator.physical.route as route
+import evaluator.tasks.T10.structure as structure
+import evaluator.physical.T10.route as physical
+import evaluator.physical.T10.resources as current_physical
+import evaluator.physical.T10.gate as current_power
+import evaluator.physical.T10.resources as backend
 
 
 class FrontendTests(unittest.TestCase):
@@ -71,7 +71,7 @@ endmodule
                 design = json.loads(output.read_text())['modules']
                 self.assertEqual([c['type'] for c in design['top']['cells'].values()], ['pe', 'pe'])
                 self.assertEqual(len(design['pe']['ports']['q']['bits']), 12)
-                self.assertTrue(any(c['type'] in structure.frozen.FLOP_TYPES
+                self.assertTrue(any(c['type'] in structure.FLOP_TYPES
                                     for c in design['pe']['cells'].values()))
                 # Parameter overrides and both helper bodies survive staging.
                 for instance in ('combine', 'reorder'):
@@ -113,27 +113,28 @@ endmodule
                     for child, parent in (('z', 'x'), ('reset', 'r'), ('out', 'y')):
                         self.assertEqual(cell['connections'][child],
                                          modules['top']['ports'][parent]['bits'])
-                    self.assertTrue(any(c['type'] in structure.frozen.FLOP_TYPES
+                    self.assertTrue(any(c['type'] in structure.FLOP_TYPES
                                         for c in modules['leaf']['cells'].values()))
 
-    def test_small_unmeasured_parent_uses_guarded_frontend_path_too(self):
-        import t10_candidate_power as power
-        with tempfile.TemporaryDirectory() as temp:
-            out=Path(temp);(out/'build').mkdir()
-            parent=out/'build/Vnpu_systolic_matmul_16x16__hierMkArgs.f'
-            parent.write_text('--cc\n--top-module-encoded npu_systolic_matmul_16x16\nactual.v\n')
-            child=out/'build/Vnpu_pe__hierMkArgs.f';child.write_text('--cc\nactual_pe.v\n')
-            execute=lambda *args:None
-            def staged(command,sources,bench,directory,run,cwd):
-                run(['verilator','-f',str(parent)],out/'actual_npu_systolic_matmul_16x16.log',Path('/repo'))
-                run(['verilator','-f',str(child)],out/'actual_npu_pe.log',Path('/repo'))
-            def measure():power.staged_build([],[],None,out,execute,Path('/repo'))
-            with patch.object(current_power,'executable',return_value=Path('/tool/yosys-slang')), \
-                    patch.object(power,'staged_build',side_effect=staged), \
-                    patch.object(power,'measure',side_effect=measure):
-                current_power.measure()
-            self.assertIn('-O0',parent.read_text().split())
-            self.assertNotIn('-O0',child.read_text().split())
+    def test_peripheral_mapping_binds_pe_and_permitted_memory_to_slang(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            ip = root / 'inputs.json'
+            ip.write_text(json.dumps(dict(pe_module='pe', layout_seed=29, source_sha256='rtl', variant='unit')))
+            with patch.object(current_power, 'active_records', return_value=(ip, None)), \
+                 patch.object(current_power, 'sources_from_filelist', return_value=[]), \
+                 patch.object(current_power, 'yosys_executable', return_value='yosys-test'), \
+                 patch.object(subprocess, 'run', side_effect=TimeoutError) as execute:
+                with self.assertRaisesRegex(ValueError, 'identity'):
+                    current_power.map_periphery(root, 'other', root, root, 29)
+                execute.assert_not_called()
+                with self.assertRaises(TimeoutError):
+                    current_power.map_periphery(root, 'rtl', root, root, 29)
+                self.assertIn('YOSYS_EXE=yosys-test', execute.call_args.args[0])
+                text = (root / 'peripheral_mapping.mk').read_text()
+                self.assertIn('export SYNTH_HDL_FRONTEND = slang', text)
+                self.assertIn('export SYNTH_BLACKBOXES = pe', text)
+                self.assertIn(f'export SYNTH_MEMORY_MAX_BITS = {structure.MAX_NON_PE_STATE_BITS}', text)
 
     def test_blackbox_local_metadata_is_normalized_without_changing_connections(self):
         shell='module top;\n'+''.join(
@@ -177,21 +178,6 @@ endmodule
                     with self.assertRaises(ValueError):
                         current_power.normalize_blackbox_parameters(broken,'pe',source)
 
-    def test_power_shell_frontend_retains_mapping_policy_and_restores_hooks(self):
-        import t10_candidate_power as power
-        original_write, original_which = power.write_new_or_same, shutil.which
-        with tempfile.TemporaryDirectory() as temp:
-            config=Path(temp)/'shell_area.mk'
-            def measure():
-                self.assertEqual(shutil.which('yosys'),'/tool/yosys-slang')
-                power.write_new_or_same(config,'export SYNTH_BLACKBOXES = candidate_pe\nexport ABC_AREA = 1\n')
-            with patch.object(current_power,'executable',return_value=Path('/tool/yosys-slang')), \
-                    patch.object(power,'measure',side_effect=measure):
-                current_power.measure()
-            self.assertEqual(config.read_text(),'export SYNTH_BLACKBOXES = candidate_pe\nexport ABC_AREA = 1\nexport SYNTH_HDL_FRONTEND = slang\nexport SYNTH_MEMORY_MAX_BITS = 306304\n')
-        self.assertIs(power.write_new_or_same,original_write)
-        self.assertIs(shutil.which,original_which)
-
     def setUp(self):
         frontend.yosys_command.cache_clear()
 
@@ -230,44 +216,36 @@ endmodule
     def test_route_enables_frontend_without_changing_physical_parameters(self):
         with tempfile.TemporaryDirectory() as temp:
             config=Path(temp)/'config.mk'
-            def run():
-                route.frozen.write_config(config,'serdes_rx_comma_aligner',[],Path('clock.sdc'),'',10,.6,'WC')
-                self.assertEqual(route.shutil.which('yosys'),'/tool/yosys-slang')
-                return 0
-            original=route.frozen.write_config
-            with patch.object(route,'executable',return_value=Path('/tool/yosys-slang')), \
-                    patch.object(route.frozen,'main',side_effect=run):
-                self.assertEqual(route.main(),0)
-            self.assertIs(route.frozen.write_config,original)
+            route.write_config(config,'serdes_rx_comma_aligner',[],Path('clock.sdc'),'',10,.6,'WC')
             text=config.read_text()
             for field in ('SYNTH_HDL_FRONTEND = slang','CORE_UTILIZATION = 10',
                           'PLACE_DENSITY = 0.6','CORNER = WC'):
                 self.assertIn(field,text)
 
     def test_structure_uses_slang_and_restores_native_runner(self):
-        original=structure.frozen.subprocess.run
-        def inspect(submission):
-            structure.frozen.subprocess.run(['yosys','-p','read_verilog -sv dut.sv; hierarchy -top top'])
+        original=structure.subprocess.run
+        def inspect(submission, execute):
+            execute(['yosys','-p','read_verilog -sv dut.sv; hierarchy -top top'])
             return {'passed':True}
         with patch.object(structure,'yosys_command',return_value=('/tool/yosys','-m','slang')), \
-                patch.object(structure.frozen,'inspect',side_effect=inspect), \
-                patch.object(structure.frozen.subprocess,'run',side_effect=[
+                patch.object(structure,'_inspect_netlist_source',side_effect=inspect), \
+                patch.object(structure.subprocess,'run',side_effect=[
                     subprocess.CompletedProcess([],1,'','syntax error'),
                     subprocess.CompletedProcess([],0,'','')]) as native:
             result=structure.inspect(Path('/submission'))
             self.assertTrue(result['passed'])
             self.assertIn('read_slang --keep-hierarchy --top ',native.call_args.args[0][-1])
-        self.assertIs(structure.frozen.subprocess.run,original)
+        self.assertIs(structure.subprocess.run,original)
 
     def test_structure_native_read_timeout_retries_slang_and_restores_runner(self):
-        original = structure.frozen.subprocess.run
-        def inspect(submission):
-            structure.frozen.subprocess.run(
+        original = structure.subprocess.run
+        def inspect(submission, execute):
+            execute(
                 ['yosys', '-p', 'read_verilog -sv dut.sv; hierarchy -top top'], timeout=180)
             return {'passed': True}
         with patch.object(structure, 'yosys_command', return_value=('/tool/yosys', '-m', 'slang')), \
-                patch.object(structure.frozen, 'inspect', side_effect=inspect), \
-                patch.object(structure.frozen.subprocess, 'run', side_effect=[
+                patch.object(structure,'_inspect_netlist_source', side_effect=inspect), \
+                patch.object(structure.subprocess, 'run', side_effect=[
                     subprocess.TimeoutExpired(['yosys'], 180),
                     subprocess.CompletedProcess([], 0, '', '')]) as native:
             result = structure.inspect(Path('/submission'))
@@ -277,20 +255,20 @@ endmodule
             self.assertEqual(native.call_args_list[0].kwargs['timeout'], 180)
             self.assertEqual(native.call_args_list[1].kwargs['timeout'],
                              structure.SLANG_NETLIST_TIMEOUT_SECONDS)
-        self.assertIs(structure.frozen.subprocess.run, original)
+        self.assertIs(structure.subprocess.run, original)
 
     def test_structure_does_not_retry_non_frontend_timeouts(self):
-        original = structure.frozen.subprocess.run
-        def inspect(submission):
-            structure.frozen.subprocess.run(['yosys', '-p', 'read_json design.json; opt_clean'])
+        original = structure.subprocess.run
+        def inspect(submission, execute):
+            execute(['yosys', '-p', 'read_json design.json; opt_clean'])
         with patch.object(structure, 'yosys_command', return_value=('/tool/yosys',)), \
-                patch.object(structure.frozen, 'inspect', side_effect=inspect), \
-                patch.object(structure.frozen.subprocess, 'run',
+                patch.object(structure,'_inspect_netlist_source', side_effect=inspect), \
+                patch.object(structure.subprocess, 'run',
                              side_effect=subprocess.TimeoutExpired(['yosys'], 180)) as native:
             with self.assertRaises(subprocess.TimeoutExpired):
                 structure.inspect(Path('/submission'))
             self.assertEqual(native.call_count, 1)
-        self.assertIs(structure.frozen.subprocess.run, original)
+        self.assertIs(structure.subprocess.run, original)
 
     def test_structure_stages_one_module_per_file_for_stable_pe_identity(self):
         with tempfile.TemporaryDirectory() as temp:
@@ -345,12 +323,12 @@ endmodule
                                     capture_output=True, text=True, timeout=60)
             self.assertEqual(result.returncode, 0, (result.stdout + result.stderr)[-3000:])
             modules = json.loads(output.read_text())['modules']
-            self.assertEqual(structure.frozen._reachable_instances(modules, 'top', 'pe'), 2)
+            self.assertEqual(structure._reachable_instances(modules, 'top', 'pe'), 2)
             cells = modules['top']['cells']
             ports = modules['top']['ports']
             self.assertEqual(cells['left']['connections']['x'], ports['a']['bits'])
             self.assertEqual(cells['right']['connections']['y'], ports['d']['bits'])
-            self.assertTrue(any(c['type'] in structure.frozen.FLOP_TYPES
+            self.assertTrue(any(c['type'] in structure.FLOP_TYPES
                                 for c in modules['pe']['cells'].values()))
 
     def test_structure_does_not_stub_a_module_with_preprocessor_macros(self):
@@ -458,15 +436,15 @@ endmodule
                                   capture_output=True,text=True,timeout=60)
             self.assertEqual(result.returncode,0,(result.stdout+result.stderr)[-3000:])
             design=json.loads(output.read_text())['modules']
-            self.assertEqual(structure.frozen._reachable_instances(design,'mesh','pe'),4)
+            self.assertEqual(structure._reachable_instances(design,'mesh','pe'),4)
             tiles=[design[cell['type']] for cell in design['mesh']['cells'].values()]
             self.assertEqual(sorted(len(t['ports']['x']['bits']) for t in tiles),[8,48])
             self.assertEqual(sorted(len(t['ports']['q']['bits']) for t in tiles),[64,192])
             self.assertEqual(sorted(sum(len(c['connections']['Q'])
-                for c in t['cells'].values() if c['type'] in structure.frozen.FLOP_TYPES)
+                for c in t['cells'].values() if c['type'] in structure.FLOP_TYPES)
                 for t in tiles),[8,48])
             # The four leaves must share one real registered PE body.
-            self.assertTrue(any(c['type'] in structure.frozen.FLOP_TYPES
+            self.assertTrue(any(c['type'] in structure.FLOP_TYPES
                                 for c in design['pe']['cells'].values()))
 
     def test_structure_stages_top_file_with_local_helper_module(self):
@@ -509,13 +487,13 @@ endmodule
             design=json.loads(output.read_text())
             # Candidate attributes must not make a dynamic store eligible.
             self.assertIn('ic_bcmk_static_array', design['modules']['arrays']['memories']['store']['attributes'])
-            self.assertEqual(structure.frozen._write_static_array_selection(design,selection),1)
+            self.assertEqual(structure._write_static_array_selection(design,selection),1)
             memories=design['modules']['arrays']['memories']
             self.assertEqual(memories['stages']['attributes']['ic_bcmk_static_array'],1)
             self.assertEqual(memories['store']['attributes']['ic_bcmk_static_array'],0)
             after=root/'after.json'
             result=subprocess.run(['yosys','-Q','-T','-p',
-                structure.frozen._static_register_array_script(checkpoint,after,selection,1)],
+                structure._static_register_array_script(checkpoint,after,selection,1)],
                 capture_output=True,text=True,timeout=60)
             self.assertEqual(result.returncode,0,result.stdout+result.stderr)
             module=json.loads(after.read_text())['modules']['arrays']
@@ -523,9 +501,9 @@ endmodule
             self.assertIn('store',module.get('memories',{}))
             self.assertTrue(any(c['type']=='$dffe' for c in module['cells'].values()))
             self.assertEqual(sum(len(c['connections']['Q']) for c in module['cells'].values()
-                                 if c['type'] in structure.frozen.FLOP_TYPES),32)
+                                 if c['type'] in structure.FLOP_TYPES),32)
             registers={bit:(cell,index) for cell in module['cells'].values()
-                       if cell['type'] in structure.frozen.FLOP_TYPES
+                       if cell['type'] in structure.FLOP_TYPES
                        for index,bit in enumerate(cell['connections']['Q'])}
             for index,bit in enumerate(module['ports']['y']['bits']):
                 cell,_=registers[bit]
@@ -580,12 +558,12 @@ endmodule
                 f'read_verilog -sv {source}; hierarchy -top b', interface_dir=Path(temp) / 'interfaces'))
 
     def test_structure_keeps_successful_existing_elaboration(self):
-        def inspect(submission):
-            structure.frozen.subprocess.run(['yosys','-p','read_verilog -sv dut.sv; hierarchy -top top'])
+        def inspect(submission, execute):
+            execute(['yosys','-p','read_verilog -sv dut.sv; hierarchy -top top'])
             return {'passed':True}
         with patch.object(structure,'yosys_command',return_value=('/tool/yosys','-m','slang')), \
-                patch.object(structure.frozen,'inspect',side_effect=inspect), \
-                patch.object(structure.frozen.subprocess,'run',return_value=subprocess.CompletedProcess([],0,'','')) as native:
+                patch.object(structure,'_inspect_netlist_source',side_effect=inspect), \
+                patch.object(structure.subprocess,'run',return_value=subprocess.CompletedProcess([],0,'','')) as native:
             self.assertTrue(structure.inspect(Path('/submission'))['passed'])
             native.assert_called_once()
             self.assertEqual(native.call_args.args[0][0],'yosys')
@@ -597,12 +575,10 @@ endmodule
             (submission/'rtl/dut.sv').write_text('module pe(input clk,rst_n); endmodule\n')
             proof=root/'structure.json';proof.write_text('{}\n')
             item=dict(model='glm-5.3',pe='pe',submission=submission,source_sha256='a'*64,structure=physical.artifact(proof))
-            def prepare(item,seed,work,orfs):
-                return physical.run_seed(item,seed,work,orfs,'baseline',memory_gib=40,allow_swap=True,prepare_only=True)
-            with patch.object(current_physical,'executable',return_value=Path('/tool/yosys-slang')), \
-                    patch.object(backend,'physical',side_effect=prepare), \
+            with patch.object(physical,'executable',return_value=Path('/tool/yosys-slang')), \
                     patch.object(physical.subprocess,'check_output',return_value='locked-version\n'):
-                result=current_physical.physical(item,11,root/'work',root/'orfs')
+                result=physical.run_seed(item,11,root/'work',root/'orfs','baseline',
+                                         memory_gib=40,allow_swap=True,prepare_only=True)
             command=result['command'];self.assertIn('MemoryMax=40G',command)
             self.assertIn('MemorySwapMax=infinity',command)
             self.assertIn('YOSYS_EXE=/tool/yosys-slang',command)

@@ -78,7 +78,7 @@ python3 evaluator/grade.py --config /path/to/local-runner.yaml --task T08
 
 如需接入外部评分器，设置 `grader.command` 参数列表，其中必须包含 `{task_id}`，并写入 `{grading}/report.json`。可用占位符为：`{task_id}`、`{trial_root}`、`{task_root}`、`{submission}`、`{grading}`、`{repo_root}`、`{frozen_repo}` 和 `{elapsed_seconds}`。认证、模型调用与评分命令互不共享目录。
 
-T10 的分组评分可通过 `score_run.py score_input.json --t10-functional-report functional.json`
+T10 的分组评分可通过 `evaluator/common/scoring.py score_input.json --t10-functional-report functional.json`
 或 `build_t10_score_input()` 绑定独立验收证据。该入口分别判断持续流安全门槛和其他组的数值通过情况，
 保留通过的 MM-SYSTOLIC 分数；完整数值验收仍是 PPA 与时间分的前提。
 

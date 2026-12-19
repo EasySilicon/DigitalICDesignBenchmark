@@ -1,18 +1,16 @@
 from pathlib import Path
-import sys
 import unittest
 import tempfile
 import shutil
 import subprocess
 from unittest.mock import patch
 
-sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
-from t10_candidate_power import annotation, validate_paths, run, run_unoptimized_periphery, check_connectivity, shell_target, qualified_shell, artifact, BACKEND, REPO
+from evaluator.physical.T10.gate import annotation, validate_paths, run, run_unoptimized_periphery, check_connectivity, shell_target, qualified_shell, artifact, BACKEND, REPO
 
 
 class CandidatePowerTest(unittest.TestCase):
     def test_default_optimized_compiler_does_not_receive_legacy_parent_o0(self):
-        from t10_candidate_power import gate_compile_runner
+        from evaluator.physical.T10.gate import gate_compile_runner
         with tempfile.TemporaryDirectory() as temp:
             root=Path(temp);build=root/'build';build.mkdir()
             arguments=build/'Vnpu_systolic_matmul_16x16__hierMkArgs.f'
@@ -33,8 +31,8 @@ class CandidatePowerTest(unittest.TestCase):
     @unittest.skipUnless(shutil.which('verilator'), 'Verilator is required')
     def test_staging_preserves_escaped_wrapper_instances_and_state(self):
         import json
-        from gate_helpers import hierblock
-        from staged_gate_build import build as staged_build
+        from evaluator.physical.T10.gate_helpers import hierblock
+        from evaluator.physical.T10.staged_gate_build import build as staged_build
         with tempfile.TemporaryDirectory() as temp:
             root=Path(temp);shell=root/'shell.v';pe=root/'pe.v';bench=root/'bench.sv'
             wrapper=r'\tile$parameter.0'
@@ -86,8 +84,8 @@ endmodule
 
     @unittest.skipUnless(shutil.which('verilator'), 'Verilator is required')
     def test_staging_keeps_shell_trace_disabled_and_measured_pe_trace_enabled(self):
-        from gate_helpers import hierblock, shell_trace_off
-        from staged_gate_build import build as staged_build
+        from evaluator.physical.T10.gate_helpers import hierblock, shell_trace_off
+        from evaluator.physical.T10.staged_gate_build import build as staged_build
         with tempfile.TemporaryDirectory() as temp:
             root=Path(temp)
             shell=root/'shell.v';pe=root/'pe.v';bench=root/'bench.sv'
@@ -139,12 +137,12 @@ endmodule
             original='--cc\n--top-module-encoded npu_systolic_matmul_16x16\n--assert\n--trace-saif\nactual.v\n'
             parent.write_text(original)
             command=['verilator','-f',str(parent)]
-            with patch('t10_candidate_power.run',return_value=1) as execute:
+            with patch('evaluator.physical.T10.gate.run',return_value=1) as execute:
                 run_unoptimized_periphery(command,out/'actual_npu_systolic_matmul_16x16.log',REPO)
                 execute.assert_called_once_with(command,out/'actual_npu_systolic_matmul_16x16.log',REPO)
             self.assertEqual(parent.read_text(),original+'\n-O0\n')
             child=build/'Vcandidate_pe__hierMkArgs.f';child.write_text('--cc\nactual_pe.v\n')
-            with patch('t10_candidate_power.run'):
+            with patch('evaluator.physical.T10.gate.run'):
                 run_unoptimized_periphery(['verilator','-f',str(child)],out/'actual_candidate_pe.log',REPO)
             self.assertEqual(child.read_text(),'--cc\nactual_pe.v\n')
             with self.assertRaisesRegex(ValueError,'measured PE'):
@@ -170,7 +168,7 @@ endmodule
                 qualified_shell(root,29,inputs)
 
     def test_opendb_checker_runs_inside_openroad_not_system_python(self):
-        with patch('t10_candidate_power.run') as execute:
+        with patch('evaluator.physical.T10.gate.run') as execute:
             check_connectivity(Path('final.odb'),Path('connectivity.json'),Path('connectivity.log'))
         execute.assert_called_once_with(['openroad','-exit','-no_init','-python',
             str(BACKEND/'check_connectivity_full.py'),'final.odb','connectivity.json'],
@@ -206,8 +204,8 @@ endmodule
 
     def test_native_children_do_not_inherit_a_va_cap(self):
         with tempfile.TemporaryDirectory() as temp:
-            with patch('t10_candidate_power.resource.setrlimit') as limit, \
-                 patch('t10_candidate_power.subprocess.run') as execute:
+            with patch('evaluator.physical.T10.gate.resource.setrlimit') as limit, \
+                 patch('evaluator.physical.T10.gate.subprocess.run') as execute:
                 run(['tool'],Path(temp)/'native.log',Path(temp))
             import resource
             limit.assert_called_once_with(resource.RLIMIT_AS,(resource.RLIM_INFINITY,resource.RLIM_INFINITY))

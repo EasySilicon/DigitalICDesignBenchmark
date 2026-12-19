@@ -10,21 +10,19 @@ import sys
 
 import yaml
 
-# Some frozen judges still import their peers as standalone modules.
-HERE = Path(__file__).resolve().parent
-REPO = HERE.parent
-sys.path[:0] = [str(REPO), str(HERE)]
+REPO = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(REPO))
 
 from benchmark.runner import SuiteRunner, load_config
 from benchmark.runner.config import MountConfig, readonly_mounts
 from benchmark.runner.container import DeliveryConfig
 from benchmark.runner.orchestrator import SNAPSHOT_DIRS, inventory
-from evaluator.grading import Trial, grade
-from evaluator.task_registry import TASKS
+from evaluator.common.grading import Trial, grade
+from evaluator.tasks.registry import TASKS
 
 
 def setup_worker():
-    os.environ["PYTHONPATH"] = os.pathsep.join((str(REPO), str(HERE)))
+    os.environ["PYTHONPATH"] = str(REPO)
     os.environ["PYTHONDONTWRITEBYTECODE"] = "1"
     os.environ.setdefault("OBJCACHE", "")
 

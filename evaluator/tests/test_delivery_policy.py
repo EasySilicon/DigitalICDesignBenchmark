@@ -4,10 +4,10 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from evaluator.delivery_check import check, inspect_contract
-from evaluator.delivery_policy import assessment, apply_to_score, deduction
-from evaluator.score_with_power_budget import score_run
-from evaluator.score_run import load_rules
+from evaluator.common.delivery_check import check, inspect_contract
+from evaluator.common.delivery_policy import assessment, apply_to_score, deduction
+from evaluator.common.scoring import score_run
+from evaluator.common.scoring import load_rules
 
 
 def error(root, attribution="candidate"):
@@ -72,7 +72,7 @@ class DeliveryPolicyTest(unittest.TestCase):
                     display_score_before_candidate_penalty=87.5, display_score=72.5,
                     delivery_qualified=False)
         payload = dict(task_id="T01", candidate_delivery_error_count=3)
-        with patch("evaluator.score_with_power_budget.frozen_score_run", return_value=base):
+        with patch("evaluator.common.scoring.score_base", return_value=base):
             scored = score_run(payload)
         self.assertEqual(scored["display_score"], 77.5)
         self.assertEqual(scored["candidate_delivery_penalty"], 10)

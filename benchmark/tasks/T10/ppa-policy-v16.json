@@ -2,7 +2,7 @@
   "policy_id": "t10-v16-whole-cost-pe-timing",
   "reference_id": "T10_v16",
   "baseline": "benchmark/ppa-baselines.json#tasks.T10",
-  "scorer": "evaluator/score_with_power_budget.py",
+  "scorer": "evaluator/common/scoring.py",
   "precision": "exact-dot-v1",
   "area_scope": "whole_design_leaf_cells",
   "energy_scope": "whole_design",

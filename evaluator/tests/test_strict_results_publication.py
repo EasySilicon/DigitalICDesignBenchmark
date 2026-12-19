@@ -7,8 +7,8 @@ import re
 import xml.etree.ElementTree as ET
 
 import jsonschema
-from score_run import load_rules, score_functional
-from runner_t10_stream import stream_cases
+from evaluator.common.scoring import load_rules, score_functional
+from evaluator.tasks.T10.check import stream_cases
 
 ROOT = Path(__file__).resolve().parents[2]
 RESULTS = ROOT / 'results'

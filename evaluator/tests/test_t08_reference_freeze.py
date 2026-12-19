@@ -1,7 +1,10 @@
 import copy
+import hashlib
+import json
+from pathlib import Path
 import unittest
 
-from t08_reference_freeze import freeze_gate
+from evaluator.tasks.T08.freeze import freeze_gate
 
 
 class FreezeGateTest(unittest.TestCase):
@@ -17,6 +20,19 @@ class FreezeGateTest(unittest.TestCase):
                     "parameter_set": {"clock_periods_ps": {clock: 1000 for clock in
                                       ("logic_clk", "tx_clk", "rx_clk")}},
                     "per_seed": [{"layout_seed": seed} for seed in (11, 29, 47)]}
+
+    def test_published_reference_matches_mapped_and_unmapped_checks(self):
+        root = Path(__file__).resolve().parents[2]
+        record = json.loads((root / "evaluator/reference/T08/qualification.json").read_text())
+        baseline = json.loads((root / "benchmark/ppa-baselines.json").read_text())["tasks"]["T08"]
+        serialized = json.dumps(baseline, sort_keys=True, separators=(",", ":"), allow_nan=False)
+        self.assertEqual(record["ppa_baseline_sha256"], hashlib.sha256(serialized.encode()).hexdigest())
+        self.assertEqual(record["original_freeze_manifest_sha256"],
+                         baseline["freeze_evidence"]["freeze_manifest_sha256"])
+        self.assertEqual(record["functional_total_normalized"], 50)
+        for prefix in ("", "mapped_"):
+            self.assertEqual(record[prefix + "functional_runs"], 37 * 3)
+            self.assertEqual(record[prefix + "stress_runs"], 270)
 
     def test_fully_qualified_reference_passes(self):
         freeze_gate(self.functional, self.stress, self.ppa)

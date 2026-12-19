@@ -9,10 +9,10 @@ import time
 import unittest
 from unittest.mock import patch, Mock
 
-import physical_budget as policy
-from score_run import load_rules
-from score_with_power_budget import score_run
-from power_compile_budget import POLICY_ID as POWER_POLICY, LIMIT_SECONDS as POWER_LIMIT
+import evaluator.physical.budget as policy
+from evaluator.common.scoring import load_rules
+from evaluator.common.scoring import score_run
+from evaluator.physical.power_budget import POLICY_ID as POWER_POLICY, LIMIT_SECONDS as POWER_LIMIT
 
 
 class PhysicalBudgetTest(unittest.TestCase):
@@ -54,7 +54,7 @@ class PhysicalBudgetTest(unittest.TestCase):
             m.update(source_sha256=source,routed=True)
             m['per_seed']=[r for r in m['per_seed'] if r['layout_seed'] in completed]
             if task == 'T10':
-                from t10_hybrid_ppa import aggregate
+                from evaluator.physical.T10.scoring import aggregate
                 for row in m['per_seed']:
                     row['source_sha256'] = source
                 m = aggregate(source, m['per_seed'], physical)
@@ -102,9 +102,9 @@ class PhysicalBudgetTest(unittest.TestCase):
         self.assertEqual((r['ppa_score'],r['time_score'],r['display_score']),(0,0,45))
 
     def test_aggregate_no_results_marker_scores_zero(self):
-        from aggregate_with_power_budget import aggregate
+        from evaluator.physical.aggregate import aggregate
         p=self.payload(completed=())
-        with patch('aggregate_with_power_budget.source_hash',return_value=p['candidate_source_sha256']):
+        with patch('evaluator.physical.aggregate.source_hash',return_value=p['candidate_source_sha256']):
             p['ppa_measurement']=aggregate('T01',Path('.'),[],physical_records=p['physical_records'])
         r=score_run(p)
         self.assertEqual((r['ppa_score'],r['time_score'],r['functional_total']),(0,0,50))
@@ -154,8 +154,8 @@ class PhysicalBudgetTest(unittest.TestCase):
                 self.assertEqual(json.loads(p.read_text())['status'],'completed' if code==0 else 'error')
 
     def test_actual_aggregate_scores_one_retained_seed(self):
-        from ppa_aggregate import source_hash
-        from aggregate_with_power_budget import aggregate
+        from evaluator.physical.aggregate import source_hash
+        from evaluator.physical.aggregate import aggregate
         with tempfile.TemporaryDirectory() as d:
             root=Path(d);(root/'rtl').mkdir()
             (root/'rtl/files.f').write_text('dut.sv\n')
@@ -183,7 +183,7 @@ class PhysicalBudgetTest(unittest.TestCase):
             self.assertEqual([r['layout_seed'] for r in measurement['per_seed']],[11])
 
     def test_t10_scope_deadline_produces_timeout_receipt(self):
-        import run_t10_candidate_40g as native
+        import evaluator.physical.T10.resources as native
         with tempfile.TemporaryDirectory() as d:
             process=Mock();process.poll.return_value=None;process.wait.return_value=-9
             with patch.object(native,'PHYSICAL_SECONDS',.01), \
@@ -197,13 +197,13 @@ class PhysicalBudgetTest(unittest.TestCase):
             self.assertEqual(json.loads((Path(d)/'physical_budget.json').read_text())['status'],'timeout')
 
     def test_route_entry_preserves_timeout_exit_code(self):
-        import ppa_probe
+        import evaluator.physical.route as ppa_probe
         with tempfile.TemporaryDirectory() as d:
             root=Path(d);flow=root/'flow';flow.mkdir();(flow/'Makefile').touch()
             rtl=root/'rtl';rtl.mkdir();(rtl/'files.f').write_text('dut.sv\n')
             (rtl/'dut.sv').write_text('module serdes_rx_comma_aligner; endmodule\n')
             args=['probe','T01',str(root),'--orfs-root',str(root),'--output-dir',str(root/'out')]
-            with patch.object(sys,'argv',args),patch.object(ppa_probe.shutil,'which',return_value='/bin/true'),patch.object(ppa_probe,'physical_run',return_value=subprocess.CompletedProcess([],124)),patch('builtins.print'):
+            with patch.object(sys,'argv',args),patch('evaluator.physical.slang_frontend.executable', return_value=Path('/bin/true')), patch.object(ppa_probe.shutil,'which',return_value='/bin/true'),patch.object(ppa_probe,'physical_run',return_value=subprocess.CompletedProcess([],124)),patch('builtins.print'):
                 self.assertEqual(ppa_probe.main(),124)
             self.assertEqual(json.loads((root/'out/result.json').read_text())['exit_code'],124)
 

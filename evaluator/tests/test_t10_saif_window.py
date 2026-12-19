@@ -1,5 +1,4 @@
 """The native writer must measure the requested window, not time since zero."""
-import importlib.util
 import os
 from pathlib import Path
 import re
@@ -7,10 +6,9 @@ import subprocess
 import tempfile
 import unittest
 
+from evaluator.physical.T10 import saif_window as MODULE
+
 HERE = Path(__file__).resolve().parents[1]
-SPEC = importlib.util.spec_from_file_location("t10_saif_window", HERE/"physical/T10/saif_window.py")
-MODULE = importlib.util.module_from_spec(SPEC)
-SPEC.loader.exec_module(MODULE)
 
 
 class SaifWindowTest(unittest.TestCase):

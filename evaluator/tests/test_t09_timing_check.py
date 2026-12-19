@@ -7,7 +7,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from evaluator.t09_timing_check import (
+from evaluator.tasks.T09.timing import (
     PC, addi, apply_timing_groups, case_inventory, check_continuous, compare_pair,
     decode_trace, oracle, program, run, validate_trace,
 )

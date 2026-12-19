@@ -1,0 +1,36 @@
+{
+  "task_id": "T05",
+  "qualification_date": "2026-09-29",
+  "source_sha256": "224f5ca08c038f11ed6bb44c75abe619b3cab36183336adc52e5fb835355fecc",
+  "seed": 20260928,
+  "hidden_tb_path": "hidden/T05/t05_hidden_tb.sv",
+  "hidden_tb_sha256": "9f496e86e73581275563150058b72b0af8a8a256b6d895ad5a1cc70f51a0d5e4",
+  "reference_groups": {
+    "AC-26": {
+      "passed": 400024,
+      "total": 400024
+    },
+    "AC-27": {
+      "passed": 1188306,
+      "total": 1188306
+    },
+    "AC-28": {
+      "passed": 16,
+      "total": 16
+    },
+    "AC-29": {
+      "passed": 8,
+      "total": 8
+    },
+    "AC-30": {
+      "passed": 16,
+      "total": 16
+    },
+    "AC-31": {
+      "passed": 4,
+      "total": 4
+    }
+  },
+  "eligible_mutants": 13,
+  "killed_mutants": 13
+}

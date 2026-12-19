@@ -9,7 +9,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from evaluator.cdc_2ff_check import inspect
+from evaluator.tasks.T05.cdc import inspect
 
 
 TOY = """

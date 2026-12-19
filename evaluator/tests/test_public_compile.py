@@ -3,15 +3,15 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from public_check import ROOT, SUPPORTED, compile_smoke, main, run
+from evaluator.public_check import ROOT, SUPPORTED, compile_smoke, main, run
 
 
 class PublicCompileTest(unittest.TestCase):
     def test_smoke_compiles_the_selected_task_local_bench(self):
         for task in sorted(SUPPORTED):
-            with self.subTest(task=task), patch("public_check.sources_from_filelist", return_value=[]), \
-                    patch("public_check.compile_smoke") as compile_tb, \
-                    patch("public_check.subprocess.run") as simulate:
+            with self.subTest(task=task), patch("evaluator.public_check.sources_from_filelist", return_value=[]), \
+                    patch("evaluator.public_check.compile_smoke") as compile_tb, \
+                    patch("evaluator.public_check.subprocess.run") as simulate:
                 compile_tb.return_value = (subprocess.CompletedProcess([], 0), Path("build"), "")
                 simulate.return_value = subprocess.CompletedProcess([], 0, f"PUBLIC_PASS {task}", "")
                 self.assertTrue(run(task, Path("submission"), 11, 8, 8, 4)["passed"])
@@ -25,14 +25,14 @@ class PublicCompileTest(unittest.TestCase):
         for task, options, depth in cases:
             with self.subTest(task=task, options=options), \
                     patch('sys.argv', ['public_check.py', task, 'submission', *options]), \
-                    patch('public_check.run', return_value={'passed': True}) as run, \
+                    patch('evaluator.public_check.run', return_value={'passed': True}) as run, \
                     patch('builtins.print'):
                 self.assertEqual(main(), 0)
                 run.assert_called_once_with(task, Path('submission'), 20260925, 8, depth, 4)
 
     def test_t05_public_cli_rejects_depth_three(self):
         with patch('sys.argv', ['public_check.py', 'T05', 'submission', '--depth', '3']), \
-                patch('public_check.run') as run, \
+                patch('evaluator.public_check.run') as run, \
                 patch('sys.stderr'):
             with self.assertRaises(SystemExit) as error:
                 main()
@@ -45,8 +45,8 @@ class PublicCompileTest(unittest.TestCase):
         first=subprocess.CompletedProcess(command,1,'-DVM_TRACE= ',
                                           'error: #if with no expression')
         second=subprocess.CompletedProcess(command,0,'built','')
-        with patch('public_check.time.monotonic',side_effect=[10,15]), \
-                patch('public_check.subprocess.run',side_effect=[first,second]) as run:
+        with patch('evaluator.public_check.time.monotonic',side_effect=[10,15]), \
+                patch('evaluator.public_check.subprocess.run',side_effect=[first,second]) as run:
             result,build,log=compile_smoke(command,Path('/tmp/build'),30)
         self.assertEqual(result.returncode,0)
         self.assertEqual(build,Path('/tmp/build/trace_fallback'))
@@ -60,7 +60,7 @@ class PublicCompileTest(unittest.TestCase):
     def test_other_compiler_errors_are_not_retried(self):
         command=['verilator','--hierarchical']
         failed=subprocess.CompletedProcess(command,1,'','syntax error')
-        with patch('public_check.subprocess.run',return_value=failed) as run:
+        with patch('evaluator.public_check.subprocess.run',return_value=failed) as run:
             result,build,log=compile_smoke(command,Path('/tmp/build'),30)
         run.assert_called_once()
         self.assertEqual(result.returncode,1)

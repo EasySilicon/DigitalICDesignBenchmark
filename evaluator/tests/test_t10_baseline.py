@@ -6,9 +6,9 @@ import statistics
 import tempfile
 import unittest
 
-from evaluator.ppa_aggregate import source_hash
-from evaluator.score_run import ppa_provenance_valid
-from t10_mutation_regression import MUTATIONS, REFERENCE, materialize
+from evaluator.physical.aggregate import source_hash
+from evaluator.common.scoring import ppa_provenance_valid
+from evaluator.tasks.T10.mutation import MUTATIONS, REFERENCE, materialize
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -16,22 +16,31 @@ ROOT = Path(__file__).resolve().parents[2]
 class ReferenceBaselineTest(unittest.TestCase):
     def test_final_three_seed_baseline_matches_source_and_qualification(self):
         baseline = json.loads((ROOT / "benchmark/ppa-baselines.json").read_text())["tasks"]["T10"]
-        qualification = json.loads((ROOT / "evaluator/t10_qualification.json").read_text())
+        qualification = json.loads((REFERENCE / "qualification.json").read_text())
         reference = ROOT / "evaluator/reference/T10"
-        frozen = json.loads((reference / "reference.json").read_text())
         self.assertEqual(ROOT / baseline["frozen_reference_path"], reference)
-        self.assertEqual(frozen["reference_id"], "T10_v16")
-        self.assertEqual(baseline["reference_id"], frozen["reference_id"])
-        self.assertEqual(qualification["ppa_reference_id"], frozen["reference_id"])
+        policy = json.loads((ROOT / "benchmark/tasks/T10/ppa-policy-v16.json").read_text())
+        self.assertTrue((ROOT / policy["scorer"]).is_file())
+        self.assertEqual(qualification["reference_id"], "T10_v16")
+        self.assertEqual(baseline["reference_id"], qualification["reference_id"])
+        self.assertEqual(policy["reference_id"], qualification["reference_id"])
+        self.assertEqual(qualification["functional"]["profile"], policy["precision"])
+        self.assertTrue(qualification["functional"]["reset_probe_passed"])
+        self.assertTrue(qualification["functional"]["structure_passed"])
+        self.assertEqual(qualification["functional"]["cases_passed"], qualification["functional"]["cases_total"])
+        self.assertEqual(qualification["functional"]["output_points_checked"],
+                         256 * qualification["functional"]["cases_total"])
         self.assertEqual(source_hash(reference), baseline["source_sha256"])
-        self.assertEqual(qualification["ppa_reference_source_sha256"], baseline["source_sha256"])
-        for name, expected in frozen["files"].items():
+        self.assertEqual(qualification["source_sha256"], baseline["source_sha256"])
+        self.assertEqual(set(qualification["files"]),
+                         {f"rtl/{p.name}" for p in (reference / "rtl").iterdir() if p.is_file()})
+        for name, expected in qualification["files"].items():
             self.assertEqual(hashlib.sha256((reference / name).read_bytes()).hexdigest(), expected)
         self.assertTrue(ppa_provenance_valid("T10", baseline, baseline))
         self.assertEqual(baseline["qualification_status"], "qualified_1ghz")
         self.assertEqual([r["layout_seed"] for r in baseline["per_seed"]], [11, 29, 47])
         self.assertEqual(qualification["layout_seeds"], [11, 29, 47])
-        self.assertEqual(qualification["three_seed_reference"]["evidence_record_sha256"],
+        self.assertEqual(qualification["evidence_record_sha256"],
                          baseline["evidence_record_sha256"])
         self.assertEqual(baseline["evidence_storage"], "external")
         self.assertNotIn("report_index", baseline)
@@ -48,15 +57,15 @@ class ReferenceBaselineTest(unittest.TestCase):
             self.assertEqual(baseline[key], min(row[key] for row in baseline["per_seed"]))
 
     def test_mutations_change_one_site_in_the_frozen_reference(self):
-        qualification = json.loads((ROOT / "evaluator/t10_qualification.json").read_text())
+        qualification = json.loads((REFERENCE / "qualification.json").read_text())
         control = qualification["mutation_control"]
         self.assertEqual(REFERENCE, ROOT / "evaluator/reference/T10")
-        self.assertEqual(control["reference_id"], qualification["ppa_reference_id"])
+        self.assertEqual(control["reference_id"], qualification["reference_id"])
         self.assertEqual(control["reference_sha256"], source_hash(REFERENCE))
         self.assertEqual(control["eligible_mutants"], len(MUTATIONS))
         self.assertEqual(control["killed_mutants"], len(MUTATIONS))
         self.assertEqual(len(set(m.name for m in MUTATIONS)), 14)
-        files = json.loads((REFERENCE / "reference.json").read_text())["files"]
+        files = qualification["files"]
         with tempfile.TemporaryDirectory() as tmp:
             digests = set()
             for mutation in MUTATIONS:

@@ -119,7 +119,7 @@ def prepare(task: str, destination: Path, *, time_limit_minutes: int | None = No
     copy_file(ROOT / "evaluator", destination / "evaluator", "public_check.py")
     if task == "T09":
         for name in CPU_PUBLIC:
-            copy_file(ROOT / "evaluator", destination / "evaluator", name)
+            copy_file(ROOT / "evaluator/tasks/T09", destination / "evaluator", name)
     if task == "T08":
         public_task = destination / "benchmark/tasks/T08"
         shutil.copytree(public_task / "starter/rtl", destination / "rtl")

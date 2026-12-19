@@ -325,7 +325,7 @@ class SuiteRunner:
         self.adapter.finalize(directory, private_dir, runtime)
         submission = directory / "submission"
         if not submission.exists():
-            from evaluator.delivery_check import GENERATED_ROOT_ENTRIES
+            from evaluator.common.delivery_check import GENERATED_ROOT_ENTRIES
 
             workspace = directory / "workspace"
             generated = GENERATED_ROOT_ENTRIES - {"results.json"}
@@ -568,7 +568,9 @@ class SuiteRunner:
     def _suite_scorer(self) -> Callable[[dict], dict]:
         # The scorer resolves score_rules.json relative to its own file. A
         # resumed trial must use the same snapshot as its host grading jobs.
-        path = self.frozen / "evaluator/score_run.py"
+        path = self.frozen / "evaluator/common/scoring.py"
+        if not path.is_file():
+            path = self.frozen / "evaluator/score_run.py"  # Existing trial snapshots.
         spec = importlib.util.spec_from_file_location("frozen_score_run", path)
         if spec is None or spec.loader is None:
             raise ImportError(f"cannot load frozen suite scorer from {path}")

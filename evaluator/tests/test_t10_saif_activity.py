@@ -1,14 +1,9 @@
 """Physical flat names and zero activity survive explicit SAIF import."""
-import importlib.util
 from pathlib import Path
-import sys
 import tempfile
 import unittest
 
-DIRECTORY = Path(__file__).resolve().parents[1]/"physical/T10"
-sys.path.insert(0,str(DIRECTORY))
-from saif_activity import export_scope
-sys.path.pop(0)
+from evaluator.physical.T10.saif_activity import export_scope
 
 
 class SaifActivityTest(unittest.TestCase):

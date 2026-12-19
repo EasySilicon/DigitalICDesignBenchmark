@@ -39,7 +39,7 @@ class RunnerGradeJobTest(unittest.TestCase):
             report.write_text(original)
             request = output/'grade_job.json'
             request.write_text(json.dumps({'command':['grader'], 'cwd':str(root),
-                'driver_log':str(output/'driver.log'),'lock':str(root/'grade.lock'),
+                'driver_log':str(output/'driver.log'),'lock':str(root/'evaluator.grade.lock'),
                 'report':str(report),'status':str(output/'job_status.json'),
                 'pythonpath':str(root),'cpu_weight':10000}))
             with patch('benchmark.runner.grade_job.subprocess.run',
@@ -57,7 +57,7 @@ class RunnerGradeJobTest(unittest.TestCase):
             report = root/'report.json'
             request = root/'request.json'
             request.write_text(json.dumps({'command':['grader'], 'cwd':str(root),
-                'driver_log':str(root/'driver.log'),'lock':str(root/'grade.lock'),
+                'driver_log':str(root/'driver.log'),'lock':str(root/'evaluator.grade.lock'),
                 'report':str(report),'status':str(root/'job_status.json'),
                 'pythonpath':str(root),'cpu_weight':10000}))
             def fake_success(*args, **kwargs):
@@ -74,7 +74,7 @@ class RunnerGradeJobTest(unittest.TestCase):
             request = root / 'request.json'
             report = root / 'report.json'
             value = {'command': ['grader', 'T07'], 'cwd': str(root),
-                'driver_log': str(root/'driver.log'), 'lock': str(root/'grade.lock'),
+                'driver_log': str(root/'driver.log'), 'lock': str(root/'evaluator.grade.lock'),
                 'report': str(report), 'status': str(root/'job_status.json'),
                 'pythonpath': str(root), 'cpu_weight': 10000}
             request.write_text(json.dumps(value))
@@ -106,7 +106,7 @@ class RunnerGradeJobTest(unittest.TestCase):
             request = root / "request.json"
             request.write_text(json.dumps({
                 "command": [sys.executable, str(grader)], "cwd": str(root),
-                "driver_log": str(root / "driver.log"), "lock": str(root / "grade.lock"),
+                "driver_log": str(root / "driver.log"), "lock": str(root / "evaluator.grade.lock"),
                 "report": str(report), "status": str(root / "job_status.json"),
                 "pythonpath": str(root),
             }))
@@ -127,7 +127,7 @@ class RunnerGradeJobTest(unittest.TestCase):
             request = root / "request.json"
             request.write_text(json.dumps({
                 "command": [sys.executable, "-c", "pass"], "cwd": str(root),
-                "driver_log": str(root / "driver.log"), "lock": str(root / "grade.lock"),
+                "driver_log": str(root / "driver.log"), "lock": str(root / "evaluator.grade.lock"),
                 "report": str(root / "missing.json"),
                 "status": str(root / "job_status.json"), "pythonpath": str(root),
             }))
@@ -155,7 +155,7 @@ class RunnerGradeJobTest(unittest.TestCase):
             request.write_text(json.dumps({
                 "command": [sys.executable, str(grader)], "cwd": str(root),
                 "driver_log": str(output / "driver.log"),
-                "lock": str(root / "grade.lock"),
+                "lock": str(root / "evaluator.grade.lock"),
                 "report": str(output / "report.json"),
                 "status": str(output / "job_status.json"), "pythonpath": str(root),
             }))
@@ -178,7 +178,7 @@ class RunnerGradeJobTest(unittest.TestCase):
             request = root / "grade_job.json"
             request.write_text(json.dumps({
                 "command": [sys.executable, str(grader)], "cwd": str(root),
-                "driver_log": str(root / "driver.log"), "lock": str(root / "grade.lock"),
+                "driver_log": str(root / "driver.log"), "lock": str(root / "evaluator.grade.lock"),
                 "report": str(report), "status": str(root / "job_status.json"),
                 "pythonpath": str(root),
             }))
@@ -193,7 +193,7 @@ class RunnerGradeJobTest(unittest.TestCase):
             request = root / "request.json"
             request.write_text(json.dumps({
                 "command": ["grader"], "cwd": str(root),
-                "driver_log": str(root / "driver.log"), "lock": str(root / "grade.lock"),
+                "driver_log": str(root / "driver.log"), "lock": str(root / "evaluator.grade.lock"),
                 "report": str(report), "status": str(root / "job_status.json"),
                 "pythonpath": str(root),
             }))

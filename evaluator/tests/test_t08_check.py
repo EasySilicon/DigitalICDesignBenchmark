@@ -9,7 +9,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from evaluator.t08_check import (
+from evaluator.tasks.T08.check import (
     BOUNDARY_CLOCKS, GROUPS, JUDGE_REVISION, NEW_CASES, SEEDS, evaluate, simulation_args,
 )
 
@@ -46,8 +46,8 @@ class T08CheckTest(unittest.TestCase):
 
         with tempfile.TemporaryDirectory(prefix="test_t08_judge_") as temp:
             output = Path(temp) / "report.json"
-            with patch("evaluator.t08_check.sources_from_filelist", return_value=[]), \
-                 patch("evaluator.t08_check.subprocess.run", side_effect=run):
+            with patch("evaluator.tasks.T08.check.sources_from_filelist", return_value=[]), \
+                 patch("evaluator.tasks.T08.check.subprocess.run", side_effect=run):
                 report = evaluate(Path(temp), output)
             self.assertEqual(json.loads(json.dumps(report)), json.loads(output.read_text()))
             if failure == "timeout":

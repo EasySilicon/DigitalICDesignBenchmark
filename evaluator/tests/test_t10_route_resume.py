@@ -1,14 +1,12 @@
 """Checkpoint identity, retained runtime and router-only low-memory retry."""
 import json
 from pathlib import Path
-import sys
 import tempfile
 import unittest
 from unittest.mock import patch
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-import t10_route_resume as M
-from t10_hybrid_ppa import artifact, write
+import evaluator.physical.T10.resume as M
+from evaluator.physical.T10.scoring import artifact, write
 
 
 class RouteResumeTest(unittest.TestCase):

@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-import t04_check
+import evaluator.tasks.T04.check as t04_check
 
 
 @unittest.skipUnless(shutil.which('verilator'), 'Verilator unavailable')

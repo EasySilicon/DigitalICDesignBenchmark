@@ -9,8 +9,8 @@ import tempfile
 import unittest
 
 import jsonschema
-from evaluator.score_run import weighted_suite_score
-from evaluator.result_publication import final_summary
+from evaluator.common.scoring import weighted_suite_score
+from evaluator.common.publication import final_summary
 
 ROOT = Path(__file__).resolve().parents[2]
 RESULTS = ROOT / 'results'

@@ -713,9 +713,9 @@
             "evaluator/physical/T08/sram_libmap.txt": "45dd6f689a6f619db5fa1be9d4909161d76c55bae9e9bcb79526192edf114917",
             "evaluator/physical/T08/sram_map.v": "7b5baad56d0ae0c8face110065b7f4e7344a4d1b831dbe3aa95ddb465e8399e9",
             "evaluator/physical/T08/sram_stub.v": "ea181d3136fcd8f2039378da6158fa795630c6a17e954bada2ede87c11eb33a6",
-            "evaluator/t08_sram.py": "b179dc5ab8d45fb83e7fda41db1dd9348ddb5e620cb3afdfd05accd933422681"
+            "evaluator/physical/T08/sram.py": "3cc57ba6b8dfe9f7a4d6cbc7cc332867de9a1915c7527b8f4b946d40a60653c8"
           },
-          "contract_sha256": "65c265df4cb3e1673a54c667b3da64431d8688dfca5e2deb62bec76e3cb22bd4",
+          "contract_sha256": "edae8077e93778faa9e9ae304b358f7537554c81fc1338403a30ea6249d77dff",
           "corner_policy": {
             "setup_standard_cells": "WC",
             "hold_standard_cells": "WC",
@@ -1050,7 +1050,7 @@
       "reference_id": "T10_v16",
       "precision": "exact-dot-v1",
       "frozen_reference_path": "evaluator/reference/T10",
-      "workload_sha256": "455db278312d5d8c30ee706216f5f446bca7f36aed42273bd172010c8f98cc2a",
+      "workload_sha256": "5e3c392ace4ec80389ca3bc8471b5f516a95d5aab5b6f2a9ce8fdd2c049647e5",
       "workload_parameters": {
         "seed": 20260925,
         "case_count": 200,

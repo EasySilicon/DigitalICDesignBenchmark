@@ -1,10 +1,6 @@
-import importlib.util
-from pathlib import Path
 import unittest
 
-SPEC=importlib.util.spec_from_file_location('t10_connectivity',Path(__file__).resolve().parents[1]/'physical/T10/check_connectivity.py')
-MODULE=importlib.util.module_from_spec(SPEC)
-SPEC.loader.exec_module(MODULE)
+from evaluator.physical.T10 import check_connectivity as MODULE
 
 
 class ConnectivityTest(unittest.TestCase):

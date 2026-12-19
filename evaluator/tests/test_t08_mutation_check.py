@@ -1,8 +1,9 @@
 from __future__ import annotations
 
 import unittest
-from evaluator.t08_check import GROUPS
-from evaluator.t08_mutation_check import MUTATIONS, UNIMPLEMENTED_WITNESSES, classify, mutate
+from pathlib import Path
+from evaluator.tasks.T08.check import GROUPS
+from evaluator.tasks.T08.mutation import MUTATIONS, UNIMPLEMENTED_WITNESSES, classify, mutate
 
 
 class T08MutationQualificationTest(unittest.TestCase):
@@ -14,6 +15,13 @@ class T08MutationQualificationTest(unittest.TestCase):
         for _, _, witnesses in MUTATIONS.values():
             self.assertTrue(set(witnesses) <= inventory)
         self.assertTrue(set(UNIMPLEMENTED_WITNESSES) <= inventory)
+
+    def test_each_edit_applies_to_the_current_reference(self):
+        reference = Path(__file__).resolve().parents[1] / 'reference/T08/rtl/rx_vlan_admission.sv'
+        source = reference.read_text()
+        for name in MUTATIONS:
+            with self.subTest(mutation=name):
+                self.assertNotEqual(mutate(source, name), source)
 
     def test_mechanical_edit_requires_unique_anchor(self):
         name = "live_untagged_flag"

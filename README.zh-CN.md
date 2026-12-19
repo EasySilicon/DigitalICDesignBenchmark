@@ -87,7 +87,7 @@ GPT-6.3-Astra（`high`，Codex CLI 0.177.3）以 **93.15/125** 位列当前榜�
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r env/requirements-spec.txt
 python3 env/check_env.py --profile spec
-python3 benchmark/validate_spec.py
+python3 benchmark/tasks/validate_spec.py
 ```
 
 完整 EDA 工具链安装、锁定版本与环境自检（`--profile functional` / `--profile ppa`）见 [env/README.md](env/README.md)。
@@ -96,11 +96,11 @@ python3 benchmark/validate_spec.py
 
 ```bash
 python3 evaluator/public_check.py T03 /path/to/submission     # 公开端口冒烟
-python3 evaluator/t03_check.py /path/to/submission            # 独立功能验收（可用 --reference 校验环境）
-python3 evaluator/delivery_check.py T03 /path/to/submission   # 自检入口与交付检查
+python3 evaluator/tasks/T03/check.py /path/to/submission            # 独立功能验收（可用 --reference 校验环境）
+python3 evaluator/common/delivery_check.py T03 /path/to/submission   # 自检入口与交付检查
 ```
 
-全部任务验收、T09/T10 专用入口与 PPA 评分脚本见 [evaluator/README.md](evaluator/README.md) 和 [evaluator/T10_EVALUATION.md](evaluator/T10_EVALUATION.md)。
+全部任务验收、T09/T10 专用入口与 PPA 评分脚本见 [evaluator/README.md](evaluator/README.md) 和 [evaluator/tasks/T10/README.md](evaluator/tasks/T10/README.md)。
 
 ### 3. 运行 Agent 评测
 

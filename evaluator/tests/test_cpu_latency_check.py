@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import unittest
 
-from evaluator.cpu_latency_check import (
+from evaluator.tasks.T09.cpu_latency_check import (
     EDGE_DELTA, INSTRUCTION_COUNT, START_PC, check_trace,
 )
 

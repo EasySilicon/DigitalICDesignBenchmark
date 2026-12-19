@@ -30,7 +30,7 @@ def valid_config(root: Path) -> dict:
             "options": {},
         },
         "grader": {"command": ["python3", "grade.py", "{task_id}"],
-                   "lock": str(root / "grade.lock")},
+                   "lock": str(root / "evaluator.grade.lock")},
     }
 
 

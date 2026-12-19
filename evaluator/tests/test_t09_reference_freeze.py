@@ -3,12 +3,14 @@ import hashlib
 import json
 import tempfile
 import unittest
+from copy import deepcopy
 from pathlib import Path
 from unittest.mock import patch
 
-from evaluator.t09_reference_freeze import HERE, REFERENCE, TOTALS, add_power_fields, publish_atomic, qualify, sha, verify_routes
-from evaluator.ppa_probe import constraint_text
-from evaluator.t09_timing_check import case_inventory
+from evaluator.tasks.T09.freeze import HERE, REFERENCE, TOTALS, add_power_fields, publish_atomic, qualification_record, qualify, sha, verify_routes
+from evaluator.physical.aggregate import source_hash
+from evaluator.physical.route import constraint_text
+from evaluator.tasks.T09.timing import apply_timing_groups, case_inventory
 
 
 class T09FreezeTest(unittest.TestCase):
@@ -31,12 +33,47 @@ class T09FreezeTest(unittest.TestCase):
         return ppa, functional, timing, mutants
 
     def test_raw_evidence_cannot_be_published_inside_repository(self):
-        from evaluator.t09_reference_freeze import ROOT, freeze
+        from evaluator.tasks.T09.freeze import ROOT, freeze
         with self.assertRaisesRegex(ValueError,'outside the repository'):
             freeze(Path('/unused/measurement.json'),ROOT/'evaluator/fixtures/new_evidence')
 
+    def test_published_reference_matches_rtl_cases_and_mutations(self):
+        record = json.loads((REFERENCE / "qualification.json").read_text())
+        self.assertEqual(record["source_sha256"], source_hash(REFERENCE))
+        self.assertEqual(record["functional_total_normalized"], 50)
+        self.assertEqual(record["reference_groups"],
+                         {name: {"passed": n, "total": n} for name, n in TOTALS.items()})
+        self.assertEqual((record["eligible_mutants"], record["killed_mutants"]), (21, 21))
+        timing = record["timing"]
+        self.assertEqual(timing["phase"], "run")
+        self.assertEqual(timing["timing_policy"], "port_timing_v1")
+        self.assertEqual(timing["rtl_sha256"], {"ref.sv": sha(REFERENCE / "rtl/ref.sv")})
+        groups = {}
+        apply_timing_groups(groups, timing)
+        self.assertEqual(groups["CPU-PIPE-CYCLES"], {"cases_passed": 22, "cases_total": 22})
+
     def test_all_gates_pass(self):
         qualify(*self.evidence())
+
+    def test_qualification_keeps_cycle_verdicts_and_external_evidence(self):
+        ppa, functional, timing, mutants = self.evidence()
+        timing["rtl_sha256"] = {"ref.sv": sha(REFERENCE / "rtl/ref.sv")}
+        timing["outcomes"][0]["metrics"] = {"commit_cycles": {"2147483648": 6}}
+        reports = {"functional": functional, "timing": timing, "mutations": mutants}
+        original = deepcopy(reports)
+        with tempfile.TemporaryDirectory() as tmp:
+            evidence = Path(tmp)
+            for name, report in dict(reports, ppa=ppa).items():
+                (evidence / f"{name}.json").write_text(json.dumps(report))
+            summary = qualification_record("source", reports, evidence)
+            self.assertEqual(reports, original)
+            self.assertEqual(summary["reference_check_sha256"]["timing.json"], sha(evidence / "timing.json"))
+            self.assertEqual(summary["timing"]["outcomes"], self.evidence()[2]["outcomes"])
+            self.assertNotIn("diagnostic_probes", summary["timing"])
+            self.assertEqual(set(summary), set(json.loads((REFERENCE / "qualification.json").read_text())))
+            timing["rtl_sha256"]["ref.sv"] = "0" * 64
+            with self.assertRaisesRegex(ValueError, "another reference"):
+                qualification_record("source", reports, evidence)
 
     def test_each_physical_failure_blocks_freeze(self):
         for key, value in (("setup_worst_slack_ns", -.001), ("hold_worst_slack_ns", -.001),
@@ -183,7 +220,7 @@ class AtomicPublicationTest(unittest.TestCase):
         with tempfile.TemporaryDirectory(prefix="ic_bcmk_t09_publish_") as directory:
             path = Path(directory)/"record.json"
             path.write_text("old")
-            with patch("evaluator.t09_reference_freeze.os.replace", side_effect=OSError("unavailable")):
+            with patch("evaluator.tasks.T09.freeze.os.replace", side_effect=OSError("unavailable")):
                 with self.assertRaises(OSError):
                     publish_atomic(path, "new")
             self.assertEqual(path.read_text(), "old")

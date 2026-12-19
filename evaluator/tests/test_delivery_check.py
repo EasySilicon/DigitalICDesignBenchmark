@@ -12,8 +12,8 @@ import time
 import unittest
 from pathlib import Path
 
-from evaluator.delivery_check import check, check_normal, check_seeds, run_entry, stage_submission
-from evaluator.delivery_policy import deduction
+from evaluator.common.delivery_check import check, check_normal, check_seeds, run_entry, stage_submission
+from evaluator.common.delivery_policy import deduction
 
 
 class CpuDeliveryTests(unittest.TestCase):

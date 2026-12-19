@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from ppa_power_probe import check_t10_workload, instrument_testbench
+from evaluator.physical.power import check_t10_workload, instrument_testbench
 
 
 class T10PowerWorkloadTest(unittest.TestCase):

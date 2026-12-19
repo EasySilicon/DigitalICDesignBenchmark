@@ -7,12 +7,11 @@ DPI interfaces, so each compile reads only one large mapped module.
 """
 import hashlib
 import json
-from pathlib import Path
 import re
 
 
 def build(command, sources, bench, out, run, cwd):
-    from merge_pe_saif import instances
+    from evaluator.physical.T10.merge_pe_saif import instances
     inputs = [(source, source.read_text()) for source in sources]
     input_records = [dict(path=str(path),sha256=hashlib.sha256(text.encode()).hexdigest())
                      for path,text in inputs]

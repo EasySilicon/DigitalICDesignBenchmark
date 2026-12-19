@@ -148,7 +148,7 @@ PE 使用相应种子的提取寄生参数。外围采用 ASAP7 TT 库、实际�
 
 评测全部三个物理种子。确认物理实现超时时保留有效完成的种子，普通工具错误另行归因。完整设计面积、PE 内部延时和完整设计能耗分别取中位数，PE 内部 setup/hold 取最差值，DRC 取最大计数。参考实现须通过严格功能验收，三个种子的 PE 内部 setup/hold 均非负、布线 DRC 均为零，并有完整活动及连通性证据。候选的负裕量及非零 DRC 按下式扣分。参考基准为 35 分。详见[机器计分策略](ppa-policy-v16.json)。
 
-v16 评测入口为 `evaluator/t10_hybrid_measure.py`，记录完整设计成本、PE 内部时序及 `full_design_routed: false`。旧单 PE 工具和冻结材料仅供历史复现。正式基线登记在 `benchmark/ppa-baselines.json` 的 `tasks.T10`，`score_run.py` 校验测量范围和逐种子记录。不得混用历史单 PE 成本和 v16 完整设计成本。
+v16 评测入口为 `evaluator/physical/T10/measure.py`，记录完整设计成本、PE 内部时序及 `full_design_routed: false`。正式基线登记在 `benchmark/ppa-baselines.json` 的 `tasks.T10`，`evaluator/common/scoring.py` 校验测量范围和逐种子记录。不得混用历史单 PE 成本和 v16 完整设计成本。
 
 #### PPA 与时间分
 

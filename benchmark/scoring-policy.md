@@ -21,7 +21,7 @@ T09 同样使用通用自检交付契约。ELF 装载、执行状态判定及逐
 
 `显示总分 = max(0, 功能分 + PPA分 + 时间分 − 交付扣分)`。
 
-现行评分入口为 `evaluator/score_with_power_budget.py`，交付检查报告通过 `delivery_assessment` 输入评分器；`evaluator/score_run.py` 保留历史计算规则，用于复现旧结果。采用新规则须在报告中记录 `delivery_penalty_policy=delivery-contract-cap10-v1`，不自动改写历史成绩。
+现行评分入口为 `evaluator/common/scoring.py`，交付检查报告通过 `delivery_assessment` 输入评分器。采用新规则须在报告中记录 `delivery_penalty_policy=delivery-contract-cap10-v1`，不自动改写历史成绩。
 
 ## Delivery-contract deductions
 
@@ -31,7 +31,7 @@ Inventory all required deliverables in the final submission, whether or not the 
 
 T09 uses the same generic self-test contract. The evaluator independently loads ELF programs, determines execution status and captures instruction traces.
 
-Use `evaluator/score_with_power_budget.py` with the checker's `delivery_assessment`, and record `delivery_penalty_policy=delivery-contract-cap10-v1`. Historical scores are preserved; `evaluator/score_run.py` retains their original calculation.
+Use `evaluator/common/scoring.py` with the checker's `delivery_assessment`, and record `delivery_penalty_policy=delivery-contract-cap10-v1`. Historical scores are preserved.
 
 ## 物理评估时限与超时判分
 
@@ -49,10 +49,10 @@ Use `evaluator/score_with_power_budget.py` with the checker's `delivery_assessme
 
 ### 验收器入口
 
-- `evaluator/route_with_slang.py` 调用的 `ppa_probe.py` 对 T01–T09 的完整综合至最终报告命令执行时限。
-- `evaluator/t10_physical_with_slang.py` 调用的 `run_t10_candidate_40g.py` 对 T10 单 PE 流程执行每种子 7,200 秒时限，并终止对应 systemd scope 中的所有进程。
-- `aggregate_with_power_budget.py` 接受 `--physical-record`，收集三个种子的终态记录；只汇总已完成种子的路线和正式功耗记录。
-- `score_with_power_budget.py` 校验候选源码、种子、时限、终止记录、物理参数和功耗编译记录，再按有效种子判分。没有时限记录的缺失种子不能按本规则跳过。
+- `evaluator/physical/route.py` 对 T01–T09 的完整综合至最终报告命令执行时限。
+- `evaluator/physical/T10/resources.py` 对 T10 单 PE 流程执行每种子 7,200 秒时限，并终止对应 systemd scope 中的所有进程。
+- `evaluator/physical/aggregate.py` 接受 `--physical-record`，收集三个种子的终态记录；只汇总已完成种子的路线和正式功耗记录。
+- `evaluator/common/scoring.py` 校验候选源码、种子、时限、终止记录、物理参数和功耗编译记录，再按有效种子判分。没有时限记录的缺失种子不能按本规则跳过。
 
 规则标识：T01–T09 使用 `physical-wall-3600s-retain-results-v1`，T10 使用 `physical-wall-7200s-retain-results-v1`。本规则只限制评测方物理评估；模型开发阶段自行调用 EDA 仍受原任务开发时限约束。旧成绩继续保留其运行时实际采用的历史规则标识，不自动改写。
 
@@ -78,32 +78,32 @@ Use `evaluator/score_with_power_budget.py` with the checker's `delivery_assessme
 
 ### 当前候选入口
 
-T01–T07、T09 使用统一入口，原 `ppa_power_probe.py` 的其余参数原样转发：
+T01–T07、T09 可用以下命令采集功耗。
 
 ```bash
-python3 evaluator/power_probe_with_budget.py \
+python3 evaluator/physical/power.py \
   --task T01 --candidate-source-sha256 <评测方计算的RTL哈希> --layout-seed 11 \
   --flow-result-dir <该种子的布线结果目录> --output-dir <功耗输出目录> \
   --vectors <向量文件> --case-count <数量> --testbench <评测方testbench> \
   --seed <工作负载种子>
 ```
 
-T08 使用同一入口的 `--task T08` 分支，转发 `t08_power_probe.py` 的参数，
-包括 `--sram-route`。`grade_t08_candidate_ppa.py` 已默认调用该入口；其隔离交付自检通过
+T08 使用同一入口的 `--task T08` 分支，转发 `evaluator/physical/T08/power.py` 的参数，
+包括 `--sram-route`。`evaluator/physical/T08/grading.py` 已默认调用该入口；其隔离交付自检通过
 `--runner-config` 读取与正式启动器相同的工具镜像和挂载配置，不再依赖历史模型启动脚本。
 
-T10 的 `t10_candidate_power.py` 和串行评分调度器直接使用同一个预算实现。
+T10 的 `evaluator/physical/T10/gate.py` 和串行评分调度器直接使用同一个预算实现。
 统一入口也支持 `--task T10 --model-dir <候选评估目录> --orfs <ORFS目录>`；
 此时 `--output-dir` 必须是该候选的 `activity_seed11/29/47`，且哈希必须匹配
 目录中保留的原始提交。单 PE 测量与完整 DUT 的功能、吞吐和活动覆盖要求不变。
 
-T01–T09 的新候选先通过 `aggregate_with_power_budget.py` 汇总物理、功耗和
-编译记录，再通过 `score_with_power_budget.py` 评分。前者与旧聚合入口的
-`TASK SUBMISSION --pair ROUTE_JSON POWER_JSON` 参数一致；编译超时时，即使
+T01–T09 的新候选先通过 `evaluator/physical/aggregate.py` 汇总物理、功耗和
+编译记录，再通过 `evaluator/common/scoring.py` 评分。聚合命令接受
+`TASK SUBMISSION --pair ROUTE_JSON POWER_JSON`。编译超时时，即使
 尚未生成功耗结果，也能根据同目录的 `power_compile.json` 汇总为判零记录。
 
 ```bash
-python3 evaluator/score_with_power_budget.py --results <评测方评分输入.json>
+python3 evaluator/common/scoring.py --results <评测方评分输入.json>
 ```
 
 评分输入沿用原有字段，另带 `candidate_source_sha256` 和
@@ -111,14 +111,11 @@ python3 evaluator/score_with_power_budget.py --results <评测方评分输入.js
 任何有效超时记录触发判零；正向 PPA 计分必须有种子 11/29/47 的成功编译记录，
 T01–T09 的每条当前编译记录均不超过 1,200 秒，T10 不超过 2,400 秒。T10 的现行调度和发布入口单独校验相同记录。
 
-T09 同时运行功能验收并计分时，使用 `check_t09_with_power_budget.py`，
+T09 同时运行功能验收并计分时，使用 `evaluator/tasks/T09/check.py`，
 其余参数与冻结功能入口一致，另用可重复的 `--power-compile-record` 传入记录。
 没有功耗测量时可以只评功能；正向 PPA 计分不能省略三种子的编译记录。
 
-T10 的两个候选调度入口均会在编译超时后停止该提交的剩余功耗种子。
-当前评分与发布默认要求成功编译记录；只有显式指定 `--legacy-replay`
-才能核验政策生效前的旧测量。历史重算工具保留旧记录的原政策；发现新政策
-标记或编译记录时，必须校验并保留它们，不能把超时的 PPA/耗时加分重新加回。
+T10 调度器在编译超时后停止该提交剩余功耗种子的测量，并保留超时记录。
 
 ### 与冻结材料和历史成绩的关系
 

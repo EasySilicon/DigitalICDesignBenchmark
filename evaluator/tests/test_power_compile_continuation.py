@@ -5,8 +5,8 @@ import tempfile
 import time
 import unittest
 
-from power_compile_budget import CompileBudget, LIMIT_SECONDS
-from power_compile_continuation import ContinuedCompileBudget
+from evaluator.physical.power_budget import CompileBudget, LIMIT_SECONDS
+from evaluator.physical.power_budget import ContinuedCompileBudget
 
 
 class ContinuationTest(unittest.TestCase):

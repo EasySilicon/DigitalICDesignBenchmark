@@ -11,8 +11,8 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from evaluator.t08_stress_check import CASES, CLOCKS, PHASES, SEEDS, evaluate
-from evaluator.t08_stress_qualification import VARIANTS, classify, inject
+from evaluator.tasks.T08.stress import CASES, CLOCKS, PHASES, SEEDS, evaluate
+from evaluator.tasks.T08.stress_qualification import VARIANTS, classify, inject
 
 
 class T08StressCheckTest(unittest.TestCase):
@@ -36,8 +36,8 @@ class T08StressCheckTest(unittest.TestCase):
 
         with tempfile.TemporaryDirectory(prefix="test_t08_stress_") as temp:
             output = Path(temp) / "report.json"
-            with patch("evaluator.t08_stress_check.sources_from_filelist", return_value=[]), \
-                 patch("evaluator.t08_stress_check.subprocess.run", side_effect=run), patch("builtins.print"):
+            with patch("evaluator.tasks.T08.stress.sources_from_filelist", return_value=[]), \
+                 patch("evaluator.tasks.T08.stress.subprocess.run", side_effect=run), patch("builtins.print"):
                 report = evaluate(Path(temp) / "original", output)
             self.assertEqual(json.loads(output.read_text()), json.loads(json.dumps(report)))
             return report, simulations
@@ -112,7 +112,7 @@ class T08StressQualificationTest(unittest.TestCase):
         self.assertEqual(set(qualification["variants"]), set(VARIANTS))
         for relative, digest in qualification["checker_sha256"].items():
             self.assertEqual(hashlib.sha256((root / relative).read_bytes()).hexdigest(), digest)
-        self.assertEqual(hashlib.sha256((root / "evaluator/t08_stress_qualification.py").read_bytes()).hexdigest(),
+        self.assertEqual(hashlib.sha256((root / "evaluator/tasks/T08/stress_qualification.py").read_bytes()).hexdigest(),
                          qualification["qualification_sha256"])
         self.assertTrue(qualification["baseline_passed"])
         self.assertEqual(qualification["baseline_run_count"], 270)

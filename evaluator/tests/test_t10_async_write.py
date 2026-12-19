@@ -5,7 +5,7 @@ import subprocess
 import tempfile
 import unittest
 
-from slang_frontend import yosys_command
+from evaluator.physical.slang_frontend import yosys_command
 
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures/T10"

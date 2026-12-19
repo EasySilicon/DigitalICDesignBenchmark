@@ -22,8 +22,8 @@ def prepare_public_eda(trial, orfs, task):
     copy_common_synthesis_maps(kit, orfs)
     shutil.copytree(ROOT / 'vendor/asap7', kit / 'asap7')
     for source, target in [('benchmark/runner/candidate_ppa.py', 'ppa.py'),
-                           ('evaluator/slang_frontend.py', 'slang_frontend.py'),
-                           ('evaluator/yosys_slang.py', 'yosys_slang.py')]:
+                           ('evaluator/physical/slang_frontend.py', 'slang_frontend.py'),
+                           ('evaluator/physical/yosys_slang.py', 'yosys_slang.py')]:
         shutil.copy2(ROOT / source, kit / target)
     (kit / 'yosys_slang.py').chmod(0o755)
     if any(kit.rglob('SKILL.md')) or any((kit / 'flow' / n).exists()

@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from t10_structure_check import (_cone, _control_cone, _operand_origins, _registered_d_cone,
+from evaluator.tasks.T10.structure import (_cone, _control_cone, _operand_origins, _registered_d_cone,
                                  _registered_forward_d_cone,
                                  _reachable_instances,
                                  _shell_registered_meshes, inspect)
@@ -18,7 +18,7 @@ FIXTURE = Path(__file__).resolve().parents[1] / "fixtures/T10/mesh_good"
 class MeshStructureCheckTest(unittest.TestCase):
     def test_interrupted_yosys_is_an_evaluator_error(self):
         terminated = subprocess.CompletedProcess(["yosys"], -9, "", "")
-        with patch("t10_structure_check.subprocess.run", return_value=terminated):
+        with patch("evaluator.tasks.T10.structure.subprocess.run", return_value=terminated):
             with self.assertRaisesRegex(RuntimeError, "terminated by signal 9"):
                 inspect(FIXTURE)
 
@@ -253,7 +253,7 @@ endmodule''')
             _cone(module, cell["connections"][pin])
             for cell in module["cells"].values() if cell["type"] in {"$adff", "$sdff"}
             for pin in ("CLK", "ARST", "SRST") if pin in cell["connections"]))
-        with patch("t10_structure_check._cone", wraps=_cone) as trace:
+        with patch("evaluator.tasks.T10.structure._cone", wraps=_cone) as trace:
             self.assertEqual(_control_cone(module), expected)
         self.assertEqual(expected, {1, 2, 3, 4})
         self.assertEqual(trace.call_count, 3)

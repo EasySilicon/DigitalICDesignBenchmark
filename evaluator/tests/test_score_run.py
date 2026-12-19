@@ -5,11 +5,11 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from evaluator.score_run import (
+from evaluator.common.scoring import (
     load_rules,
     ppa_provenance_valid,
     ppa_score,
-    score_run,
+    score_base as score_run,
     weighted_suite_score,
 )
 
@@ -80,7 +80,7 @@ class ScoreRunTest(unittest.TestCase):
                 "status": "partial_1ghz_qualified",
                 "tasks": {"T01": reference},
             }))
-            with patch("evaluator.score_run.BASELINES_PATH", baseline_path):
+            with patch("evaluator.common.scoring.BASELINES_PATH", baseline_path):
                 scored = score_run(payload, self.rules)
         self.assertTrue(scored["ppa_eligible"])
         self.assertEqual(scored["ppa_score"], 35)
@@ -101,7 +101,7 @@ class ScoreRunTest(unittest.TestCase):
                 "status": "partial_1ghz_qualified",
                 "tasks": {"T01": reference},
             }))
-            with patch("evaluator.score_run.BASELINES_PATH", baseline_path):
+            with patch("evaluator.common.scoring.BASELINES_PATH", baseline_path):
                 scored = score_run(payload, self.rules)
         self.assertTrue(scored["ppa_eligible"])
         self.assertEqual(scored["ppa_score"], 35)
@@ -301,7 +301,7 @@ class ScoreRunTest(unittest.TestCase):
                     self.assertAlmostEqual(scored["ppa_score"], 35)
 
     def test_any_single_cycle_failure_costs_five_not_five_per_case(self):
-        from evaluator.t09_timing_check import apply_timing_groups, case_inventory
+        from evaluator.tasks.T09.timing import apply_timing_groups, case_inventory
         names = ["continuous_addi", *(row[0] for row in case_inventory())]
         for failed in names:
             payload = self.t09_payload()
@@ -350,7 +350,7 @@ class ScoreRunTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             baseline_path = Path(temporary) / "baselines.json"
             baseline_path.write_text(json.dumps({"status": "partial_1ghz_qualified", "tasks": {}}))
-            with patch("evaluator.score_run.BASELINES_PATH", baseline_path):
+            with patch("evaluator.common.scoring.BASELINES_PATH", baseline_path):
                 scored = score_run(dict(self.payload, task_id="T10", groups=groups,
                                         sustained_throughput_passed=True), self.rules)
         self.assertEqual(scored["functional_total"], 50)
@@ -407,7 +407,7 @@ class ScoreRunTest(unittest.TestCase):
                 "status": "partial_1ghz_qualified",
                 "tasks": {"T10": reference},
             }))
-            with patch("evaluator.score_run.BASELINES_PATH", baseline_path):
+            with patch("evaluator.common.scoring.BASELINES_PATH", baseline_path):
                 scored = score_run(payload, self.rules)
         self.assertTrue(scored["ppa_eligible"])
         self.assertEqual(scored["ppa_score"], 35)

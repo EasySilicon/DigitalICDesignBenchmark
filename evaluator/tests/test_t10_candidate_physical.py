@@ -1,16 +1,12 @@
-import importlib.util
+import sys
 import json
 from pathlib import Path
 import subprocess
-import sys
 import tempfile
 import unittest
 from unittest.mock import patch
 
-HERE=Path(__file__).resolve().parents[1]
-sys.path.insert(0,str(HERE))
-SPEC=importlib.util.spec_from_file_location('t10_candidate_physical',HERE/'t10_candidate_physical.py')
-M=importlib.util.module_from_spec(SPEC);SPEC.loader.exec_module(M)
+from evaluator.physical.T10 import route as M
 
 
 class CandidatePhysicalTest(unittest.TestCase):
@@ -126,8 +122,8 @@ class CandidatePhysicalTest(unittest.TestCase):
             with patch.object(sys,'argv',argv), \
                  patch.object(M,'prepare',return_value={'model':'candidate-a'}), \
                  patch.object(M,'run_seed') as legacy, \
-                 patch('run_t10_candidate_40g.completed_physical',return_value=False), \
-                 patch('t10_physical_with_slang.physical',return_value=({'exit_code':0},{})) as monitored:
+                 patch('evaluator.physical.T10.resources.completed_physical',return_value=False), \
+                 patch('evaluator.physical.T10.resources.physical',return_value=({'exit_code':0},{})) as monitored:
                 M.main()
             legacy.assert_not_called()
             self.assertEqual([call.args[1] for call in monitored.call_args_list],[11,29])

@@ -8,8 +8,8 @@ import sys
 import tempfile
 import unittest
 
-from evaluator.score_run import build_t10_score_input, load_rules, score_run
-from evaluator.t10_score_evidence import systolic_passed
+from evaluator.common.scoring import build_t10_score_input, load_rules, score_run
+from evaluator.tasks.T10.score_evidence import systolic_passed
 
 
 class T10ScoreEvidenceTest(unittest.TestCase):
@@ -114,7 +114,7 @@ class T10ScoreEvidenceTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as name:
             root = Path(name);(root / "report.json").write_text(json.dumps(report))
             (root / "input.json").write_text(json.dumps(payload))
-            command = [sys.executable, str(Path(__file__).resolve().parents[1] / "score_run.py"),
+            command = [sys.executable, str(Path(__file__).resolve().parents[1] / "common/scoring.py"),
                        str(root / "input.json"), "--t10-functional-report", str(root / "report.json")]
             run = subprocess.run(command, capture_output=True, text=True, check=True)
             self.assertEqual(json.loads(run.stdout), score_run(build_t10_score_input(payload, report)))

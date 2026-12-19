@@ -163,20 +163,20 @@ class T08SpecTest(unittest.TestCase):
         self.assertEqual(policy["clock_periods_ps"], dict.fromkeys(clocks, 1000))
         self.assertIn("PPA target: 1 GHz (1,000 ps)", SPEC)
         self.assertIn("Functional acceptance still uses 125 MHz TX/RX and 80–160 MHz logic_clk", SPEC)
-        from evaluator.t08_check import JUDGE_REVISION
+        from evaluator.tasks.T08.check import JUDGE_REVISION
         self.assertEqual(row["judge_revision"], JUDGE_REVISION)
 
     def test_judge_case_inventory_and_unchanged_point_total(self):
-        from evaluator.t08_check import GROUPS
+        from evaluator.tasks.T08.check import GROUPS
         self.assertEqual(sum(points for _, points, _ in GROUPS), 50)
         cases = [case for _, _, group_cases in GROUPS for case in group_cases]
         self.assertEqual(sorted(cases), list(range(37)))
         self.assertEqual(len(cases), len(set(cases)))
 
     def test_reference_source_and_scoring_match_t08_contract(self):
-        from evaluator.ppa_aggregate import source_hash
-        from evaluator.score_run import load_rules, ppa_provenance_valid, ppa_score, score_functional
-        from evaluator.t08_check import GROUPS
+        from evaluator.physical.aggregate import source_hash
+        from evaluator.common.scoring import load_rules, ppa_provenance_valid, ppa_score, score_functional
+        from evaluator.tasks.T08.check import GROUPS
 
         reference = json.loads((ROOT / "benchmark/ppa-baselines.json").read_text())["tasks"]["T08"]
         self.assertEqual(source_hash(ROOT / "evaluator/reference/T08"), reference["source_sha256"])
@@ -222,7 +222,7 @@ class T08SpecTest(unittest.TestCase):
             self.assertEqual(hashlib.sha256((ROOT / relative).read_bytes()).hexdigest(), checksum)
 
     def test_feature_evidence_is_for_current_boundary_judge(self):
-        from evaluator.t08_check import JUDGE_REVISION
+        from evaluator.tasks.T08.check import JUDGE_REVISION
         evidence = json.loads((ROOT / "evaluator/fixtures/T08/feature_mutation_qualification_v31.json").read_text())
         self.assertTrue(evidence["passed"])
         self.assertEqual(evidence["judge_revision"], JUDGE_REVISION)

@@ -11,13 +11,12 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import Mock,patch
 
-from power_compile_budget import CompileBudget,PowerCompileTimeout,POLICY_ID,LIMIT_SECONDS,validate_timeout,validate_records,policy_id,limit_seconds
-from power_probe_with_budget import run_probe
-import power_probe_with_budget as probe_cli
-from score_with_power_budget import score_run
-from score_run import load_rules
-from score_run import score_run as frozen_score_run
-from run_t10_candidate_40g import compile_timeout_zero,POLICY
+from evaluator.physical.power_budget import CompileBudget,PowerCompileTimeout,POLICY_ID,LIMIT_SECONDS,validate_timeout,validate_records,policy_id,limit_seconds
+from evaluator.physical.power import run_probe
+import evaluator.physical.power as probe_cli
+from evaluator.common.scoring import score_run
+from evaluator.common.scoring import load_rules
+from evaluator.common.scoring import score_base as frozen_score_run
 
 
 def record(task='T10',seed=11,status='timeout',elapsed=None):
@@ -35,10 +34,10 @@ class PowerCompileBudgetTest(unittest.TestCase):
                 expected=2400 if task=='T10' else 1200
                 compiler=Mock(pid=999,returncode=0)
                 compiler.wait.return_value=0
-                module=SimpleNamespace(main=lambda:subprocess.run(['verilator','design.v']),__file__='probe.py')
+                module=lambda argv, execute: execute(["verilator", "design.v"])
                 output=root/task
-                with self.subTest(task=task),patch('power_compile_budget.time.monotonic',return_value=0), \
-                        patch('power_compile_budget.subprocess.Popen',return_value=compiler):
+                with self.subTest(task=task),patch('evaluator.physical.power_budget.time.monotonic',return_value=0), \
+                        patch('evaluator.physical.power_budget.subprocess.Popen',return_value=compiler):
                     run_probe(module,[],output,'source',11,task)
                     compiler.wait.assert_called_once_with(timeout=expected)
                     receipt=json.loads((output/'power_compile.json').read_text())
@@ -61,18 +60,19 @@ class PowerCompileBudgetTest(unittest.TestCase):
                 task=f'T{i:02d}'
                 args=['probe','--task',task,'--candidate-source-sha256',source,'--layout-seed','29',
                     '--output-dir',str(root/'power'),'--flow-result-dir',str(root/'route')]
-                with patch.object(sys,'argv',args),patch.object(probe_cli.importlib,'import_module') as imported, \
+                with patch.object(sys,'argv',args),\
                         patch.object(probe_cli,'run_probe',return_value=0) as run:
                     self.assertEqual(probe_cli.main(),0)
-                    self.assertEqual(imported.call_args.args[0],'t08_power_probe' if task=='T08' else 'ppa_power_probe')
+                    from evaluator.physical.T08.power import probe_main as mac
+                    self.assertIs(run.call_args.args[0], mac if task == "T08" else probe_cli.probe_main)
                     forward=run.call_args.args[1]
                     self.assertEqual(forward[0],'--flow-result-dir' if task=='T08' else task)
                     self.assertNotIn('--task',forward)
             args=['probe','--task','T10','--candidate-source-sha256',source,'--layout-seed','29',
                 '--model-dir',str(root/'candidate'),'--orfs',str(root/'orfs'),
                 '--output-dir',str(root/'candidate/activity_seed29')]
-            with patch.object(sys,'argv',args),patch('ppa_aggregate.source_hash',return_value=source), \
-                    patch('t10_candidate_power.measure') as measure:
+            with patch.object(sys,'argv',args),patch('evaluator.physical.aggregate.source_hash',return_value=source), \
+                    patch('evaluator.physical.T10.gate.measure') as measure:
                 self.assertEqual(probe_cli.main(),0)
                 measure.assert_called_once_with(root/'candidate',29,root/'orfs')
 
@@ -100,14 +100,14 @@ class PowerCompileBudgetTest(unittest.TestCase):
             root=Path(temp);(root/'build').mkdir()
             compiler=root/'verilator';compiler.symlink_to(sys.executable)
             simulation=root/'build/Vtb';simulation.symlink_to(sys.executable)
-            def main():
-                compiled=subprocess.run([str(compiler),'-c','print("COMPILED")'],text=True,capture_output=True,timeout=300)
+            def main(argv, *, execute):
+                compiled=execute([str(compiler),'-c','print("COMPILED")'],text=True,capture_output=True,timeout=300)
                 self.assertEqual(compiled.stdout,'COMPILED\n')
                 self.assertFalse((root/'power_compile.json').exists())
-                subprocess.run([str(simulation),'-c','import time;time.sleep(1)'],check=True,timeout=3)
+                execute([str(simulation),'-c','import time;time.sleep(1)'],check=True,timeout=3)
                 receipt=json.loads((root/'power_compile.json').read_text())
                 self.assertEqual(receipt['status'],'completed');self.assertLess(receipt['elapsed_seconds'],.8)
-            module=SimpleNamespace(main=main,__file__='frozen_probe.py')
+            module=main
             run_probe(module,[],root,'source',11,'T03',
                 budget_factory=lambda *args,**kwargs:CompileBudget(*args,**kwargs,seconds=.8))
 
@@ -122,7 +122,7 @@ class PowerCompileBudgetTest(unittest.TestCase):
             now=[0.0]
             def waited(timeout):now[0]+=500;return 0
             process=Mock(pid=999,returncode=0);process.wait.side_effect=waited
-            with patch('power_compile_budget.time.monotonic',side_effect=lambda:now[0]),patch('power_compile_budget.subprocess.Popen',return_value=process):
+            with patch('evaluator.physical.power_budget.time.monotonic',side_effect=lambda:now[0]),patch('evaluator.physical.power_budget.subprocess.Popen',return_value=process):
                 with CompileBudget(temp,'source',11) as budget:
                     budget.run(['verilator'],Path(temp)/'first.log',temp)
                     budget.run(['make'],Path(temp)/'second.log',temp)
@@ -172,10 +172,10 @@ class PowerCompileBudgetTest(unittest.TestCase):
     def test_adapter_preserves_timeout_even_when_frozen_probe_catches_oserror(self):
         with tempfile.TemporaryDirectory() as temp:
             root=Path(temp);compiler=root/'verilator';compiler.symlink_to(sys.executable)
-            def main():
-                try:subprocess.run([str(compiler),'-c','import time;time.sleep(5)'])
+            def main(argv, *, execute):
+                try:execute([str(compiler),'-c','import time;time.sleep(5)'])
                 except OSError:return 1
-            module=SimpleNamespace(main=main,__file__='frozen_probe.py')
+            module=main
             with self.assertRaises(PowerCompileTimeout):
                 run_probe(module,[],root,'source',11,'T01',
                     budget_factory=lambda *args,**kwargs:CompileBudget(*args,**kwargs,seconds=.05))
@@ -210,16 +210,6 @@ class PowerCompileBudgetTest(unittest.TestCase):
         with self.assertRaises(ValueError):validate_timeout(old|{'policy_id':POLICY_ID},'source',11)
         with self.assertRaises(ValueError):validate_records([old,record(seed=29)],'source','T10')
 
-    def test_t10_automatic_zero_requires_its_own_124_and_receipt(self):
-        with tempfile.TemporaryDirectory() as temp:
-            root=Path(temp);out=root/'model/activity_seed11';out.mkdir(parents=True)
-            runtime=dict(exit_code=1,confirmed=True,policy=POLICY,systemd_result='success')
-            self.assertIsNone(compile_timeout_zero(root,'model',11,runtime,'source'))
-            runtime['exit_code']=124
-            with self.assertRaises(FileNotFoundError):compile_timeout_zero(root,'model',11,runtime,'source')
-            (out/'power_compile.json').write_text(json.dumps(record()))
-            self.assertEqual(compile_timeout_zero(root,'model',11,runtime,'source')['ppa_score'],0)
-
     def test_adapter_overrides_legacy_300s_compile_and_excludes_simulation(self):
         with tempfile.TemporaryDirectory() as temp:
             root=Path(temp);native=Mock(return_value=subprocess.CompletedProcess(['sim'],0,'',''))
@@ -229,14 +219,14 @@ class PowerCompileBudgetTest(unittest.TestCase):
                 def __enter__(self):return self
                 def run(self,command,log,cwd,**kwargs):self.record['commands'].append(command);Path(log).write_text('native compile output')
                 def __exit__(self,*args):self.closed=True
-            def main():
-                result=subprocess.run(['verilator','--binary','design.v'],text=True,capture_output=True,timeout=300)
+            def main(argv, *, execute):
+                result=execute(['verilator','--binary','design.v'],text=True,capture_output=True,timeout=300)
                 self.assertEqual(result.stdout,'native compile output')
-                subprocess.run(['make','hier_build'],capture_output=True)
-                subprocess.run([str(root/'build/Vtb')],timeout=600)
+                execute(['make','hier_build'],capture_output=True)
+                execute([str(root/'build/Vtb')],timeout=600)
                 self.assertTrue(budgets[0].closed)
-            module=SimpleNamespace(main=main,__file__='frozen_probe.py')
-            with patch('power_probe_with_budget.subprocess.run',native):
+            module=main
+            with patch('evaluator.physical.power.subprocess.run',native):
                 run_probe(module,[],root,'source',11,'T01',budget_factory=FakeBudget)
             self.assertEqual(len(budgets),1);self.assertEqual(len(budgets[0].record['commands']),2)
             self.assertEqual(native.call_count,1);self.assertEqual(native.call_args.kwargs['timeout'],600)

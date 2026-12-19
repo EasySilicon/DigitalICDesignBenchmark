@@ -109,11 +109,12 @@ class RunnerOrchestratorTest(unittest.TestCase):
             evaluator = runner.frozen / "evaluator"
             evaluator.mkdir(parents=True)
             source = Path(__file__).resolve().parents[2] / "evaluator"
-            shutil.copy2(source / "score_run.py", evaluator)
-            rules = json.loads((source / "score_rules.json").read_text())
+            (evaluator / "common").mkdir()
+            shutil.copy2(source / "common/scoring.py", evaluator / "common")
+            rules = json.loads((source / "common/score_rules.json").read_text())
             weights = rules["task_weights"]
             weights["T01"], weights["T09"] = weights["T09"], weights["T01"]
-            path = evaluator / "score_rules.json"
+            path = evaluator / "common/score_rules.json"
             path.write_text(json.dumps(rules))
             output = runner.root / "grading/T01"
             output.mkdir(parents=True)

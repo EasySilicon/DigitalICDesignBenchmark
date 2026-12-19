@@ -1,17 +1,29 @@
 """Failure isolation, durable continuation and truthful terminal queue state."""
 import json
 from pathlib import Path
-import sys
 import tempfile
 import unittest
 from unittest.mock import patch
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from t10_hybrid_scheduler import admit, isolated, run, terminal_result
-from t10_hybrid_ppa import artifact, write
+from evaluator.physical.T10.scheduler import admit, isolated, run, terminal_result
+from evaluator.physical.T10.scoring import artifact, write
 
 
 class SchedulerTest(unittest.TestCase):
+    def test_worker_only_scores_a_confirmed_compile_timeout_as_zero(self):
+        from evaluator.physical.T10.scheduler import worker
+        from evaluator.physical.power_budget import PowerCompileTimeout
+        for error, code, zero in [(PowerCompileTimeout(), 124, True), (TimeoutError(), 1, False)]:
+            with self.subTest(error=type(error)), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                request = root / 'request.json'
+                write(request, dict(output=tmp, grade_lock=str(root / 'lock'), orfs=tmp,
+                                    job=dict(label='submission')))
+                with patch('evaluator.physical.T10.measure.measure', side_effect=error):
+                    self.assertEqual(worker(request), code)
+                failure = json.loads((root / 'failure.json').read_text())
+                self.assertEqual(failure.get('ppa_score'), 0 if zero else None)
+
     def test_host_pressure_waits_without_charging_a_worker_or_candidate(self):
         events = []
         samples = iter([20, 39, 50])
@@ -24,7 +36,7 @@ class SchedulerTest(unittest.TestCase):
 
     def config(self, root):
         return dict(output=str(root / 'out'), jobs=[dict(label=s) for s in ['oom', 'bad', 'timeout', 'ok']],
-                    grade_lock=str(root / 'grade.lock'), orfs=str(root / 'orfs'), reference_label='reference')
+                    grade_lock=str(root / 'evaluator.grade.lock'), orfs=str(root / 'orfs'), reference_label='reference')
 
     def test_failed_dispatch_and_workers_do_not_stop_later_jobs_or_repeat_on_resume(self):
         with tempfile.TemporaryDirectory() as temp:
@@ -110,9 +122,9 @@ class SchedulerTest(unittest.TestCase):
             write(root / 'worker_launch.json', dict(unit=unit, request=artifact(root / 'worker_request.json')))
             states = [dict(ActiveState='active'), dict(ActiveState='active'),
                       dict(ActiveState='inactive'), dict(Result='oom-kill', ActiveState='failed')]
-            with patch('t10_hybrid_scheduler.properties', side_effect=states), \
-                 patch('t10_hybrid_scheduler.time.sleep'), \
-                 patch('t10_hybrid_scheduler.subprocess.Popen') as launch:
+            with patch('evaluator.physical.T10.scheduler.properties', side_effect=states), \
+                 patch('evaluator.physical.T10.scheduler.time.sleep'), \
+                 patch('evaluator.physical.T10.scheduler.subprocess.Popen') as launch:
                 result = isolated(job, root, config, lambda row: None)
             launch.assert_not_called()
             self.assertEqual(result['status'], 'worker_oom_requires_attribution')

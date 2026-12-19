@@ -9,7 +9,7 @@ import math
 from pathlib import Path
 import unittest
 
-from evaluator.score_run import load_rules, ppa_provenance_valid, ppa_score, weighted_suite_score, score_functional
+from evaluator.common.scoring import load_rules, ppa_provenance_valid, ppa_score, weighted_suite_score, score_functional
 
 ROOT = Path(__file__).resolve().parents[2]
 AUDIT = ROOT/'results/ppa-formula-audit-20261021.json'

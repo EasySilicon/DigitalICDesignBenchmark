@@ -1,5 +1,6 @@
 import json
 from pathlib import Path
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -16,14 +17,12 @@ import yaml
 
 class PublicEdaTests(unittest.TestCase):
     def test_t09_constraints_match_the_independent_physical_flow(self):
-        sys.path.insert(0, str(public_eda.ROOT / 'evaluator'))
-        from ppa_probe import constraint_text
+        from evaluator.physical.route import constraint_text
         self.assertEqual(candidate_ppa.constraints('T09', 'rv32i_five_stage_cpu'),
             constraint_text('rv32i_five_stage_cpu', ('clk',), 1000, .2))
 
     def test_t10_settings_match_actual_candidate_single_pe_flow(self):
-        sys.path.insert(0, str(public_eda.ROOT / 'evaluator'))
-        import t10_candidate_physical as physical
+        import evaluator.physical.T10.route as physical
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
             submission = root / 'submission'
@@ -58,12 +57,15 @@ class PublicEdaTests(unittest.TestCase):
                          'vendor/lambdapdk_fakeram7/model.v',
                          'evaluator/physical/T08/sram_libmap.txt',
                          'evaluator/physical/T08/sram_map.v',
-                         'evaluator/physical/T08/sram_stub.v', 'evaluator/slang_frontend.py',
-                         'evaluator/yosys_slang.py', 'vendor/asap7/allowed.lib',
+                         'evaluator/physical/T08/sram_stub.v', 'evaluator/physical/slang_frontend.py',
+                         'evaluator/physical/yosys_slang.py', 'vendor/asap7/allowed.lib',
                          'evaluator/reference/T09/answer.sv', 'evaluator/hidden/T09/t09_timing_tb.sv']:
                 path = source / name
                 path.parent.mkdir(parents=True, exist_ok=True)
-                path.write_text('public' if 'reference' not in name else 'answer')
+                if name.endswith('.py'):
+                    path.write_bytes((public_eda.ROOT / name).read_bytes())
+                else:
+                    path.write_text('public' if 'reference' not in name else 'answer')
             for name in ['Makefile', 'scripts/synth.tcl', 'util/gen.py',
                          'platforms/common/lcu_kogge_stone.v', 'designs/private/answer.v',
                          'results/private/answer.v', 'reports/private/answer.rpt']:
@@ -85,6 +87,7 @@ class PublicEdaTests(unittest.TestCase):
                     self.assertIn('/opt/t08_eda', (trial/'workspace/PROMPT.md').read_text())
                 else:
                     self.assertEqual(json.loads((kit / 'task.json').read_text())['task'], task)
+                    self.check_kit_synthesis(kit, task)
                 for name in ('agent_home','empty_skills','tmp'):
                     (trial/name).mkdir()
                 config_path=root/'runner.yaml'
@@ -96,6 +99,30 @@ class PublicEdaTests(unittest.TestCase):
                     self.assertIn('--top YOUR_PE_MODULE', (trial / 'workspace/PROMPT.md').read_text())
                 if task != 'T08':
                     self.assertIn('existing task deadline', (trial / 'workspace/EDA_TOOLS.md').read_text())
+
+    def check_kit_synthesis(self, kit, task):
+        # Exercise the actual tool imports without exposing the host evaluator.
+        script = '''
+import sys
+from pathlib import Path
+from unittest.mock import patch
+sys.path.insert(0, str(Path.cwd()))
+import ppa
+workspace = Path('../workspace').resolve()
+ppa.Path = lambda path: workspace if path == '/workspace' else Path(path)
+args = [sys.argv[1], '--output', str(workspace / 'run'), '--stage', 'synth']
+if sys.argv[1] == 'T10':
+    args += ['--top', 'pe']
+with patch.object(ppa, 'sources', return_value=[]), patch('shutil.which', return_value='tool'), patch('subprocess.run') as run:
+    run.return_value.returncode = 0
+    run.return_value.stdout = 'Read SystemVerilog sources'
+    sys.exit(ppa.main(args))
+'''
+        run = subprocess.run([sys.executable, '-I', '-c', script, task], cwd=kit,
+                             capture_output=True, text=True, timeout=15)
+        self.assertEqual(run.returncode, 0, run.stderr)
+        result = json.loads((kit.parent / 'workspace/run/result.json').read_text())
+        self.assertEqual(result['status'], 'completed')
 
     def test_filelist_cannot_escape_candidate_rtl(self):
         with tempfile.TemporaryDirectory() as temp:

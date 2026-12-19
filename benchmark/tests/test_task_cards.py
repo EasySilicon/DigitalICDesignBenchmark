@@ -1,12 +1,13 @@
 """Check the published interface against the fixed RTL fixtures, never candidate RTL."""
+import json
 from pathlib import Path
 import re
 import unittest
 
 import yaml
 
-from benchmark.validate_spec import render_weights, score_tables
-from evaluator.score_run import load_rules
+from benchmark.tasks.validate_spec import check_baseline, render_weights, score_tables
+from evaluator.common.scoring import load_rules
 
 ROOT = Path(__file__).resolve().parents[2]
 TASKS = ROOT / "benchmark/tasks"
@@ -94,6 +95,15 @@ class TaskCardsTest(unittest.TestCase):
                         self.assertIn(term, resources)
                     self.assertNotIn(disk, grading)
 
+    def test_reference_must_pass_each_seed_even_when_aggregate_passes(self):
+        tasks = json.loads((ROOT / "benchmark/ppa-baselines.json").read_text())["tasks"]
+        for task, row in tasks.items():
+            with self.subTest(task=task):
+                check_baseline(task, row, 0.95)
+                row["per_seed"][0]["hold_worst_slack_ns"] = -0.01
+                with self.assertRaisesRegex(SystemExit, task):
+                    check_baseline(task, row, 0.95)
+
     def test_required_rtl_parameter_domains(self):
         for task, second, values in (("T02", "DEPTH", "3, 8, 16"), ("T04", "N", "4, 8"),
                                      ("T05", "DEPTH", "8, 16")):
@@ -170,7 +180,7 @@ class EnglishTaskSpecsTest(unittest.TestCase):
 
     def check_cpu_and_systolic_contracts(self, name):
         cpu = (TASKS / "T09" / name).read_text()
-        for term in ("n+4", "22/22", "11–21", "0–10", "response_cycles+ready_delay"):
+        for term in ("n+4", "22/22", "11–21", "0–10", "port_timing_v1", "CPU-PIPE-LAT", "response_cycles+ready_delay"):
             self.assertIn(term, cpu)
         self.assertLess(cpu.index("response_cycles+ready_delay"), cpu.index("`rv32i_five_stage_cpu`"))
         systolic = (TASKS / "T10" / name).read_text()

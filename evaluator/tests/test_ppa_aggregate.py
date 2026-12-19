@@ -9,7 +9,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from ppa_aggregate import aggregate
+from evaluator.physical.aggregate import aggregate_routes as aggregate
 
 
 class PpaAggregatePhysicalGateTest(unittest.TestCase):
@@ -45,7 +45,7 @@ class PpaAggregatePhysicalGateTest(unittest.TestCase):
     def run_aggregate(self) -> dict:
         self.route_file.write_text(json.dumps(self.route))
         self.power_file.write_text(json.dumps(self.power))
-        with patch("ppa_aggregate.source_hash", return_value="b" * 64):
+        with patch("evaluator.physical.aggregate.source_hash", return_value="b" * 64):
             return aggregate("T10", self.root,
                              [(self.route_file, self.power_file)], (11,))
 

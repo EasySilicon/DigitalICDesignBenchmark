@@ -15,7 +15,7 @@ from benchmark.runner import prepare_trial
 class PrepareTrialIsolationTest(unittest.TestCase):
     def assert_task_scoring(self, destination: Path) -> None:
         rules = (destination / "benchmark/README.md").read_text()
-        scoring = json.loads((prepare_trial.ROOT / "evaluator/score_rules.json").read_text())
+        scoring = json.loads((prepare_trial.ROOT / "evaluator/common/score_rules.json").read_text())
         components = {"Functionality": scoring["functional_total"], "PPA": scoring["ppa_points"],
                       "Completion time": scoring["time_points"]}
         self.assertIn(f"## Task scoring ({sum(components.values())} points)", rules)
@@ -26,6 +26,7 @@ class PrepareTrialIsolationTest(unittest.TestCase):
         self.assertIn(f'{scoring["candidate_delivery_error_penalty"]} points per', rules)
         self.assertIn("capped at 10 points per task", rules)
         self.assertNotIn("task_weights", rules)
+        self.assertFalse(any(destination.rglob("score_rules.json")))
 
     def test_only_named_materials_enter_the_public_package(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -79,15 +80,17 @@ class PrepareTrialIsolationTest(unittest.TestCase):
                 self.assertEqual((directory / "task.md").read_text(), english)
                 self.assertEqual([p.name for p in directory.glob("*.md")],
                                  ["task.md"])
-                self.assertFalse((destination / "evaluator/npu-validation.md").exists())
                 self.assertEqual((directory / "public/tb.sv").read_bytes(),
                                  (prepare_trial.ROOT / "benchmark/tasks" / task / "public/tb.sv").read_bytes())
-                self.assertFalse((destination / "evaluator/public").exists())
+                for host_only in ("public", "tasks", "common", "physical", "hidden", "reference", "fixtures"):
+                    self.assertFalse((destination / "evaluator" / host_only).exists(), host_only)
                 for path in (directory / "task.md",
                              destination / "benchmark/README.md", destination / "PROMPT.md"):
                     self.assertIsNone(re.search(r"[\u4e00-\u9fff]", path.read_text()), str(path))
                 self.assertIn(f"benchmark/tasks/{task}/task.md", (destination / "PROMPT.md").read_text())
                 self.assertFalse(any(destination.rglob("SKILL.md")))
+                self.assertEqual(list(directory.parent.iterdir()), [directory])
+                self.assertFalse(any(destination.rglob("qualification.json")))
                 if task == "T08":
                     self.assertIn("asynchronous and active high", english)
                     self.assertIn("without waiting for a clock edge", english)
@@ -147,7 +150,8 @@ class PrepareTrialIsolationTest(unittest.TestCase):
                          (prepare_trial.ROOT / "benchmark/tasks" / task /
                           "task.zh-CN.md").read_bytes())
         self.assertTrue((destination / f"benchmark/tasks/{task}/public/tb.sv").is_file())
-        self.assertFalse((destination / "evaluator/public").exists())
+        for host_only in ("public", "tasks", "common", "physical", "hidden", "reference", "fixtures"):
+            self.assertFalse((destination / "evaluator" / host_only).exists(), host_only)
         self.assertTrue((destination / "evaluator/public_check.py").is_file())
         self.assertFalse((destination / "benchmark/manifest.yaml").exists())
         self.assertFalse((destination / "benchmark/ppa-baselines.json").exists())
@@ -166,7 +170,6 @@ class PrepareTrialIsolationTest(unittest.TestCase):
         destination = self.prepare("T03")
         self.assert_common_isolation(destination, "T03")
         self.assertFalse((destination / "benchmark/cpu").exists())
-        self.assertFalse((destination / "evaluator/npu-validation.md").exists())
 
     def test_t09_keeps_only_required_cpu_public_artifacts(self) -> None:
         destination = self.prepare("T09")
@@ -175,9 +178,8 @@ class PrepareTrialIsolationTest(unittest.TestCase):
         self.assertTrue((destination / "benchmark/sources.lock.yaml").is_file())
         self.assertTrue((destination / "benchmark/tasks/T09/public/tb_cpu_elf.sv").is_file())
         self.assertTrue((destination / "evaluator/act4_elfs/MANIFEST.json").is_file())
-        self.assertFalse((destination / "evaluator/t09_timing_check.py").exists())
         self.assertFalse((destination / "evaluator/hidden/T09/t09_timing_tb.sv").exists())
-        self.assertFalse((destination / "evaluator/t09_timing_qualification.json").exists())
+        self.assertFalse(any(destination.rglob("qualification.json")))
         self.assertFalse((destination / "evaluator/reference").exists())
         self.assertFalse((destination / "benchmark/tasks/T09/FREEZE.json").exists())
         prompt = (destination / "PROMPT.md").read_text()
@@ -193,7 +195,6 @@ class PrepareTrialIsolationTest(unittest.TestCase):
         directory = destination / "benchmark/tasks/T10"
         self.assertEqual({f.name for f in (directory / "public").iterdir()}, {"tb.sv", "matmul_oracle.py"})
         self.assertEqual({f.name for f in directory.glob("*.json")}, {"ppa-policy-v16.json"})
-        self.assertFalse((destination / "evaluator/npu-validation.md").exists())
         self.assertEqual([p.name for p in directory.glob("*.md")], ["task.md"])
         spec = (directory / "task.md").read_text()
         self.assertIn("ST-BP/RST", spec)
@@ -205,21 +206,17 @@ class PrepareTrialIsolationTest(unittest.TestCase):
         self.assertTrue((destination / "rtl/mac_1g_repair.sv").is_file())
         self.assertTrue((destination / "rtl/files.f").is_file())
         self.assertTrue((destination / "LICENSE.upstream").is_file())
-        self.assertFalse((destination / "evaluator/t08_check.py").exists())
-        self.assertFalse((destination / "evaluator/t08_mutation_check.py").exists())
-        self.assertFalse((destination / "evaluator/test_t08_mutation_check.py").exists())
         self.assertFalse((destination / "evaluator/fixtures").exists())
         self.assertFalse((destination / "benchmark/tests/test_t08_spec.py").exists())
         self.assertFalse((destination / "evaluator/t08_validation.json").exists())
         self.assertFalse((destination / "benchmark/tasks/T08/SPEC_CHANGELOG.md").exists())
         self.assertFalse((destination / "benchmark/tasks/T08/AUTHOR_GUIDE.md").exists())
         spec = (destination / "benchmark/tasks/T08/task.md").read_text()
-        self.assertNotIn("t08_mutation_check", spec)
+        self.assertNotIn("evaluator/tasks/T08", spec)
         self.assertNotIn("gpt-6.1-sol", spec)
         self.assertFalse((destination / "benchmark/tasks/T08/PROVENANCE.md").exists())
         self.assertNotRegex(spec, r"https?://")
         self.assertIn("3.0-frame-transactions", spec)
-        self.assertFalse((destination / "evaluator/t08_repair_qualification.py").exists())
         for letter in "ABCDEFG":
             self.assertIn(f"## 附录 {letter}.", spec)
         prompt = (destination / "PROMPT.md").read_text()
@@ -230,8 +227,6 @@ class PrepareTrialIsolationTest(unittest.TestCase):
         self.assertIn("Generic synthesizable", prompt)
         self.assertIn("manual macro instantiation or library downloads", prompt)
         self.assertIn("2.0-lambdapdk-tdp-1ghz", spec)
-        self.assertFalse((destination / "evaluator/t08_sram.py").exists())
-        self.assertFalse((destination / "evaluator/run_t08_sram_ppa.py").exists())
         self.assertFalse((destination / "vendor").exists())
 
     def test_t08_chinese_trial_budget_override(self):

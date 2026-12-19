@@ -8,7 +8,7 @@ actual connected pins, preserving zero TC and duty exactly, not propagation.
 from pathlib import Path
 import re
 
-from merge_pe_saif import STAT
+from evaluator.physical.T10.merge_pe_saif import STAT
 
 POLICY = "exact_physical_net_connected_pin_activity_v1"
 TCL = Path(__file__).with_name("import_saif_activity.tcl")

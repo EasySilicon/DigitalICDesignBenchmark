@@ -1,77 +1,14 @@
 from pathlib import Path
 import copy
 import json
-import sys
 import tempfile
 import unittest
 from unittest.mock import patch,Mock
 
-sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
-import run_t10_candidate_40g as M
+import evaluator.physical.T10.resources as M
 
 
 class Serial40Test(unittest.TestCase):
-    def test_explicit_candidates_are_graded_in_order_without_a_model_allowlist(self):
-        with tempfile.TemporaryDirectory() as temp:
-            root=Path(temp);work=root/'work';work.mkdir()
-            trials={'new-a':root/'trial-a','new-b':root/'trial-b'}
-            for model in trials:
-                for seed in (11,29,47):
-                    directory=work/model/f'activity_seed{seed}';directory.mkdir(parents=True)
-                    (directory/'power.json').write_text('{}')
-            def report(model,*args,**kwargs):
-                return dict(model=model,score=dict(ppa_score=35,time_score=1,display_score=86))
-            with patch.object(M,'prepare',side_effect=lambda model,*args:dict(model=model)), \
-                    patch.object(M,'physical_timed_out',return_value=False), \
-                    patch.object(M,'completed_physical',return_value=True), \
-                    patch('grade_t10_candidate_ppa.grade',side_effect=report) as grade, \
-                    patch.object(M.subprocess,'Popen') as process:
-                state=M.run_candidates(trials,work,root/'orfs')
-            self.assertEqual(list(state['models']),list(trials))
-            self.assertEqual([call.args[0] for call in grade.call_args_list],list(trials))
-            self.assertEqual(state['status'],'complete')
-            process.assert_not_called()
-
-    def test_terminal_failure_and_changed_selection_cannot_automatically_resume(self):
-        with tempfile.TemporaryDirectory() as temp:
-            root=Path(temp);trials={'new-model':root/'trial'}
-            state=dict(policy=M.POLICY,trial_selection={'new-model':str(root/'trial')},
-                       status='pending_infrastructure_review',models={'new-model':{'ppa_score':None}})
-            path=root/'t10_ppa_scores40.json';path.write_text(json.dumps(state))
-            with patch.object(M,'prepare') as prepare:
-                with self.assertRaisesRegex(ValueError,'automatic retry'):
-                    M.run_candidates(trials,root,root/'orfs')
-                with self.assertRaisesRegex(ValueError,'selection changed'):
-                    M.run_candidates({'other-model':root/'trial'},root,root/'orfs')
-            prepare.assert_not_called()
-
-    def test_compile_timeout_stops_remaining_power_seeds(self):
-        from power_compile_budget import POLICY_ID,LIMIT_SECONDS,TIMEOUT_STATUS
-        with tempfile.TemporaryDirectory() as temp:
-            root=Path(temp);work=root/'work';work.mkdir();model='new-model'
-            directory=work/model/'seed11';directory.mkdir(parents=True)
-            activity=work/model/'activity_seed11';activity.mkdir()
-            receipt=dict(policy_id=POLICY_ID,limit_seconds=LIMIT_SECONDS,task_id='T10',
-                layout_seed=11,candidate_source_sha256='source',status='timeout',
-                elapsed_seconds=LIMIT_SECONDS,process_group_terminated=True)
-            (activity/'power_compile.json').write_text(json.dumps(receipt))
-            runtime=dict(exit_code=124,confirmed=True,policy=M.POLICY,systemd_result='success')
-            with patch.object(M,'prepare',return_value=dict(model=model,source_sha256='source')), \
-                    patch.object(M,'physical_timed_out',return_value=False), \
-                    patch.object(M,'completed_physical',return_value=True),patch.object(M,'assert_serial'), \
-                    patch.object(M,'monitor',return_value=runtime),patch.object(M.subprocess,'Popen') as process, \
-                    patch('grade_t10_candidate_ppa.grade') as grade:
-                state=M.run_candidates({model:root/'trial'},work,root/'orfs')
-            self.assertEqual(process.call_count,1)
-            self.assertEqual(state['models'][model]['status'],TIMEOUT_STATUS)
-            self.assertEqual(state['models'][model]['ppa_score'],0)
-            self.assertEqual(json.loads((activity/'power_compile.json').read_text()),receipt)
-            grade.assert_not_called()
-
-
-
-
-
     def test_scope_suffix_is_explicit_for_systemctl(self):
         with patch.object(M.subprocess,'run',return_value=Mock(returncode=0,stdout='ActiveState=active\n')) as run:
             M.properties('candidate-baseline40')

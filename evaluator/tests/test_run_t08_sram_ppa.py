@@ -6,9 +6,9 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from run_t08_sram_ppa import reusable_route, run, validated_promotion
-from t08_sram import contract
-from ppa_aggregate import source_hash
+from evaluator.physical.T08.qualify import reusable_route, run, validated_promotion
+from evaluator.physical.T08.sram import contract
+from evaluator.physical.aggregate import source_hash
 
 
 class ResumeTest(unittest.TestCase):
@@ -59,7 +59,7 @@ class ResumeTest(unittest.TestCase):
             calls = []
             def execute(command, **kwargs):
                 calls.append(command)
-                if Path(command[1]).name == "ppa_probe.py":
+                if Path(command[1]).name == "physical/route.py":
                     self.fixture(root, int(command[command.index("--seed") + 1]))
                 return subprocess.CompletedProcess(command, 0)
             measured = dict(setup_worst_slack_ns=-.1, hold_worst_slack_ns=.01, drc_violations=0)
@@ -69,13 +69,13 @@ class ResumeTest(unittest.TestCase):
                 if path == Path('/proc/meminfo'):
                     return 'MemAvailable: 67108864 kB\n'
                 return original_read_text(path, *args, **kwargs)
-            with patch("run_t08_sram_ppa.validated_mapping", return_value=receipt), \
-                 patch("run_t08_sram_ppa.subprocess.run", side_effect=execute), \
-                 patch("run_t08_sram_ppa.aggregate", return_value=measured) as measurement, \
+            with patch("evaluator.physical.T08.qualify.validated_mapping", return_value=receipt), \
+                 patch("evaluator.physical.T08.qualify.subprocess.run", side_effect=execute), \
+                 patch("evaluator.physical.T08.qualify.aggregate", return_value=measured) as measurement, \
                  patch.object(Path, 'read_text', autospec=True, side_effect=isolated_read_text), \
                  patch("builtins.print"):
                 state = run(source, root, root / "flow", resume=True)
-            layouts = [c for c in calls if Path(c[1]).name == "ppa_probe.py"]
+            layouts = [c for c in calls if Path(c[1]).name == "physical/route.py"]
             self.assertEqual(layouts, [])
             self.assertFalse(any("--binary" in c or "-m" in c for c in calls))
             self.assertEqual(state["reused_routes"], [11])
@@ -83,7 +83,7 @@ class ResumeTest(unittest.TestCase):
             self.assertEqual(state["selected_seeds"], [11])
             self.assertEqual(state["status"], "single_seed_needs_optimization")
             self.assertEqual(measurement.call_args.args[-1], (11,))
-            self.assertFalse(any(Path(c[1]).name == "t08_reference_freeze.py" for c in calls))
+            self.assertFalse(any(Path(c[1]).name == "tasks/T08/freeze.py" for c in calls))
             self.assertTrue(list(root.glob("state.before_resume_*.json")))
             self.assertEqual(json.loads(record.read_text()), route)
 
@@ -99,20 +99,20 @@ class ResumeTest(unittest.TestCase):
                          setup_worst_slack_ns=.01, hold_worst_slack_ns=.01, drc_violations=0)
             evidence = root / "aggregate.json"
             evidence.write_text(json.dumps(pilot))
-            with patch("run_t08_sram_ppa.aggregate", return_value=pilot):
+            with patch("evaluator.physical.T08.qualify.aggregate", return_value=pilot):
                 self.assertEqual(validated_promotion(root, evidence), (Path("route.json"), Path("power.json")))
             for field, value in (("setup_worst_slack_ns", -.001), ("hold_worst_slack_ns", -.001),
                                  ("drc_violations", 1), ("source_sha256", "changed")):
                 bad = {**pilot, field: value}
                 evidence.write_text(json.dumps(bad))
-                with patch("run_t08_sram_ppa.aggregate", return_value=bad), self.subTest(field=field), self.assertRaises(ValueError):
+                with patch("evaluator.physical.T08.qualify.aggregate", return_value=bad), self.subTest(field=field), self.assertRaises(ValueError):
                     validated_promotion(root, evidence)
 
     def test_missing_power_dependency_fails_before_starting_eda(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
             failure = subprocess.CalledProcessError(1, ["power", "--help"])
-            with patch("run_t08_sram_ppa.subprocess.run", side_effect=failure) as execute, patch("builtins.print"):
+            with patch("evaluator.physical.T08.qualify.subprocess.run", side_effect=failure) as execute, patch("builtins.print"):
                 with self.assertRaises(subprocess.CalledProcessError):
                     run(root / "source", root, root / "flow")
             self.assertEqual(execute.call_count, 1)

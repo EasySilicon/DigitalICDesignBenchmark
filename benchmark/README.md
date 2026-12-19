@@ -11,9 +11,9 @@
 | 内容 | 权威入口 |
 | --- | --- |
 | 任务行为、接口、合法输入和专属验收 | 英文 `task.md`，中文 `task.zh-CN.md` |
-| 开发预算、资源和任务权重 | [manifest.yaml](manifest.yaml) |
+| 任务清单、开发预算和资源 | [manifest.yaml](manifest.yaml) |
 | 参赛规则与交付扣分 | [candidate-rules.md](candidate-rules.md)、[交付扣分规则](scoring-policy.md#交付契约扣分规则) |
-| 功能及 PPA 计分 | [score_rules.json](../evaluator/score_rules.json)、[score_run.py](../evaluator/score_run.py)及当前预算 wrapper |
+| 功能及 PPA 计分、任务权重 | [score_rules.json](../evaluator/common/score_rules.json)、[evaluator/common/scoring.py](../evaluator/common/scoring.py) |
 | PPA 参考值 | [ppa-baselines.json](ppa-baselines.json) |
 | 运行与环境 | [正式启动器](runner/README.md)、[环境安装](../env/README.md)、[来源锁定](sources.lock.yaml) |
 
@@ -40,9 +40,9 @@
 
 正式验收通过题卡端口观察 DUT，由评测方独立生成输入并计算预期结果，不调用候选 `run.sh` 或相信自报 PASS 来判定 RTL 正确性。公开冒烟、候选自测与正式验收分别记录。
 
-功能失败按[计分映射](../evaluator/score_rules.json)保留已取得的子项分。T05 包含 CDC 结构检查；T10 包含完整 256-PE 的网格、局部累加、资源和持续吞吐检查，单 PE 正确不能代替整机验收。v1 T10 采用严格的 `exact-dot-v1` 数值规则。
+功能失败按[计分映射](../evaluator/common/score_rules.json)保留已取得的子项分。T05 包含 CDC 结构检查；T10 包含完整 256-PE 的网格、局部累加、资源和持续吞吐检查，单 PE 正确不能代替整机验收。v1 T10 采用严格的 `exact-dot-v1` 数值规则。
 
-执行器和公开冒烟入口见 [evaluator](../evaluator/README.md)。CPU 专项与 NPU 测试要求分别见 [T09 验收](tasks/T09/task.zh-CN.md#验收与评分规则)及 [NPU 验收计划](../evaluator/npu-validation.md)。
+执行器和公开冒烟入口见 [evaluator](../evaluator/README.md)。CPU 专项与 NPU 测试要求分别见 [T09 验收](tasks/T09/task.zh-CN.md#验收与评分规则)及 [T10 验收](tasks/T10/task.zh-CN.md#验收与评分规则)。[T10 评测指南](../evaluator/tasks/T10/README.md)介绍功能回归与物理测量。
 
 ## 验证与交付契约
 
@@ -138,7 +138,7 @@ P_base  = min(70, 35 × R(A_ref/A)^0.35 × R(D_ref/D_eff)^0.35 × R(E_ref/E)^0.3
 PPA     = P_base × (T/D_setup)^4 × (有 DRC 则 0.5，否则 1)
 ```
 
-参考实现得 35/70 分；候选负时序裕量连续扣分，有 DRC 时统一减半。完整有效测量、活动标注和来源校验仍是计分前提。当前入口为预算 wrapper，历史冻结入口仅用于旧基线复现；见[统一入口说明](scoring-policy.md#所有题目的功耗仿真编译时限)。
+参考实现得 35/70 分；候选负时序裕量连续扣分，有 DRC 时统一减半。完整有效测量、活动标注和来源校验仍是计分前提。物理流程和评分器统一校验时限，见[统一入口说明](scoring-policy.md#所有题目的功耗仿真编译时限)。
 
 ## 领域与难度覆盖
 

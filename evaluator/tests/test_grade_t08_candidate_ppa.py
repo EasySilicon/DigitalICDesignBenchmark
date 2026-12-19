@@ -8,9 +8,9 @@ from types import SimpleNamespace
 import re
 import yaml
 
-from grade_t08_candidate_ppa import candidate_clock, publish, result_model, run, delivery
-from score_run import load_rules
-from result_publication import final_summary
+from evaluator.physical.T08.grading import candidate_clock, publish, result_model, run, delivery
+from evaluator.common.scoring import load_rules
+from evaluator.common.publication import final_summary
 from benchmark.runner.config import load_config
 from benchmark.tests.test_runner_config import valid_config
 
@@ -30,10 +30,10 @@ class T08CandidateGradingTest(unittest.TestCase):
                  "test_groups": []}))
             lock = trial / "locks/physical.lock"
             config = SimpleNamespace(grader=SimpleNamespace(lock=lock))
-            with patch("grade_t08_candidate_ppa.delivery", return_value={"delivery_qualified": True}), \
-                 patch("grade_t08_candidate_ppa.qualify_mapping"), \
-                 patch("grade_t08_candidate_ppa.subprocess.run"), \
-                 patch("grade_t08_candidate_ppa.fcntl.flock", side_effect=BlockingIOError) as acquire, \
+            with patch("evaluator.physical.T08.grading.delivery", return_value={"delivery_qualified": True}), \
+                 patch("evaluator.physical.T08.grading.qualify_mapping"), \
+                 patch("evaluator.physical.T08.grading.subprocess.run"), \
+                 patch("evaluator.physical.T08.grading.fcntl.flock", side_effect=BlockingIOError) as acquire, \
                  self.assertRaises(BlockingIOError):
                 run(trial, trial / "orfs", trial / "repo", config)
             self.assertEqual(Path(acquire.call_args.args[0].name), lock)
@@ -56,7 +56,7 @@ class T08CandidateGradingTest(unittest.TestCase):
                     report=dict(tests=[dict(name='selfcheck',passed=True,seed=seed)],tool_versions={'tool':'test'},elapsed_seconds=1)
                     (output/'delivery_sandbox/workspace/results.json').write_text(json.dumps(report))
                 return SimpleNamespace(returncode=0)
-            with patch('grade_t08_candidate_ppa.subprocess.run',side_effect=execute):
+            with patch('evaluator.physical.T08.grading.subprocess.run',side_effect=execute):
                 result=delivery(trial,output,load_config(config_path))
             self.assertEqual(result['delivery_seeds'],[11,29,47])
             self.assertEqual(result['replays_per_seed'],2)
@@ -98,10 +98,10 @@ class T08CandidateGradingTest(unittest.TestCase):
                 'functional_total': 0, 'full_functional_pass': False, 'elapsed_seconds': 10,
                 'test_groups': [{'id': group, 'cases': [index]} for index, group in enumerate(groups)],
                 'cases': {str(index): {'passed': False} for index in range(len(groups))}}))
-            with patch('grade_t08_candidate_ppa.delivery', return_value={'delivery_qualified': True}), \
-                 patch('grade_t08_candidate_ppa.prepare') as mapping, \
-                 patch('grade_t08_candidate_ppa.subprocess.run') as execute, \
-                 patch('grade_t08_candidate_ppa.publish') as publication:
+            with patch('evaluator.physical.T08.grading.delivery', return_value={'delivery_qualified': True}), \
+                 patch('evaluator.physical.T08.grading.prepare') as mapping, \
+                 patch('evaluator.physical.T08.grading.subprocess.run') as execute, \
+                 patch('evaluator.physical.T08.grading.publish') as publication:
                 run(trial, root / 'orfs', root / 'repo')
             mapping.assert_not_called()
             execute.assert_not_called()

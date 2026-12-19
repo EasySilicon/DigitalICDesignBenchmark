@@ -148,7 +148,7 @@ PE power uses its seed's extracted parasitics. Peripheral power uses ASAP7 TT mo
 
 Evaluate all three physical seeds. Confirmed physical timeouts retain valid completed seeds; ordinary tool errors require attribution. Aggregate median whole area, PE-internal delay and whole energy over valid completed seeds, retaining worst PE-internal setup/hold and largest DRC count. Reference qualification requires strict functional acceptance, nonnegative PE-internal setup/hold and zero PE route DRC in every seed, plus complete activity and connectivity evidence. Negative candidate slack and nonzero DRC retain the existing continuous penalties. Keep the same formula and 35-point reference target. Detailed policy: [ppa-policy-v16.json](ppa-policy-v16.json).
 
-The current v16 PPA entry point is `evaluator/t10_hybrid_measure.py`. Records explicitly identify whole-design cost, PE-internal timing and `full_design_routed: false`. Historical single-PE tools and frozen evidence remain for replay. The qualified v16 reference is registered in `benchmark/ppa-baselines.json`, under `tasks.T10`; `score_run.py` validates this measurement scope and its per-seed accounting. Publish model results consistently after qualification; do not mix legacy single-PE and v16 whole-cost results.
+The current v16 PPA entry point is `evaluator/physical/T10/measure.py`. Records explicitly identify whole-design cost, PE-internal timing and `full_design_routed: false`. The qualified v16 reference is registered in `benchmark/ppa-baselines.json`, under `tasks.T10`; `evaluator/common/scoring.py` validates this measurement scope and its per-seed accounting. Publish model results consistently after qualification; do not mix legacy single-PE and v16 whole-cost results.
 
 #### PPA and time score
 

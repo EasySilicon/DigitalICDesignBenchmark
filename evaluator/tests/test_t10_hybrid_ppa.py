@@ -9,13 +9,18 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from t10_hybrid_ppa import aggregate, artifact, check, external_directory, official_reference, policy, score, REPO
-from t10_hybrid_activity import aliases, extract
-from t10_hybrid_measure import native
+from evaluator.physical.T10.scoring import aggregate, artifact, check, external_directory, official_reference, policy, score, REPO
+from evaluator.physical.T10.activity import aliases, extract
+from evaluator.physical.T10.measure import native, drc_count
 
 
 class NativeAnalysisTest(unittest.TestCase):
+    def test_native_drc_counts_are_preserved(self):
+        self.assertEqual(drc_count(''),0)
+        self.assertEqual(drc_count('violation type: MetalSpacing\nnet a b\nviolation type: Short\n'),2)
+        with self.assertRaisesRegex(ValueError,'unrecognized'):
+            drc_count('Tool failed before producing DRC results')
+
     def test_optional_analysis_deadline_and_tool_errors(self):
         # A small fake tool proves that removing an infrastructure deadline
         # preserves actual tool failures instead of turning them into success.
@@ -42,7 +47,7 @@ class NativeAnalysisTest(unittest.TestCase):
 
 class HybridScoreTest(unittest.TestCase):
     def official_payload(self):
-        from score_run import load_rules
+        from evaluator.common.scoring import load_rules
         reference = official_reference()
         groups = {group: dict(cases_passed=1, cases_total=1)
                   for item in load_rules()['tasks']['T10'] for group in item['groups']}
@@ -51,31 +56,15 @@ class HybridScoreTest(unittest.TestCase):
                     ppa_reference=reference, ppa_measurement=copy.deepcopy(reference))
 
     def test_authoritative_v16_baseline_works_through_common_score_entry(self):
-        from score_run import score_run
+        from evaluator.common.scoring import score_base as score_run
         result = score_run(self.official_payload())
         self.assertTrue(result['ppa_eligible'])
         self.assertEqual(result['functional_total'], 50.)
         self.assertEqual(result['ppa_score'], 35.)
         self.assertEqual(result['time_score'], 3.75)
 
-    def test_trial_regrader_accepts_current_hybrid_measurement(self):
-        from regrade_trial_ppa import main
-        with tempfile.TemporaryDirectory() as temp:
-            root = Path(temp)
-            (root / 'summary.json').write_text(json.dumps(dict(tasks=[])))
-            measurement = root / 'measurement.json'
-            measurement.write_text(json.dumps(official_reference()))
-            output = root / 'regraded.json'
-            arguments = ['regrade', str(root), '--model', 'control',
-                         '--measurement', 'T10=' + str(measurement), '--output', str(output)]
-            with patch.object(sys, 'argv', arguments), patch('builtins.print'):
-                self.assertEqual(main(), 0)
-            row = next(row for row in json.loads(output.read_text())['tasks'] if row['task_id'] == 'T10')
-            self.assertEqual(row['status'], 'scored')
-            self.assertEqual(row['ppa_score'], 35.)
-
     def test_common_entry_rejects_scope_mixing_and_omitted_cost(self):
-        from score_run import score_run
+        from evaluator.common.scoring import score_base as score_run
         for key, value in [('measurement_scope', 'single_pe'),
                            ('timing_scope', 'whole_design'),
                            ('full_design_routed', True), ('area_um2', 1.)]:
@@ -89,8 +78,8 @@ class HybridScoreTest(unittest.TestCase):
                 self.assertEqual(result['functional_total'], 50.)
 
     def test_retained_hybrid_seeds_work_through_budgeted_score_entry(self):
-        from physical_budget import receipt
-        from score_with_power_budget import score_run
+        from evaluator.physical.budget import receipt
+        from evaluator.common.scoring import score_run
         payload = self.official_payload()
         measurement = payload['ppa_measurement']
         source = measurement['source_sha256']
@@ -109,7 +98,7 @@ class HybridScoreTest(unittest.TestCase):
         self.assertEqual(result['physical_timed_out_seeds'], [29, 47])
 
     def rows(self):
-        source = json.loads((REPO / 'evaluator/reference/T10/reference.json').read_text())['source_sha256']
+        source = json.loads((REPO / 'evaluator/reference/T10/qualification.json').read_text())['source_sha256']
         rows = []
         for seed in (11, 29, 47):
             rows.append(dict(source_sha256=source, layout_seed=seed, policy_id=policy()['policy_id'],
@@ -184,7 +173,7 @@ class HybridScoreTest(unittest.TestCase):
         with self.assertRaises(ValueError): score(reference, reference)
 
     def test_partial_physical_results_require_actual_timeout_receipts(self):
-        from physical_budget import receipt
+        from evaluator.physical.budget import receipt
         source, rows = self.rows()
         reference = aggregate(source, rows)
         budgets = [receipt('T10', source, seed, 7200 if seed != 11 else 100,
