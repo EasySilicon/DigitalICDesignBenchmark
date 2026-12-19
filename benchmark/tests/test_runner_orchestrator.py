@@ -13,19 +13,37 @@ from benchmark.runner.config import load_config
 from benchmark.runner.adapters import AdapterRuntime, AuditResult
 from benchmark.runner.orchestrator import SuiteRunner, disk_limit_bytes
 from benchmark.runner.pipeline import PipelineError
-from benchmark.test_runner_config import valid_config
+from benchmark.tests.test_runner_config import valid_config
 
 
 class RunnerOrchestratorTest(unittest.TestCase):
+    def test_builtin_grader_uses_snapshot_and_explicit_command_overrides_it(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            value = valid_config(root)
+            path = root / "runner.yaml"
+            command = value["grader"].pop("command")
+            path.write_text(yaml.safe_dump(value))
+            runner = SuiteRunner(load_config(path))
+            self.assertEqual(runner._grader_command({"id": "T01"}, root, root),
+                             [sys.executable, "-B", str(runner.frozen / "evaluator/grade.py"),
+                              "--config", str(path), "--task", "T01", "--worker"])
+            (root / "agent_result.json").write_text('{"elapsed_seconds": 55}')
+            value["grader"]["command"] = command
+            path.write_text(yaml.safe_dump(value))
+            runner = SuiteRunner(load_config(path))
+            self.assertEqual(runner._grader_command({"id": "T01"}, root, root), ["python3", "grade.py", "T01"])
+
     def test_resuming_an_implicit_language_keeps_the_frozen_selection(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             value = valid_config(root)
             repo = Path(value["repo_root"])
-            source = Path(__file__).parent
+            source = Path(__file__).resolve().parents[1]
             for name in ("evaluator", "env", "vendor", "benchmark"):
                 (repo / name).mkdir()
-            for name in ("manifest.yaml", "prepare_trial.py", "candidate-rules.md"):
+            (repo / "benchmark/runner").mkdir()
+            for name in ("manifest.yaml", "runner/prepare_trial.py", "candidate-rules.md"):
                 shutil.copy2(source / name, repo / "benchmark" / name)
             for task in value["task_order"]:
                 shutil.copytree(source / "tasks" / task, repo / "benchmark/tasks" / task)
@@ -56,7 +74,7 @@ class RunnerOrchestratorTest(unittest.TestCase):
             config = root / "runner.yaml"
             config.write_text(yaml.safe_dump(valid_config(root)))
             runner = SuiteRunner(load_config(config))
-            runner.manifest = yaml.safe_load((Path(__file__).parent / "manifest.yaml").read_text())
+            runner.manifest = yaml.safe_load((Path(__file__).resolve().parents[1] / "manifest.yaml").read_text())
             task = runner.root / "tasks/T01"
             private = runner.config.private_root / runner.root.name / "T01"
             for path in (task / "workspace", task / "agent_home", task / "tmp", private):
@@ -90,7 +108,7 @@ class RunnerOrchestratorTest(unittest.TestCase):
             runner = SuiteRunner(load_config(config))
             evaluator = runner.frozen / "evaluator"
             evaluator.mkdir(parents=True)
-            source = Path(__file__).resolve().parents[1] / "evaluator"
+            source = Path(__file__).resolve().parents[2] / "evaluator"
             shutil.copy2(source / "score_run.py", evaluator)
             rules = json.loads((source / "score_rules.json").read_text())
             weights = rules["task_weights"]
@@ -117,7 +135,7 @@ class RunnerOrchestratorTest(unittest.TestCase):
             config = root / "runner.yaml"
             config.write_text(yaml.safe_dump(valid_config(root)))
             runner = SuiteRunner(load_config(config))
-            runner.frozen = Path(__file__).resolve().parents[1]
+            runner.frozen = Path(__file__).resolve().parents[2]
             runner.tasks = ({"id": "T01"}, {"id": "T02"})
             for task, score in (("T01", 126), ("T02", 0)):
                 output = runner.root / "grading" / task
@@ -146,7 +164,7 @@ class RunnerOrchestratorTest(unittest.TestCase):
             runner._summary = Mock()
             def fake_job(*args, **kwargs):
                 output = runner.root/'grading/T01'
-                (output/'report.json').write_text('{"task_id":"T01","status":"scored"}')
+                (output/'report.json').write_text('{"task_id":"T01","status":"scored","display_score":50}')
                 scope = {"cgroup": "/grader", "cpu_weight": 10000}
                 (output/'resource_usage.json').write_text(json.dumps({
                     "status": "completed", "returncode": 0, "requested_cpu_weight": 10000,
@@ -171,7 +189,7 @@ class RunnerOrchestratorTest(unittest.TestCase):
             runner = SuiteRunner(load_config(config))
             runner.initialize = Mock()
             runner.preflight = Mock()
-            runner.frozen = Path(__file__).resolve().parents[1]
+            runner.frozen = Path(__file__).resolve().parents[2]
             runner.tasks = tuple({"id": task_id} for task_id in ("T08", "T09", "T10"))
             for task in runner.tasks:
                 directory = runner.root / "tasks" / task["id"]
@@ -237,7 +255,7 @@ elif task_id == "T09" and not (output.parent / "allow-t09").exists():
                 config = root / "runner.yaml"
                 config.write_text(yaml.safe_dump(valid_config(root)))
                 runner = SuiteRunner(load_config(config))
-                runner.frozen = Path(__file__).resolve().parents[1]
+                runner.frozen = Path(__file__).resolve().parents[2]
                 runner._grader_command = Mock(return_value=["grader", "T08"])
 
                 def fake_job(*args, **kwargs):

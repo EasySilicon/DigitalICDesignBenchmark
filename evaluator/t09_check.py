@@ -55,9 +55,7 @@ def run_script(name: str, submission: Path, work: Path) -> dict:
     return result
 
 
-def run(submission: Path, seed: int, elapsed_seconds: float,
-        delivery_qualified: bool,
-        ppa_measurement: Path | None, ppa_reference: Path | None) -> dict:
+def evaluate(submission: Path, seed: int) -> dict:
     started = time.monotonic()
     diagnostics = {}
     with tempfile.TemporaryDirectory(prefix="ic_bcmk_t09_score_") as directory:
@@ -129,9 +127,17 @@ def run(submission: Path, seed: int, elapsed_seconds: float,
             "timing_cases_total": timing["cases_total"],
             "scope": "observable timing only; internal stage boundaries are not claimed",
         }
+    return {"task_id": "T09", "phase": "run", "seed": seed, "groups": groups,
+            "elapsed_grading_seconds": round(time.monotonic() - started, 3), "diagnostics": diagnostics}
+
+
+def run(submission: Path, seed: int, elapsed_seconds: float,
+        delivery_qualified: bool,
+        ppa_measurement: Path | None, ppa_reference: Path | None) -> dict:
+    report = evaluate(submission, seed)
     manifest = yaml.safe_load((ROOT / "benchmark/manifest.yaml").read_text())
     task = next(row for row in manifest["tasks"] if row["id"] == "T09")
-    payload = {"task_id": "T09", "groups": groups,
+    payload = {"task_id": "T09", "groups": report["groups"],
                "elapsed_seconds": elapsed_seconds,
                "time_limit_seconds": task["time_limit_minutes"] * 60,
                "delivery_qualified": delivery_qualified}
@@ -140,10 +146,7 @@ def run(submission: Path, seed: int, elapsed_seconds: float,
         payload["ppa_reference"] = json.loads(ppa_reference.read_text())
     rules = load_rules()
     result = score_run(payload, rules)
-    return {"task_id": "T09", "phase": "scored", "seed": seed,
-            "scoring_policy": "t09_group_cycles10_v1",
-            "elapsed_grading_seconds": round(time.monotonic() - started, 3),
-            "groups": groups, "score": result, "diagnostics": diagnostics}
+    return dict(report, phase="scored", scoring_policy="t09_group_cycles10_v1", score=result)
 
 
 def main() -> int:

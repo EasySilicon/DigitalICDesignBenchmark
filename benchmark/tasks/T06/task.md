@@ -4,9 +4,15 @@
 
 Implement a single-clock bridge with `clk,rst_n`, a 32-bit AXI4-Lite slave and a 32-bit APB4 master. Forward write `AWPROT` and read `ARPROT` to `PPROT`. AW and W may arrive in either order; buffer one of each to form a write. Buffer one AR independently. At most one transaction per direction may await response, and only one APB transaction runs at once. Alternate between pending reads and writes, initially preferring writes. APB requires at least one SETUP cycle, followed by ACCESS held until `PREADY=1`; hold control, address and write data during waits.
 
+### Clock and reset
+
 Normal state updates on rising `clk`. `rst_n` is asynchronous active-low: assertion immediately cancels buffered AXI requests, response-valid state and in-flight APB state without a clock edge. Pre-reset transactions cannot resume or generate a response. Release itself accepts or issues nothing; normal operation resumes at the next rising edge.
 
+### Addresses and responses
+
 The valid address aperture is `0x0000_0000..0x0000_FFFF`, 4-byte aligned. Invalid requests do not access APB and return AXI `DECERR`. A valid APB `PSLVERR=1` maps to `SLVERR`, otherwise `OKAY`; erroneous reads return zero. A write with `WSTRB=0` returns OKAY without APB; otherwise `PSTRB=WSTRB`. Reads use `PSTRB=0`. Hold B/R valid, response and data until ready. Reset drops unfinished requests/responses without ghost transfers.
+
+### Environment assumptions
 
 The AXI master obeys each channel's valid-hold rule. The APB slave eventually asserts `PREADY`, with 0–15 ACCESS cycles of delay; sample `PRDATA/PSLVERR` on the ACCESS cycle with PREADY.
 

@@ -9,10 +9,22 @@ import yaml
 from benchmark.runner.adapters import AdapterRuntime, Mount
 from benchmark.runner.config import load_config
 from benchmark.runner.container import docker_command, validate_candidate_shell
-from benchmark.test_runner_config import valid_config
+from benchmark.tests.test_runner_config import valid_config
 
 
 class RunnerContainerTest(unittest.TestCase):
+    def test_delivery_is_offline_even_for_networked_agents(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            config = self.config(root)
+            config = replace(config, agent=replace(config.agent, adapter="antigravity"),
+                             proxy_url="http://localhost:8080")
+            command = docker_command(config, self.task(root), AdapterRuntime("true"),
+                                     "delivery", cpus=16, memory_gib=40, offline=True)
+            self.assertEqual(command[command.index("--network") + 1], "none")
+            self.assertNotIn("seccomp=unconfined", command)
+            self.assertFalse(any("proxy" in part.lower() for part in command if not part.startswith("/")))
+
     def test_explicit_proxy_overrides_inherited_xray_for_every_proxy_variable(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)

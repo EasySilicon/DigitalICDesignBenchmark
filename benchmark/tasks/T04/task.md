@@ -4,7 +4,13 @@
 
 Implement a per-transaction round-robin arbiter. Do not hold a source until it stops asserting valid. After reset search from zero; after each output handshake search circularly from the served ID plus one. The search pointer does not advance without a handshake. If `out_valid && !out_ready`, hold the selected `out_id`, data and valid until handshake; later requests must not preempt it. Only the selected input may assert `in_ready`, and only when `out_ready=1`.
 
-State updates on rising `clk`; `rst_n` is asynchronous active-low. Assertion immediately clears the search origin and cancels a stalled selection without waiting for an edge. Release does not itself handshake or advance the pointer; normal arbitration begins on the next rising edge. Sources hold data under `valid && !ready`; the receiver may apply arbitrary backpressure. No progress is required if `out_ready` never asserts. Data and ID are unchecked while output is invalid.
+### Clock and reset
+
+State updates on rising `clk`; `rst_n` is asynchronous active-low. Assertion immediately clears the search origin and cancels a stalled selection without waiting for an edge. Release does not itself handshake or advance the pointer; normal arbitration begins on the next rising edge.
+
+### Environment assumptions
+
+Sources hold data under `valid && !ready`; the receiver may apply arbitrary backpressure. No progress is required if `out_ready` never asserts. Data and ID are unchecked while output is invalid.
 
 ## Interface definition
 

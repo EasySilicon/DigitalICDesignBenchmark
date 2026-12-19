@@ -14,11 +14,25 @@ The runner enforces these boundaries:
 - Changed configuration, frozen inputs, model, or reasoning binding fail closed rather than silently altering an existing trial.
 - Authentication values are never copied into the trial. Kimi mounts one shared mutable OAuth directory so concurrent processes do not create divergent refresh-token copies.
 
-Adapters are included for Kimi CLI, Codex CLI, Claude Code, and ZCode CLI. CLI-specific profile preparation, launch arguments, event parsing, model/effort checks, and credential handling live in `adapters.py`; orchestration, containers, clocks, recovery, archival, and grading queues are model-independent.
+Adapters are included for Kimi CLI, Codex CLI, Claude Code, ZCode CLI, Antigravity and mcode. CLI-specific profile preparation, launch arguments, event parsing, model/effort checks, and credential handling live in `adapters.py`; orchestration, containers, clocks, recovery, archival, and grading queues are model-independent.
 
 The default `task_language: en` selects `task.md`. Set `task_language: original` to use the Chinese `task.zh-CN.md`. Each workspace receives a single `task.md` including acceptance and scoring.
 
-Copy `benchmark/runner.example.yaml` outside the repository and replace local paths. The file contains policy and paths, never credentials. `grader.command` is a host-only integration command that must include `{task_id}` and write `{grading}/report.json`. Supported placeholders are `{task_id}`, `{trial_root}`, `{task_root}`, `{submission}`, `{grading}`, `{repo_root}`, `{frozen_repo}`, and `{elapsed_seconds}`.
+Copy `benchmark/runner/runner.example.yaml` outside the repository and replace local paths. The file contains policy and paths, never credentials. Set `orfs_root` and a machine-wide `grader.lock`. By default, the frozen [evaluator/grade.py](../../evaluator/grade.py) handles T01–T10 and replays the candidate's `run.sh` in a separate offline container. T10 gate-level power compilation uses Verilator on the host PATH unless `grader.t10_compiler_root` points to an installation containing `bin/verilator`.
+
+See [independent grading](../../evaluator/README.en.md#independent-grading) to evaluate any answer with the current checkout. To grade with the original trial configuration and frozen rules, use the command below. It uses the same lock, reuses valid reports and never starts a model.
+
+```bash
+python3 evaluator/grade.py --config /path/to/local-runner.yaml --task T08
+```
+
+An optional host-only `grader.command` argument list overrides the built-in grader. It must include `{task_id}` and write `{grading}/report.json`. Supported placeholders are `{task_id}`, `{trial_root}`, `{task_root}`, `{submission}`, `{grading}`, `{repo_root}`, `{frozen_repo}`, and `{elapsed_seconds}`.
+
+`agent.tools.web: false` disables built-in web search and fetch tools. It allows the CLI to contact the model service and does not by itself restrict shell networking.
+
+For mcode, install Node.js and select the package's `cli.js` with its bundled `configs/data-minimal.yaml`. Set `agent.options.provider` to the provider ID. Keep the profile outside the repository, trial and tool mounts. Use a `custom_provider` entry for `anthropic-messages` or `openai-completions` with `options.baseURL` and `options.apiKey`, or an `env` mapping with `ANTHROPIC_BASE_URL` and `ANTHROPIC_API_KEY` or `ANTHROPIC_AUTH_TOKEN`. Optional `agent.options.base_url` checks the endpoint. Each task has a private data directory. The CLI receives `--effort` and reports usage including cache reads and writes.
+
+A final report must include the matching `task_id`, a `status` of `scored` or `scored_candidate_failure`, and a numeric `display_score`. Use `delivery_attribution_pending` for unresolved delivery checks.
 
 Preflight and run:
 

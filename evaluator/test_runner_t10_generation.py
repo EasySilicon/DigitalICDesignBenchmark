@@ -7,8 +7,9 @@ import tempfile
 from pathlib import Path
 from unittest.mock import patch
 
-from runner_t10 import (GROUP_COUNTS, LEGACY_GROUP_COUNTS, WIDTH, generate_cases,
+from runner_t10 import (Case, GROUP_COUNTS, LEGACY_GROUP_COUNTS, WIDTH, generate_cases,
                         cancellation_cases, parse_output)
+from t10_score_evidence import systolic_passed
 from runner_t10_stream import compile_hierarchical, stream_cases, functional_passed
 from matmul_oracle import MAX_F32, dot_terms, expected_dot
 from score_run import load_rules, score_functional
@@ -217,6 +218,23 @@ class T10ScaleGenerationTest(unittest.TestCase):
             groups, _ = parse_output(log, [case], {"passed": True},
                                      require_timing=True)
         self.assertEqual(groups["MM-PROTO"]["cases_passed"], 0)
+
+    def test_stream_evidence_preserves_arithmetic_failures_beyond_fifty(self) -> None:
+        cases = [Case("MM-F16", 2, (), (), 0, 0, 0, 0, 0)] * 51
+        log = "".join(f"MM_CASE {i} 1 1 1 16\n" + "".join(
+            f"MM_ROW {i} {row} {0:0256x}\n" for row in range(16)) for i in range(51))
+        groups, failures = parse_output(log, cases, {"passed": True},
+                                        numeric_checker=lambda *_: ["numeric mismatch"])
+        self.assertEqual([f["case"] for f in failures], list(range(51)))
+        report = dict(task_id="T10", phase="run", structure={"passed": True},
+                      reset_probe_passed=True, cases=52, failures=failures,
+                      stream_line="MM_STREAM input_bubble_phases=00000000000000 finished=52",
+                      groups={"MM-F16": groups["MM-F16"],
+                              "MM-SYSTOLIC": {"cases_passed": 1, "cases_total": 1},
+                              "MM-PROTO": {"cases_passed": 1, "cases_total": 1}})
+        self.assertTrue(systolic_passed(report))
+        failures[-1]["protocol"] = False
+        self.assertFalse(systolic_passed(report))
 
     def test_partial_stream_report_survives_late_fatal(self) -> None:
         case = generate_cases(20260925)[0]

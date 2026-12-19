@@ -4,7 +4,13 @@
 
 Implement a single-clock FIFO. Capacity is exactly `DEPTH`; output accepted writes in order. Reset leaves it empty. An empty FIFO does not fall through: even with input and `out_ready`, `out_valid=0` that cycle and the new item is available no earlier than the next. A full FIFO may accept a write when a read succeeds on the same edge. `out_data` is unchecked when invalid.
 
-Sequential state updates on rising `clk`. `rst_n` is asynchronous active-low: assertion immediately empties the FIFO and deasserts `out_valid` without a clock edge. Deassertion itself accepts no transaction and advances no pointer; normal operation begins on the next rising edge. Reset may be asserted during operation. The input obeys ready/valid hold; writes and reads are accepted on `in_valid && in_ready` and `out_valid && out_ready` respectively. Hold output data while stalled.
+### Clock and reset
+
+Sequential state updates on rising `clk`. `rst_n` is asynchronous active-low: assertion immediately empties the FIFO and deasserts `out_valid` without a clock edge. Deassertion itself accepts no transaction and advances no pointer; normal operation begins on the next rising edge.
+
+### Environment assumptions
+
+The input obeys ready/valid hold. Reset may be asserted during operation. Writes and reads are accepted on `in_valid && in_ready` and `out_valid && out_ready` respectively. Hold output data while stalled.
 
 ## Interface definition
 

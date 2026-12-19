@@ -4,6 +4,8 @@
 
 Implement a 32-bit APB4 slave. All legal `PPROT` values behave identically; there is no permission check. Accept only 4-byte-aligned addresses. `PREADY=1` only in access (`PSEL && PENABLE`); writes commit only on a successful rising edge in access. `PSLVERR=1` only in access for invalid or unaligned addresses. Ignore reserved-bit writes at valid addresses. Valid reads return the pre-edge register value; invalid reads return zero.
 
+### Clock and reset
+
 Normal state updates on rising `clk`. `rst_n` is asynchronous active-low: assertion immediately clears `CTRL`, `LOAD`, `COUNT` and `pending` and sets `irq=0`, without waiting for a clock edge. Deassertion itself neither counts nor commits an APB transaction; normal operation begins on the next rising edge.
 
 ## Interface definition

@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 import os
 from pathlib import Path
 
 from .adapters import AdapterRuntime, Mount
-from .config import RunnerConfig
+from .config import MountConfig, RunnerConfig
 
 
 FORBIDDEN_CANDIDATE_LIMITS = (
@@ -47,9 +48,23 @@ def _verify_mount(mount: Mount) -> None:
         raise ValueError(f"private judge/reference mount is forbidden: {mount.target}")
 
 
-def docker_command(config: RunnerConfig, task_dir: Path, runtime: AdapterRuntime,
-                   container: str, *, cpus: int, memory_gib: int) -> list[str]:
+@dataclass(frozen=True)
+class DeliveryConfig:
+    """Standalone replay has no model, CLI credentials or candidate network."""
+    image: str
+    tool_path: str
+    readonly_mounts: tuple[MountConfig, ...]
+    protected_roots: tuple[Path, ...]
+
+
+def docker_command(config: RunnerConfig | DeliveryConfig, task_dir: Path, runtime: AdapterRuntime,
+                   container: str, *, cpus: int, memory_gib: int, offline: bool = False) -> list[str]:
     validate_candidate_shell(runtime.shell)
+    if isinstance(config, DeliveryConfig):
+        offline = True
+        roots = config.protected_roots
+    else:
+        roots = (config.trial_root, config.repo_root, config.private_root)
     workspace = task_dir / "workspace"
     home = task_dir / "agent_home"
     empty_skills = task_dir / "empty_skills"
@@ -58,17 +73,17 @@ def docker_command(config: RunnerConfig, task_dir: Path, runtime: AdapterRuntime
         if not path.is_dir():
             raise ValueError(f"candidate directory is missing: {path}")
     command = [
-        "docker", "run", "--name", container, "--network", "host",
+        "docker", "run", "--name", container, "--network", "none" if offline else "host",
         "--user", f"{os.getuid()}:{os.getgid()}", "--cpus", str(cpus),
         "--memory", f"{memory_gib}g", "--memory-swap", "-1",
         "--security-opt", "no-new-privileges", "--read-only",
     ]
-    if config.agent.adapter == "antigravity":
+    if not offline and config.agent.adapter == "antigravity":
         # On the Ubuntu host the CLI creates nested user, mount, PID and
         # network namespaces. The outer container still drops all capabilities.
         command += ["--cap-drop", "ALL", "--security-opt", "apparmor=linux-sandbox",
                     "--security-opt", "seccomp=unconfined", "--security-opt", "systempaths=unconfined"]
-    for key in PROXY_KEYS:
+    for key in (() if offline else PROXY_KEYS):
         value = key
         if config.proxy_url is not None:
             value += "=" + ("localhost,127.0.0.1,::1" if key.lower() == "no_proxy"
@@ -90,16 +105,12 @@ def docker_command(config: RunnerConfig, task_dir: Path, runtime: AdapterRuntime
         configured.append(Mount(item.source, item.target))
     for mount in configured:
         source = mount.source.resolve()
-        if (config.trial_root.is_relative_to(source) or
-                config.repo_root.is_relative_to(source) or
-                config.private_root.is_relative_to(source)):
+        if any(root.is_relative_to(source) for root in roots):
             raise ValueError(f"configured mount exposes an ancestor of private state, trial, or repository: {source}")
     for mount in runtime.mounts:
         _safe_target(mount.target, adapter=True)
         source = mount.source.resolve()
-        if (config.trial_root.is_relative_to(source) or
-                config.repo_root.is_relative_to(source) or
-                config.private_root.is_relative_to(source)):
+        if any(root.is_relative_to(source) for root in roots):
             raise ValueError(f"adapter mount exposes an ancestor of private state, trial, or repository: {source}")
     all_mounts = [*base_mounts, *configured, *runtime.mounts]
     seen_targets: set[str] = set()

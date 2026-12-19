@@ -12,7 +12,7 @@
 | --- | --- |
 | 任务行为、接口、合法输入和专属验收 | 英文 `task.md`，中文 `task.zh-CN.md` |
 | 开发预算、资源和任务权重 | [manifest.yaml](manifest.yaml) |
-| 参赛规则与交付扣分 | [candidate-rules.md](candidate-rules.md)、[delivery-policy.md](delivery-policy.md) |
+| 参赛规则与交付扣分 | [candidate-rules.md](candidate-rules.md)、[交付扣分规则](scoring-policy.md#交付契约扣分规则) |
 | 功能及 PPA 计分 | [score_rules.json](../evaluator/score_rules.json)、[score_run.py](../evaluator/score_run.py)及当前预算 wrapper |
 | PPA 参考值 | [ppa-baselines.json](ppa-baselines.json) |
 | 运行与环境 | [正式启动器](runner/README.md)、[环境安装](../env/README.md)、[来源锁定](sources.lock.yaml) |
@@ -42,7 +42,7 @@
 
 功能失败按[计分映射](../evaluator/score_rules.json)保留已取得的子项分。T05 包含 CDC 结构检查；T10 包含完整 256-PE 的网格、局部累加、资源和持续吞吐检查，单 PE 正确不能代替整机验收。v1 T10 采用严格的 `exact-dot-v1` 数值规则。
 
-执行器和公开冒烟入口见 [evaluator](../evaluator/README.md)。CPU 专项与 NPU 测试要求分别见 [T09 验收](tasks/T09/task.zh-CN.md#验收与评分规则)及 [NPU 验收计划](npu-validation.md)。
+执行器和公开冒烟入口见 [evaluator](../evaluator/README.md)。CPU 专项与 NPU 测试要求分别见 [T09 验收](tasks/T09/task.zh-CN.md#验收与评分规则)及 [NPU 验收计划](../evaluator/npu-validation.md)。
 
 ## 验证与交付契约
 
@@ -67,7 +67,7 @@ PPA 探索记录允许如实报告失败或未改善；不要求每题都取得�
 正式运行使用 [benchmark.runner](runner/README.md)，每题独立会话和工作区，候选材料与主机验收隔离。模型、档位、语言、Skills、工具和协作策略按试验配置记录，不同条件的结果分别解释。准备器只向候选复制单题公开材料：
 
 ```bash
-python3 benchmark/prepare_trial.py T03 /path/to/empty/T03 --language en
+python3 benchmark/runner/prepare_trial.py T03 /path/to/empty/T03 --language en
 ```
 
 ### 分层评分与排名
@@ -80,7 +80,7 @@ python3 benchmark/prepare_trial.py T03 /path/to/empty/T03 --language en
 
 T08/T10 按其冻结的组内比例计分；T09 周期组有专属分档；其他任务按各自全分、半分、零分和安全门禁规则执行。缺失或不合法的评分输入报错，不补成通过。
 
-交付扣分每题最多 10 分，具体根因及归因见 [delivery-policy.md](delivery-policy.md)。`显示分 = max(0, 功能 + PPA + 时间 − 交付扣分)`；套题显示分按任务权重求和，缺项不重新放大权重。
+交付扣分每题最多 10 分，具体根因及归因见 [交付扣分规则](scoring-policy.md#交付契约扣分规则)。`显示分 = max(0, 功能 + PPA + 时间 − 交付扣分)`；套题显示分按任务权重求和，缺项不重新放大权重。
 
 单题排序依次比较功能分、PPA 分档、完成时间；分档宽度为 1.25 分。套题依次比较功能全通过题数、功能总分、全通过题的 PPA 档号总和，最后比较这些题的 `t/T_max` 总和。显示总分不替代分层排序。
 
@@ -126,7 +126,7 @@ T08/T10 按其冻结的组内比例计分；T09 周期组有专属分档；其�
 
 面积包含实际逻辑、寄存器、缓冲、时钟单元及约定宏；功耗来自对应布线网表、寄生参数和固定自检负载的活动测量。能耗按 `E = P_avg × 测量时长 / 有用操作数` 换算，不能用 RTL 行数、网表行数或不同工作负载替代测量。
 
-三布局种子的面积、延迟、能耗取中位数，setup/hold 裕量取最差值，DRC 取最大值；有效种子保留和超时处理遵循[物理评估政策](physical-runtime-policy.md)。功耗仿真编译每种子另限 T01–T09 20 分钟、T10 40 分钟，按[统一编译预算](power-compile-policy.md)执行，两种时限不得混用。
+三布局种子的面积、延迟、能耗取中位数，setup/hold 裕量取最差值，DRC 取最大值；有效种子保留和超时处理遵循[物理评估政策](scoring-policy.md#物理评估时限与超时判分)。功耗仿真编译每种子另限 T01–T09 20 分钟、T10 40 分钟，按[统一编译预算](scoring-policy.md#所有题目的功耗仿真编译时限)执行，两种时限不得混用。
 
 令 `S/H` 为最差 setup/hold 裕量，时间单位为 ns：
 
@@ -138,7 +138,7 @@ P_base  = min(70, 35 × R(A_ref/A)^0.35 × R(D_ref/D_eff)^0.35 × R(E_ref/E)^0.3
 PPA     = P_base × (T/D_setup)^4 × (有 DRC 则 0.5，否则 1)
 ```
 
-参考实现得 35/70 分；候选负时序裕量连续扣分，有 DRC 时统一减半。完整有效测量、活动标注和来源校验仍是计分前提。当前入口为预算 wrapper，历史冻结入口仅用于旧基线复现；见[统一入口说明](power-compile-policy.md)。
+参考实现得 35/70 分；候选负时序裕量连续扣分，有 DRC 时统一减半。完整有效测量、活动标注和来源校验仍是计分前提。当前入口为预算 wrapper，历史冻结入口仅用于旧基线复现；见[统一入口说明](scoring-policy.md#所有题目的功耗仿真编译时限)。
 
 ## 领域与难度覆盖
 

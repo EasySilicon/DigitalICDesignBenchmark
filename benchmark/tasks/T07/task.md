@@ -4,7 +4,11 @@
 
 Implement a 32-bit address/data, 256-byte direct-mapped cache: 16 lines, each 16 bytes/four 32-bit words; write-back, write-allocate and little-endian. CPU addresses are always word-aligned. Ignore write strobes on reads; writes update selected bytes and return zero response data. Accept only one CPU request until its response is complete; responses remain ordered.
 
+### Clock and reset
+
 Reset clears all valid/dirty bits; it is applied only when idle. The data array need not be cleared. Dirty data not written back before reset is discarded; a persistence test first evicts dirty lines and then resets. Normal control state updates on rising `clk`. `rst_n` is asynchronous active-low: assertion immediately clears all line valid/dirty bits, control and request/response-valid state, without waiting for a clock. Release itself accepts no request and issues no backend transaction; normal operation starts on the next rising edge. Data behind cleared valid bits is unobservable and need not reset.
+
+### Full-line backend accesses
 
 Backend line addresses are 16-byte aligned; writes transfer a complete line and reads refill a complete line. Each accepted request receives exactly one response; ignore data on write responses. The backend has at most one outstanding request, responds in order without errors, and may wait 0–7 cycles. Hold response valid/data until handshake. On a dirty miss, write back the victim first, then refill; on a write miss, refill before merging byte writes. Hits must not access the backend and must assert `rsp_valid` within two clocks of accepting the CPU request, independently of the backend. Each accepted CPU request produces exactly one response.
 

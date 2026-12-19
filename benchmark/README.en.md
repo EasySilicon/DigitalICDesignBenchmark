@@ -12,7 +12,7 @@ The current suite is `ic-delivery-rtl-v0.3`, still a pre-release suite. All ten 
 | --- | --- |
 | Task behavior, interfaces, legal inputs and acceptance | `task.md` in English and `task.zh-CN.md` in Chinese. |
 | Development budgets, resources and task weights | [manifest.yaml](manifest.yaml) |
-| Delivery and deductions | [candidate-rules.md](candidate-rules.md), [delivery-policy.md](delivery-policy.md) |
+| Delivery and deductions | [candidate-rules.md](candidate-rules.md), [Delivery deductions](scoring-policy.md#delivery-contract-deductions) |
 | Scoring | [score_rules.json](../evaluator/score_rules.json), [score_run.py](../evaluator/score_run.py) and current budget wrappers |
 | Reference PPA values | [ppa-baselines.json](ppa-baselines.json) |
 | Running the suite | [Runner](runner/README.en.md), [environment setup](../env/README.en.md), [source lock](sources.lock.yaml) |
@@ -42,7 +42,7 @@ The evaluator drives and observes the specified DUT ports with independent stimu
 
 Failures retain points from independently passing groups under the [scoring map](../evaluator/score_rules.json). T05 includes CDC structure checks; T10 includes the full 256-PE mesh, local accumulation, resource and sustained-throughput checks. A passing single PE does not qualify the full DUT. V1 T10 uses the strict `exact-dot-v1` numerical rules.
 
-Executable entry points are documented in [evaluator](../evaluator/README.en.md). See [T09 acceptance](tasks/T09/task.md#acceptance-and-scoring) and the [NPU plan](npu-validation.md) for task-specific requirements.
+Executable entry points are documented in [evaluator](../evaluator/README.en.md). See [T09 acceptance](tasks/T09/task.md#acceptance-and-scoring) and the [NPU plan](../evaluator/npu-validation.md) for task-specific requirements.
 
 ## Delivery
 
@@ -65,7 +65,7 @@ The allocation is 16 vCPU, 40 GiB RAM and 20 GB writable disk, without a GPU. To
 Use [benchmark.runner](runner/README.en.md) with fresh per-task sessions and workspaces, keeping candidate materials separate from host judges. Record model, effort, language, Skills, tools and collaboration settings; interpret differing conditions separately. The preparer copies only the assigned task's public inputs:
 
 ```bash
-python3 benchmark/prepare_trial.py T03 /path/to/empty/T03 --language en
+python3 benchmark/runner/prepare_trial.py T03 /path/to/empty/T03 --language en
 ```
 
 | Component | Maximum | Condition |
@@ -76,7 +76,7 @@ python3 benchmark/prepare_trial.py T03 /path/to/empty/T03 --language en
 
 T08/T10 use their frozen proportional group rules; T09 has a dedicated cycle rubric. Other tasks follow their own full/half/zero and safety gates. Missing or invalid grading inputs are errors, not passes.
 
-Delivery deductions are capped at 10 points per task under [delivery-policy.md](delivery-policy.md). `Display = max(0, functionality + PPA + time − delivery deduction)`. The suite display uses fixed task weights without renormalizing missing components.
+Delivery deductions are capped at 10 points per task under [Delivery deductions](scoring-policy.md#delivery-contract-deductions). `Display = max(0, functionality + PPA + time − delivery deduction)`. The suite display uses fixed task weights without renormalizing missing components.
 
 Single-task ordering compares functionality, PPA bucket and completion time, with a 1.25-point bucket width. Suite ordering compares full-pass task count, functional sum, PPA bucket sum over full-pass tasks, then the sum of their `t/T_max`. Display totals do not replace this ordering.
 
@@ -122,7 +122,7 @@ Count operations from accepted port transactions, output events or CPU retiremen
 
 Area includes actual logic, registers, buffers, clock cells and required macros. Power comes from the corresponding routed netlist, parasitics and fixed self-checking activity workload. `Energy = average power × measurement duration / useful operations`; source/netlist line counts or different workloads cannot substitute for measurements.
 
-Use median area, delay and energy across layout seeds, worst setup/hold slack and maximum DRC count. Retained valid seeds and physical timeouts follow the [physical policy](physical-runtime-policy.md); power-simulation compilation has a separate 20-minute T01–T09 or 40-minute T10 limit per seed under the [budget policy](power-compile-policy.md).
+Use median area, delay and energy across layout seeds, worst setup/hold slack and maximum DRC count. Retained valid seeds and physical timeouts follow the [physical policy](scoring-policy.md#物理评估时限与超时判分); power-simulation compilation has a separate 20-minute T01–T09 or 40-minute T10 limit per seed under the [budget policy](scoring-policy.md#所有题目的功耗仿真编译时限).
 
 For worst setup/hold slack `S/H`, with time in ns:
 
@@ -134,7 +134,7 @@ P_base  = min(70, 35 × R(A_ref/A)^0.35 × R(D_ref/D_eff)^0.35 × R(E_ref/E)^0.3
 PPA     = P_base × (T/D_setup)^4 × (0.5 if any DRC violations, otherwise 1)
 ```
 
-The reference receives 35/70. Candidate negative slack is penalized continuously and DRC halves the result. Valid complete measurements, activity annotation and provenance remain mandatory. Current candidates use budget wrappers; frozen legacy entry points are for historical baseline replay only. See the [current entry points](power-compile-policy.md).
+The reference receives 35/70. Candidate negative slack is penalized continuously and DRC halves the result. Valid complete measurements, activity annotation and provenance remain mandatory. Current candidates use budget wrappers; frozen legacy entry points are for historical baseline replay only. See the [current entry points](scoring-policy.md#所有题目的功耗仿真编译时限).
 
 ## Domain and difficulty coverage
 

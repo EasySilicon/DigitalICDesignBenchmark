@@ -77,7 +77,7 @@ The current suite is `ic-delivery-rtl-v0.3` (pre-release `design_only`), contain
 
 Delivery-contract violations deduct up to **10 points per task**. Each task's display score is `max(0, functionality + PPA + time − deduction)` (out of 125), weighted into the suite total by the table above. Formal ranking compares functionality, PPA bucket, then completion time.
 
-Full specifications & policies: [evaluation & ranking](benchmark/README.en.md#evaluation-and-ranking) · [delivery contract](benchmark/README.en.md#delivery) · [PPA methodology & formula](benchmark/README.en.md#ppa) · [authoritative baselines](benchmark/ppa-baselines.json) · [delivery deductions](benchmark/delivery-policy.md) · [physical runtime policy](benchmark/physical-runtime-policy.md) · [power compile budget](benchmark/power-compile-policy.md)
+Full specifications & policies: [evaluation & ranking](benchmark/README.en.md#evaluation-and-ranking) · [delivery contract](benchmark/README.en.md#delivery) · [PPA methodology & formula](benchmark/README.en.md#ppa) · [authoritative baselines](benchmark/ppa-baselines.json) · [delivery deductions](benchmark/scoring-policy.md#delivery-contract-deductions) · [physical runtime policy](benchmark/scoring-policy.md#物理评估时限与超时判分) · [power compile budget](benchmark/scoring-policy.md#所有题目的功耗仿真编译时限)
 
 ## Quick start
 
@@ -107,7 +107,7 @@ See [evaluator/README.en.md](evaluator/README.en.md) and [evaluator/T10_EVALUATI
 Prepare an isolated single-task workspace (pass `--orfs-root` for T08–T10 to include the public EDA kit):
 
 ```bash
-python3 benchmark/prepare_trial.py T03 work/trials/my-run/T03 --language en
+python3 benchmark/runner/prepare_trial.py T03 work/trials/my-run/T03 --language en
 ```
 
 For formal multi-task comparisons, use the built-in runner (container isolation, wall-clock tracking, resume, and host grading queue), supporting Codex CLI, Claude Code, Kimi CLI, ZCode CLI, and Antigravity CLI:

@@ -8,7 +8,7 @@ private_root: /mnt/benchmark-private
 image: ubuntu:24.04
 task_language: en
 
-# Omit task_order to use manifest order. A subset is useful for preflight only.
+# Omit task_order to use manifest order. Set a subset for a partial trial.
 task_order: [T01, T02, T03, T04, T05, T06, T07, T08, T09, T10]
 tool_path: /opt/agent/bin:/opt/oss-cad-suite/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 readonly_mounts:
@@ -38,10 +38,12 @@ agent:
     allowed: [Read, Write, Edit, Grep, Glob, Bash, TaskList, TaskOutput, TaskStop, WaitFor, TodoList, Skill]
   options: {}
 
-# Host-only grading command; writes {grading}/report.json.
+# The frozen evaluator/grade.py handles all ten tasks by default.
 # The grader and its outputs must remain outside the candidate container.
 grader:
-  command: [python3, /path/to/site-grade.py, --task, "{task_id}", --submission, "{submission}", --output, "{grading}", --repo, "{frozen_repo}", --elapsed, "{elapsed_seconds}"]
+  # t10_compiler_root: /opt/verilator-netlist
+  # Optional external override that writes {grading}/report.json
+  # command: [python3, /path/to/custom-grader.py, "{task_id}", "{submission}", "{grading}"]
   lock: /mnt/benchmark-trials/physical-grade.lock
   # Linux systemd user scope; relative priority, without extra cores or time.
   cpu_weight: 10000

@@ -119,16 +119,16 @@ def file_inventory(task: str, root: Path = ROOT) -> list[str]:
         directories += ["evaluator/t09_data", "evaluator/act4_elfs", "benchmark/cpu/act4"]
     for directory in directories:
         paths.update((root / directory).rglob("*"))
-    names = ["benchmark/candidate-rules.md", "benchmark/prepare_trial.py",
-             "benchmark/public_eda.py", "benchmark/candidate_ppa.py",
+    names = ["benchmark/candidate-rules.md", "benchmark/runner/prepare_trial.py",
+             "benchmark/runner/public_eda.py",
              "benchmark/README.md", "benchmark/README.en.md",
-             "benchmark/report.schema.json", "results/result.schema.json",
-             "benchmark/eda_time.py", "benchmark/freeze_tasks.py",
+             "results/result.schema.json",
+             "benchmark/freeze_tasks.py",
              "evaluator/public_check.py", "evaluator/delivery_check.py",
-             "benchmark/delivery-policy.md", "evaluator/delivery_policy.py",
+             "benchmark/scoring-policy.md", "evaluator/delivery_policy.py",
              "evaluator/slang_frontend.py", "evaluator/yosys_slang.py", "evaluator/route_with_slang.py",
-             "benchmark/physical-runtime-policy.md", "evaluator/physical_budget.py",
-             "benchmark/power-compile-policy.md",
+             "evaluator/grade.py", "evaluator/grading.py", "evaluator/task_registry.py",
+             "evaluator/physical_budget.py", "evaluator/power_probe_with_budget.py",
              "evaluator/physical_grading.py", "evaluator/aggregate_with_power_budget.py",
              "evaluator/score_with_power_budget.py", "evaluator/power_compile_budget.py",
              "evaluator/score_run.py", "evaluator/ppa_aggregate.py",
@@ -137,18 +137,18 @@ def file_inventory(task: str, root: Path = ROOT) -> list[str]:
              "vendor/asap7/SHA256SUMS", "env/orfs-26q2-compat.patch",
              "benchmark/tasks/T10/public/matmul_oracle.py"]
     if task == "T08":
-        names += ["evaluator/t08_check.py", "benchmark/tasks/T08/public/tb.sv",
+        names += ["benchmark/runner/t08_candidate_ppa.py", "evaluator/t08_check.py", "benchmark/tasks/T08/public/tb.sv",
                   "evaluator/t08_stress_check.py", "evaluator/t08_mutation_check.py",
                   "evaluator/t08_repair_qualification.py", "evaluator/t08_stress_qualification.py",
                   "evaluator/t08_power_probe.py", "evaluator/t08_reference_freeze.py",
                   "evaluator/run_t08_sram_ppa.py", "evaluator/t11_sram.py",
-                  "evaluator/t08_qualification.json"]
+                  "evaluator/grade_t08_candidate_ppa.py", "evaluator/t08_qualification.json"]
     else:
         names += [str(p.relative_to(root)) for p in (root / "evaluator").glob("t09_*.py")]
-        names += ["benchmark/tasks/T09/public/tb.sv", "benchmark/tasks/T09/public/tb_cpu_elf.sv",
+        names += ["benchmark/runner/candidate_ppa.py", "benchmark/tasks/T09/public/tb.sv", "benchmark/tasks/T09/public/tb_cpu_elf.sv",
                   "evaluator/t09_timing_tb.sv", "evaluator/t09_qualification.json",
                   "evaluator/t09_timing_qualification.json", "evaluator/cpu_elf_check.py",
-                  "evaluator/cpu_latency_check.py",
+                  "evaluator/check_t09_with_power_budget.py", "evaluator/cpu_latency_check.py",
                   "evaluator/elf_image.py", "evaluator/sail_commit.py",
                   "evaluator/verify_act4_artifacts.py", "evaluator/check_act4_sail.py",
                   "evaluator/make_cpu_smoke.py"]

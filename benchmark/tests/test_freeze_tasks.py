@@ -9,7 +9,7 @@ import jsonschema
 import yaml
 
 from benchmark import freeze_tasks as freeze
-from benchmark.prepare_trial import prepare
+from benchmark.runner.prepare_trial import prepare
 
 
 class FreezeTasksTest(unittest.TestCase):
@@ -37,8 +37,12 @@ class FreezeTasksTest(unittest.TestCase):
             self.assertEqual(receipt["contracts"]["token_usage_policy"], "record_only")
             self.assertNotIn("same_model_token_cap", receipt["contracts"]["task_metadata"])
             names = [f"benchmark/tasks/{task}/task.md", f"evaluator/{task.lower()}_check.py",
-                     "evaluator/score_run.py", "benchmark/prepare_trial.py"]
+                     "evaluator/grade.py", "evaluator/grading.py", "evaluator/task_registry.py",
+                     "evaluator/grade_t08_candidate_ppa.py" if task == "T08" else "evaluator/check_t09_with_power_budget.py",
+                     "evaluator/score_run.py", "benchmark/runner/prepare_trial.py"]
             names.append(f"benchmark/tasks/{task}/task.zh-CN.md")
+            names.append("benchmark/runner/t08_candidate_ppa.py" if task == "T08"
+                         else "benchmark/runner/candidate_ppa.py")
             for name in names:
                 self.assertIn(name, receipt["artifact_sha256"])
 

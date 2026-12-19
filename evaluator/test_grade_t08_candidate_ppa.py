@@ -12,7 +12,7 @@ from grade_t08_candidate_ppa import candidate_clock, publish, result_model, run,
 from score_run import load_rules
 from result_publication import final_summary
 from benchmark.runner.config import load_config
-from benchmark.test_runner_config import valid_config
+from benchmark.tests.test_runner_config import valid_config
 
 
 class T08CandidateGradingTest(unittest.TestCase):

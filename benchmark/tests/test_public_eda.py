@@ -5,12 +5,12 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from benchmark import candidate_ppa, public_eda
-from benchmark.public_eda import copy_common_synthesis_maps
+from benchmark.runner import candidate_ppa, public_eda
+from benchmark.runner.public_eda import copy_common_synthesis_maps
 from benchmark.runner.adapters import AdapterRuntime
 from benchmark.runner.container import docker_command
 from benchmark.runner.config import load_config
-from benchmark.test_runner_config import valid_config
+from benchmark.tests.test_runner_config import valid_config
 import yaml
 
 
@@ -54,7 +54,7 @@ class PublicEdaTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
             source, orfs = root / 'repo', root / 'orfs'
-            for name in ['benchmark/candidate_ppa.py', 'benchmark/t08_candidate_ppa.py',
+            for name in ['benchmark/runner/candidate_ppa.py', 'benchmark/runner/t08_candidate_ppa.py',
                          'vendor/lambdapdk_fakeram7/model.v',
                          'evaluator/fixtures/t11_mac/sram_libmap.txt',
                          'evaluator/fixtures/t11_mac/sram_map.v',

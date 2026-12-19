@@ -13,7 +13,7 @@ from pathlib import Path
 import yaml
 
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parents[2]
 CPU_PUBLIC = (
     "cpu_elf_check.py",
     "elf_image.py",
@@ -54,10 +54,6 @@ def copy_public_task_materials(task: str, destination: Path, *, language: str = 
         (target / spec).rename(target / "task.md")
     for name in ("public/tb.sv", *EXTRA_TASK_FILES.get(task, ())):
         copy_file(source, target, name)
-    if task == "T10" and language == "original":
-        # The English specification already includes both plans.
-        copy_file(source, target, "ppa.md")
-        copy_file(ROOT / "benchmark", benchmark, "npu-validation.md")
     if task == "T08":
         for line in (target / "starter.sha256").read_text().splitlines():
             digest, name = line.split()
@@ -159,8 +155,8 @@ answers through other tools. Use the copied self-contained specification and
 local tools. Do not use other model Agents. Keep your session persistent.
 The clock starts only when the runner releases the start gate. Read
 TRIAL_CLOCK.json for the deadline and check remaining time periodically.
-Your compilation/simulation/EDA wall time is recorded separately from total
-elapsed time; host preparation and independent grading are excluded.
+Compilation, simulation and EDA runs count toward your development time.
+Host preparation and independent grading are excluded.
 """
     if language == "en":
         prompt += "\nLanguage: English.\n"
@@ -168,7 +164,7 @@ elapsed time; host preparation and independent grading are excluded.
     if orfs_root is not None:
         if not __package__:
             sys.path.insert(0, str(ROOT))
-        from benchmark.public_eda import prepare_public_eda
+        from benchmark.runner.public_eda import prepare_public_eda
         prepare_public_eda(destination.parent, orfs_root, task)
     return {"task": task, "destination": str(destination),
             "time_limit_minutes": row["time_limit_minutes"]}

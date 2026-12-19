@@ -6,9 +6,15 @@ Deliver a synthesizable `serdes_rx_comma_aligner`, self-checking tests and a run
 
 On a valid input, bit 0 arrives first, followed by bits 1–9; consecutive valid slices are contiguous. An invalid slice inserts no bits: preserve alignment and lock and deassert `symbol_valid`.
 
+### Clock and reset
+
 Sequential state updates on rising `clk` edges. `rst_n` is asynchronous active-low: assertion immediately clears lock, training, marker and reconstruction state and deasserts `locked` and `symbol_valid`, without waiting for a clock edge. Deassertion does not advance state; retraining begins on the next rising edge.
 
+### Training and lock
+
 Training is three consecutive commas of either polarity. After reset or loss of lock, scan every contiguous 10-bit window, including across slice boundaries; lock when three commas are exactly 10 bits apart. Assert `locked` immediately after the edge accepting the last bit of the third comma, including phase zero. Do not output training commas.
+
+### Locked output and marker monitoring
 
 The next valid input cycle must output the first complete post-training symbol; `symbol_out[0]` is earliest. Thereafter output exactly one symbol per valid input, without loss, duplication or reordering. The stream uses 16-symbol frames: 15 non-comma payload symbols followed by a comma marker. Two consecutive expected markers that are not commas must deassert `locked` immediately after the second mismatch edge and suppress `symbol_valid` on that cycle and thereafter. Retrain on three new commas at any bit phase.
 
@@ -49,7 +55,7 @@ Each task is worth **125 points**. Functionality contributes up to 50 points. Fu
 
 ### Acceptance
 
-Both F and P contribute to functionality. The 75 raw points scale to 50 functional points.
+Both F and P contribute to functionality. The 75 raw points scale to 50 functional points. Hidden tests use fixed-seed payloads, randomized initial phase, bit slips, interrupted training and incorrect markers.
 
 | ID | Independent check | Raw weight |
 | --- | --- | ---: |

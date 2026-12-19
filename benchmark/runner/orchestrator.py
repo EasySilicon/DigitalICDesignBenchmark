@@ -192,6 +192,15 @@ class SuiteRunner:
     def preflight(self) -> None:
         assert self.manifest is not None
         self.adapter.preflight()
+        if not self.config.grader.command:
+            if not (self.frozen / "evaluator/grade.py").is_file():
+                raise ValueError("built-in grading requires evaluator/grade.py in the trial snapshot")
+            if not self.config.orfs_root:
+                raise ValueError("built-in PPA grading requires orfs_root")
+            compiler = self.config.grader.t10_compiler_root
+            if compiler and any(task["id"] == "T10" for task in self.tasks):
+                if not os.access(compiler / "bin/verilator", os.X_OK):
+                    raise ValueError("grader.t10_compiler_root lacks an executable bin/verilator")
         if not self.config.orfs_root and any(task["id"] in ("T08", "T09", "T10") for task in self.tasks):
             raise ValueError("T08/T09/T10 require orfs_root for the public EDA kit")
         if self.config.orfs_root is not None and not (self.config.orfs_root / "flow/Makefile").is_file():
@@ -231,7 +240,10 @@ class SuiteRunner:
         directory.mkdir(parents=True)
         for name in ("agent_home", "empty_skills", "tmp"):
             (directory / name).mkdir(mode=0o700)
-        command = [sys.executable, str(self.frozen / "benchmark/prepare_trial.py"),
+        preparer = self.frozen / "benchmark/runner/prepare_trial.py"
+        if not preparer.is_file():  # Frozen trials created before the runner package move.
+            preparer = self.frozen / "benchmark/prepare_trial.py"
+        command = [sys.executable, str(preparer),
                    task_id, str(directory / "workspace"), "--language", self.task_language]
         if task_id in ("T08", "T09", "T10"):
             assert self.config.orfs_root is not None
@@ -304,6 +316,8 @@ class SuiteRunner:
                                          and audit.completed and not audit.failed)
         if state.get("OOMKilled") and not completed_after_child_oom:
             raise RuntimeError(f"{task_id} candidate container exceeded the benchmark RAM limit")
+        if self.adapter.requires_completion_event is True and not deadline and not audit.completed:
+            raise RuntimeError(f"{task_id} Agent log has no successful completion event")
         if audit.failed and not deadline:
             raise RuntimeError(f"{task_id} Agent/API failed before the task deadline")
         if exit_code not in (0, 124) and not deadline:
@@ -476,6 +490,9 @@ class SuiteRunner:
                 process.wait(timeout=30)
 
     def _grader_command(self, task: dict[str, Any], directory: Path, output: Path) -> list[str]:
+        if not self.config.grader.command:
+            return [sys.executable, "-B", str(self.frozen / "evaluator/grade.py"),
+                    "--config", str(self.config.path), "--task", task["id"], "--worker"]
         result = json.loads((directory / "agent_result.json").read_text())
         values = {
             "task_id": task["id"], "trial_root": str(self.root),

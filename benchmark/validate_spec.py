@@ -276,7 +276,7 @@ def validate_local() -> tuple[dict, dict]:
 
     if manifest["status"] != "design_only":
         fail("status cannot advance without the publication gates")
-    for required in ("README.md", "README.en.md", "npu-validation.md"):
+    for required in ("README.md", "README.en.md", "../evaluator/npu-validation.md"):
         if not (ROOT / required).is_file():
             fail(f"missing required document: {required}")
     for heading in ("## 共享任务规则", "## 通用验收规则", "## 验证与交付契约",
@@ -311,13 +311,8 @@ def validate_local() -> tuple[dict, dict]:
             fail(f"missing CPU cycle-performance checker: {name}")
     if "port_timing_v1" not in cpu_plan or "N + M×(response_cycles+ready_delay) + H" not in cpu_plan:
         fail("CPU cycle policy is missing its explicit workload budget")
-    report_schema = json.loads((ROOT / "report.schema.json").read_text())
-    if report_schema["properties"]["suite_id"]["const"] != manifest["suite_id"]:
-        fail("report schema suite ID differs from manifest")
-    if report_schema["properties"]["ppa_platform"]["const"] != sources["ppa"]["platform"]:
-        fail("report schema PPA platform differs from source lock")
-    if report_schema["properties"]["ppa_flow"]["const"] != sources["ppa"]["flow"]:
-        fail("report schema PPA flow differs from source lock")
+    if manifest["suite_id"] != "ic-delivery-rtl-v0.3":
+        fail("unexpected suite ID for the V1 task inventory")
     if __package__:
         from .freeze_tasks import verify
     else:

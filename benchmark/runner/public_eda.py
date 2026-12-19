@@ -4,7 +4,7 @@ import json
 import shutil
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 
 
 def prepare_public_eda(trial, orfs, task):
@@ -21,7 +21,7 @@ def prepare_public_eda(trial, orfs, task):
         shutil.copytree(Path(orfs) / 'flow' / name, kit / 'flow' / name)
     copy_common_synthesis_maps(kit, orfs)
     shutil.copytree(ROOT / 'vendor/asap7', kit / 'asap7')
-    for source, target in [('benchmark/candidate_ppa.py', 'ppa.py'),
+    for source, target in [('benchmark/runner/candidate_ppa.py', 'ppa.py'),
                            ('evaluator/slang_frontend.py', 'slang_frontend.py'),
                            ('evaluator/yosys_slang.py', 'yosys_slang.py')]:
         shutil.copy2(ROOT / source, kit / target)
@@ -84,7 +84,7 @@ def prepare_t08_eda(trial: Path, orfs: Path) -> None:
         shutil.copytree(ROOT / "vendor" / name, kit / name)
     for name in ("sram_libmap.txt", "sram_map.v", "sram_stub.v"):
         shutil.copy2(ROOT / "evaluator/fixtures/t11_mac" / name, kit / name)
-    shutil.copy2(ROOT / "benchmark/t08_candidate_ppa.py", kit / "ppa.py")
+    shutil.copy2(ROOT / "benchmark/runner/t08_candidate_ppa.py", kit / "ppa.py")
     if any(kit.rglob("SKILL.md")) or any((kit / "flow" / name).exists()
             for name in ("designs", "logs", "results", "reports")):
         raise ValueError("unsafe public EDA kit")

@@ -77,7 +77,7 @@ GPT-6.3-Astra（`high`，Codex CLI 0.177.3）以 **93.15/125** 位列当前榜�
 
 交付物不满足提交契约时额外扣分，**每题最多扣 10 分**；单题显示分 `max(0, 功能 + PPA + 时间 − 交付扣分)`（满分 125），套题按上表权重加权求和。正式排序依次比较功能分、PPA 分档和完成时间。
 
-完整规范与政策：[评测与评分方法](benchmark/README.md#评测与评分方法) · [验证与交付契约](benchmark/README.md#验证与交付契约) · [PPA 测量与公式](benchmark/README.md#ppa-测量与评分) · [权威参考基线](benchmark/ppa-baselines.json) · [交付扣分规则](benchmark/delivery-policy.md) · [物理评估时限](benchmark/physical-runtime-policy.md) · [功耗编译时限](benchmark/power-compile-policy.md)
+完整规范与政策：[评测与评分方法](benchmark/README.md#评测与评分方法) · [验证与交付契约](benchmark/README.md#验证与交付契约) · [PPA 测量与公式](benchmark/README.md#ppa-测量与评分) · [权威参考基线](benchmark/ppa-baselines.json) · [交付扣分规则](benchmark/scoring-policy.md#交付契约扣分规则) · [物理评估时限](benchmark/scoring-policy.md#物理评估时限与超时判分) · [功耗编译时限](benchmark/scoring-policy.md#所有题目的功耗仿真编译时限)
 
 ## 快速开始
 
@@ -107,7 +107,7 @@ python3 evaluator/delivery_check.py T03 /path/to/submission   # 自检入口与�
 准备单题隔离工作区（T08–T10 可附加 `--orfs-root` 配发公开 EDA 工具包）：
 
 ```bash
-python3 benchmark/prepare_trial.py T03 work/trials/my-run/T03
+python3 benchmark/runner/prepare_trial.py T03 work/trials/my-run/T03
 ```
 
 正式多题横评请使用内置启动器（统一处理容器隔离、计时、断点恢复与主机评分队列），支持 Codex CLI、Claude Code、Kimi CLI、ZCode CLI 与 Antigravity CLI：

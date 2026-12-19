@@ -6,7 +6,11 @@ Implement a dual-clock FIFO with a power-of-two depth. Reset leaves the FIFO emp
 
 Cross write and read pointers as Gray code with at least two destination-domain register stages per bit. Multi-bit data crosses only through dual-port storage, never individual two-flop synchronizers. Assert both resets asynchronously together for at least two local clocks each; they may be released separately. Apply the same convention to resets during operation.
 
+### Clock and reset
+
 Write and read state update normally only on the respective rising clock edge. `wr_rst_n` and `rd_rst_n` are asynchronous active-low local resets. Assertion immediately clears local pointers, flags and synchronizer chains without waiting for the local clock; release itself does not advance state. Normal operation resumes on the next local rising edge.
+
+### Environment assumptions
 
 Both clocks run continuously with independent, slowly varying periods and phases; the source obeys write-domain ready/valid. Storage has one write and one read port; the judge must not rely on undefined same-address read/write values. RTL simulation does not model analog metastability.
 
@@ -44,11 +48,11 @@ Capacity is exactly `DEPTH × WIDTH` plus finite pointer and synchronizer state.
 
 ## Acceptance and scoring
 
-For PPA and power, use independent `wr_clk=1000 ps` and `rd_clk=1000 ps` clocks, each 1 GHz, with separate `create_clock` and asynchronous clock groups. Equal nominal periods do not make the domains synchronous. Exclude cross-domain paths from STA but meet 1000 ps for within-domain and post-synchronizer paths. Do not tie clocks together or replace CDC with synchronous behavior. Functional acceptance covers multiple unrelated ratios and phases.
-
 Run `python3 evaluator/public_check.py T05 .` in the workspace root for the public smoke test (`public/tb.sv`).
 
 Each task is worth **125 points**. Functionality contributes up to 50 points. Full functional credit, successful synthesis, required structural checks and valid measurements are prerequisites for up to 70 PPA points. A positive PPA score unlocks up to 5 time points in proportion to the unused share of the development budget.
+
+**PPA clock constraints** For PPA and power, use independent `wr_clk=1000 ps` and `rd_clk=1000 ps` clocks, each 1 GHz, with separate `create_clock` and asynchronous clock groups. Equal nominal periods do not make the domains synchronous. Exclude cross-domain paths from STA but meet 1000 ps for within-domain and post-synchronizer paths. Do not tie clocks together or replace CDC with synchronous behavior. Functional acceptance covers multiple unrelated ratios and phases.
 
 ### Acceptance
 

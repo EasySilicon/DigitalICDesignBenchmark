@@ -35,6 +35,20 @@ def valid_config(root: Path) -> dict:
 
 
 class RunnerConfigTest(unittest.TestCase):
+    def test_grader_override_requires_task_and_owns_compiler_selection(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            value = valid_config(root)
+            grader = value["grader"]
+            grader["t10_compiler_root"] = str(root / "compiler")
+            for command in (grader["command"], [], None, ["grade"]):
+                grader["command"] = command
+                with self.assertRaisesRegex(ValueError, "grader"):
+                    load_config(self.write(root, value))
+            del grader["command"]
+            config = load_config(self.write(root, value))
+            self.assertEqual(config.grader.t10_compiler_root, root / "compiler")
+
     def test_grader_cpu_weight_is_explicit_and_bounded(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)

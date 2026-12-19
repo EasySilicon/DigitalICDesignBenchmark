@@ -11,6 +11,8 @@ from __future__ import annotations
 import fcntl
 import datetime as dt
 import json
+import math
+import re
 import os
 from pathlib import Path
 import subprocess
@@ -18,7 +20,8 @@ import sys
 import uuid
 
 
-STALE_GRADING_NAMES = {"delivery_sandbox", "mapped", "physical", "functional.json",
+STALE_GRADING_NAMES = {"delivery_sandbox", "delivery_replay", "delivery.json", "mapped",
+                       "physical", "ppa", "functional_artifacts", "functional.json",
                        "functional_score.json", "score_input.json", "measurement.json",
                        "resource_usage.json"}
 DELIVERY_ATTRIBUTION_PENDING = "delivery_attribution_pending"
@@ -45,19 +48,35 @@ def _status(path: Path, phase: str, **fields: object) -> None:
     temporary.replace(path)
 
 
+def _unique_fields(pairs: list[tuple]) -> dict:
+    obj = dict(pairs)
+    if len(obj) != len(pairs):
+        raise ValueError("duplicate grading report field")
+    return obj
+
+
 def load_grade_report(path: Path) -> dict | None:
+    """Check the fields consumed by the controller before accepting a cached job."""
     try:
-        value = json.loads(path.read_text())
+        value = json.loads(path.read_text(), object_pairs_hook=_unique_fields)
     except (OSError, ValueError):
         return None
     if not isinstance(value, dict) or not isinstance(value.get("status"), str):
         return None
+    task = value.get("task_id")
+    if not isinstance(task, str) or not re.fullmatch(r"T(?:0[1-9]|10)", task):
+        return None
+    if re.fullmatch(r"T[0-9]{2}", path.parent.name) and path.parent.name != task:
+        return None
+    if is_final_report(value):
+        score = value.get("display_score")
+        if type(score) not in (int, float) or (isinstance(score, float) and not math.isfinite(score)):
+            return None
     return value if value["status"].strip() else None
 
 
 def is_final_report(report: dict) -> bool:
-    lowered = report["status"].lower()
-    return "pending" not in lowered and not lowered.startswith("infrastructure")
+    return report["status"] in {"scored", "scored_candidate_failure"}
 
 
 def reusable_grade_report(path: Path, cpu_weight: int | None) -> dict | None:

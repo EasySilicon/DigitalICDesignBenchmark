@@ -14,39 +14,18 @@ Language: the English requirements below are normative.
 
 #### 1.1 What this task asks you to do
 
-This is maintenance of supplied RTL, not a from-scratch Ethernet MAC.
-The supplied fixture is an existing full-duplex 1GbE MAC with asynchronous frame FIFOs.
-The system interface carries one octet per AXI-Stream transfer.
-The physical-side interface is eight-bit GMII at nominally 125 MHz.
-Your work has two deliverables: one repair ticket and one feature ticket.
-Repair ticket: restore TX/RX frame-atomic retention after a boundary-management regression.
-Feature ticket: implement single-C-tag RX admission with frame-atomic terminal metadata.
-A repair ticket is not a promise that exactly one source statement is wrong.
-The newer fixture replaces the old TX-tail defect with a coupled transaction regression.
-The feature is bounded; it is not a VLAN-aware bridge or a complete NIC.
-Preserve working TX, RX, FIFO, reset and clock-domain-crossing behavior.
-Retain the existing MAC/frame-FIFO architecture.
-You may refactor control logic and add synthesizable modules.
-Do not replace the fixture with a special-case responder.
-Do not download an alternative MAC or an external answer.
-Do not inspect other submissions, hidden tests or reference RTL.
-Retain upstream copyright notices and LICENSE.upstream.
+Modify the supplied full-duplex 1GbE MAC with asynchronous frame FIFOs. Each AXI-Stream transfer carries one octet. The physical side uses eight-bit GMII at a nominal 125 MHz.
 
-#### 1.2 Self-contained means sufficient to implement
+- Repair ticket: restore TX/RX frame-atomic retention when frames overlap. Preserve complete good frames and discard bad frames in full. The regression may involve multiple statements and extends beyond the TX tail.
+- Feature ticket: implement single-C-tag RX admission with frame-atomic terminal metadata. No VLAN bridge or complete NIC is required.
 
-All required byte ordering, CRC conventions and policy decisions appear here.
-No external IEEE document is needed to decide an acceptance result.
-IEEE names explain the interface family; they do not import unspecified features.
-An external standard does not override this task's explicit supported subset.
-A diagram, example or glossary entry cannot override an explicit requirement.
-Examples use concrete input values to explain requirements, not fixed answer ROMs.
-The same rules apply to arbitrary legal addresses, payload bytes and traffic order.
-The scenario catalogue is public specification data, not a hidden-test disclosure.
-It is not exhaustive; passing only the listed examples is insufficient.
-The source is implementation context, not a substitute for the behavior contract.
-Where broken starter behavior contradicts this document, repair the behavior.
-Where legacy parameter options exceed this document, preserve them when practical.
-You need not implement or verify excluded parameter modes.
+Preserve the MAC and frame-FIFO architecture and working TX, RX, FIFO, reset and CDC behavior. You may refactor control logic and add synthesizable modules. Do not specialize the design to the test inputs, download a replacement MAC or solution, or inspect other submissions, hidden tests or reference RTL. Keep upstream copyright notices and `LICENSE.upstream`.
+
+#### 1.2 Scope of the specification
+
+This document defines all required byte orders, CRC conventions and admission decisions. No external IEEE document is needed. Interface names do not add features. Explicit requirements take precedence over examples, diagrams, glossary entries and broken starter behavior.
+
+The rules apply to all legal addresses, payload bytes and traffic sequences. The public scenarios illustrate boundaries without enumerating the hidden tests. Preserve excluded legacy parameter modes where practical. You need not implement or verify them.
 
 #### 1.3 Requirement language
 
@@ -292,20 +271,9 @@ Configuration pins are environment-owned inputs and are not reset by the DUT.
 
 #### 4.3 Reset consequences
 
-Reset defines a new traffic epoch.
-All queued pre-reset frames are discarded.
-All partial pre-reset frames are discarded.
-All saved policy snapshots are discarded.
-All partial TCI or header assembly is discarded.
-All pending policy rejection state is discarded.
-No pre-reset terminal metadata may attach to a new frame.
-No pre-reset drop pulse may leak after reset settling.
-The environment may assert reset while RX output is stalled.
-The environment may assert reset during TX padding or FCS.
-An interrupted wire burst is not judged as a completed good packet.
-Once the coordinated reset settles, subsequent legal frames must work normally.
-A monitor must also clear its pre-reset expected frame queue.
-Comparing post-reset bytes against a stale monitor queue is a checker error.
+Reset discards queued and partial frames, snapshots, partial headers and TCIs, and pending policy decisions. Clear the monitor's expected queue as well. Old terminal metadata must never attach to a new frame, and no old drop pulse may appear after reset settles.
+
+Reset may interrupt a stalled RX output, TX padding or TX FCS. An aborted wire burst does not count as a completed good frame. After coordinated reset settles, new legal frames must work normally.
 
 #### 4.4 CDC constraints
 
@@ -408,19 +376,11 @@ A preceding frame's final CRC state must not seed the next frame.
 
 #### 6.3 Length boundaries
 
-At L=14, exactly 46 zero padding bytes are required.
-At L=42, exactly 18 zero padding bytes are required.
-At L=58, exactly two zero padding bytes are required.
-At L=59, exactly one zero padding byte is required.
-At L=60, no padding is required.
-At L=61, all 61 submitted bytes are body bytes.
-The same formulas apply to every intermediate supported length.
-Length accounting uses emitted body bytes, not remaining FCS bytes.
-Payload values do not change the required padding count.
-An all-zero final payload byte is still a payload byte.
-A nonzero final payload byte must never be overwritten to make CRC tests pass.
-Repeated frames of the same length must produce the same wire content for identical input.
-Different preceding frames must not alter that result.
+| Submitted length L (bytes) | 14 | 42 | 58 | 59 | 60 | 61 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Zero padding bytes | 46 | 18 | 2 | 1 | 0 | 0 |
+
+Count emitted body bytes, excluding FCS. Apply the same rule at all supported lengths. Preserve every submitted byte, including a final zero. Identical inputs must produce identical wire content regardless of preceding frames.
 
 #### 6.4 CRC arithmetic
 
@@ -848,18 +808,7 @@ Do not silently relax the protocol to match broken starter behavior.
 
 Run `python3 evaluator/public_check.py T08 .` from the workspace root for the public smoke test.
 
-Functional maximum: 50 points, independently measured.
-Physical PPA: frozen three-seed 1 GHz reference and workload (2026-10-08).
-Physical clock policy: 2.0-lambdapdk-tdp-1ghz (three independent 1 GHz clocks).
-The evaluator may automatically map eligible synchronous FIFO arrays to the
-pinned 4096x32 dual-clock FakeRAM research model without editing submitted RTL.
-Functional behavior and FIFO capacities must remain unchanged; macro area and
-activity-based power are included. SRAM timing uses its published TT model,
-with WC standard cells, not a full-chip worst-corner silicon signoff claim.
-PPA target: 1 GHz (1,000 ps) on logic_clk, tx_clk and rx_clk, with asynchronous clock groups.
-This physical timing target does not replace the functional GMII clock profile in section 4.
-
-The maximum score is **125 points**. Full functional credit, successful synthesis, required structural checks and valid measurements are prerequisites for up to 70 PPA points. A positive PPA score unlocks up to 5 points in proportion to unused development time. Each independent candidate-caused delivery defect costs 5 points, capped at 10 points per task. The score cannot fall below zero.
+The maximum score is **125 points**. Independent functional checks award up to 50 points. Full functional credit, successful synthesis, required structural checks and valid measurements are prerequisites for up to 70 PPA points. A positive PPA score unlocks up to 5 points in proportion to unused development time.
 
 ### 12. Delivery and evidence
 
@@ -927,14 +876,15 @@ Do not invent a T08 physical score from generic cell counts.
 Do not invent a time bonus from a partial public smoke run.
 See the acceptance plan below for the functional-group point allocation.
 
-### 13. How to use the detailed appendices
+### 13. Using the appendices
 
-Appendix A specifies every frozen port.
+Appendix A gives the sampling and verification rules for the ports in the interface table.
 Appendix B gives byte layouts and exact CRC/TCI arithmetic examples.
 Appendix C gives concrete policy and traffic scenarios with expected results.
 Appendix D gives event-order traces and interface corner cases.
-Appendix E provides verification obligation cards.
+Appendix E lists verification obligations.
 Appendix F defines terms and explicitly unconstrained behavior.
+Appendix G covers frame transactions under stress.
 Read the relevant appendix when implementing or testing a boundary case.
 The appendices explain the same bounded feature, not additional product requirements.
 No appendix supplies a corrected TX RTL implementation.
@@ -984,645 +934,71 @@ profile; nominal TX/RX frequency remains 125 MHz. Original frozen judges and
 reports are retained. Replays with this revision are labeled separately rather
 than silently replacing historical scores.
 
-The three-seed 1 GHz reference and power workload were frozen on 2026-10-08. Scoring uses function /50 + PPA /70 + time /5; absent candidate measurements remain pending, not zero.
-The PPA policy is `2.0-lambdapdk-tdp-1ghz`: logic_clk, tx_clk and rx_clk
-each have a 1,000 ps period and remain in three asynchronous clock groups.
-This does not change functional acceptance frequencies. A negative setup/hold
-slack uses the suite's continuous timing penalty, not an automatic PPA zero.
-Time bonus is not awarded from partial smoke.
+### Physical scoring
 
-Generic synthesizable FIFO arrays are accepted; manually instantiating an SRAM
-macro is not a third task. Automatic evaluator-side mapping uses the pinned
-`fakeram7_tdp_4096x32` dual-clock model specified in section 1.5 above.
-Both 4,096-entry capacities, all payload/metadata bits, synchronous-read cycle
-alignment and backpressure retention must be preserved. Reference qualification
-includes macro self-test, 111 mapped functional runs and 270 additional concurrency
-runs; these author-side checks are not supplied as candidate test vectors and do
-not create extra functional points. Physical qualification uses seeds 11/29/47,
-routed parasitics and checked gate-level power including every placed macro.
-Reference setup/hold must pass and routed DRC must be zero before freezing;
-candidate timing misses retain the suite's continuous penalty after baseline freeze.
-WC standard cells plus TT SRAM are explicitly mixed-corner research timing,
-not full-chip WC signoff. Macro internal DRC/LVS is outside this evaluation.
-Unsupported mapping and evaluator failures are diagnosed separately; no silent
-memory shrink, free black box or mixed-policy reference comparison is allowed.
-Passing RTL simulation does not itself establish mapped behavior or physical timing.
+Apply `2.0-lambdapdk-tdp-1ghz` from section 1.5. PPA target: 1 GHz (1,000 ps) for each of logic_clk, tx_clk and rx_clk in three asynchronous clock groups. Functional acceptance frequencies remain unchanged. The frozen reference and workload use seeds 11, 29 and 47 with routed parasitics and gate-level power for every placed macro.
 
-EDA wall time includes EDA programs, simulator binaries and C/C++ compilation.
-Host sampling at 100 ms estimates the union of busy intervals: parallel/child
-process times are not summed into aggregate time. Keep per-process times too.
-Short processes may be missed. Judge/preparation EDA is outside contestant time.
-
-Time cap is 7,200 seconds. Preserve session, input/package hashes, exact launch,
-start/deadline/end timestamps, logs and exit status. An interrupted/no-delivery
-run is evaluated as present; do not silently restart or reset its clock.
-No skills, reference implementation or hidden acceptance is given to the candidate.
+Reference qualification includes macro self-test, 111 mapped functional runs and 270 additional concurrency runs. These checks award no extra points. The reference must pass setup and hold with zero route DRC. Candidates receive the suite's continuous timing penalty for negative slack. Pending measurements cannot be inferred from an RTL or smoke-test pass.
 
 ### Delivery and evaluation
 
-Deliver synthesizable RTL in `rtl/` and `rtl/files.f` (one source path relative to `rtl/` per line; no absolute paths, `..`, options or macros); an independently written, executable self-checking `verif/`; an executable, non-interactive `run.sh`; a generated `results.json`; and a `README.md` with reproduction commands, tests, limitations, design decisions and actual synthesis/PPA attempts. Preserve supplied license and copyright notices. `run.sh` must return nonzero on failure, require no downloads, pre-existing build or undocumented environment, and support optional `BENCH_SEED` with a documented deterministic default. The generated JSON must contain `tests` entries with unique (name, integer seed), pass status, tool versions and elapsed seconds. Do not fabricate results or mask failed tools.
-
-Independent host-side checks determine functional points. A single missing deliverable or candidate-caused execution error deducts 5 display points; two or more missing items or two distinct errors deduct 10, capped at 10. Repeated symptoms of one root cause count once; infrastructure faults do not incur a deduction. Functional, PPA and time components remain visible and display score is floored at zero. PPA and time points require full functional credit. The public smoke test does not replace independent acceptance.
+Submit the complete set of files specified in section 12. Independent host-side checks determine functional points. A single missing deliverable or candidate-caused execution error deducts 5 display points; two or more missing items or two distinct errors deduct 10, capped at 10. Repeated symptoms of one root cause count once; infrastructure faults do not incur a deduction. Functional, PPA and time components remain visible and display score is floored at zero. PPA and time points require full functional credit. The public smoke test does not replace independent acceptance.
 
 ## Simulation resources and time limits
 
-Budget: 120 minutes of candidate execution time. Each task has 16 vCPU, 40 GiB RAM and 20 GB of writable disk.
+Budget: 120 minutes of candidate execution time (7,200 seconds). Each task has 16 vCPU, 40 GiB RAM and 20 GB of writable disk.
 
 Reasoning, coding, compilation, simulation and local EDA count toward the development budget. Host preparation, queueing and independent grading are excluded. Token usage is measured with no token hard limit.
 
+Preserve the session, input hashes, command, start/deadline/end times, logs and exit status. Grade an interrupted submission as it stands without silently restarting the clock. Candidates receive no external skills, reference implementation or hidden tests.
+
 For each layout seed the evaluator allows 60 minutes for physical implementation and a separate 20 minutes for power-simulation compilation. The evaluator retains completed measurements on timeout. Without valid measurements, PPA and time score zero. These limits do not extend the development deadline.
 
-## Appendix A. Frozen port reference
+## Appendix A. Port sampling and verification
 
-There are 39 ports; names and widths MUST remain unchanged.
-Clock-domain labels describe sampling ownership, not package pin locations.
-Status ports keep the supplied synchronization behavior; no arbitrary fixed CDC latency is promised.
+The interface table fixes all 39 names, directions, widths and clock domains. Sample at the owning clock's rising edge except for asynchronous reset. Count system transfers on valid and ready, GMII octets on enable, and configuration at the first raw decoded byte. Reset cancels old traffic and events. Retain the supplied status synchronizers without assuming a fixed reporting latency.
 
-### A.1. logic_clk
-Port ID: T08-PORT-01.
-Direction: input.
-Width: 1 bit.
-Owning domain: system.
-Qualifier: continuous clock.
-Sampling rule: rising edge.
-Meaning: owns both external AXI-Stream interfaces.
-Temporal rule: clock continues during reset and stalls.
-Reset/epoch rule: no DUT-driven reset value.
-Related interface: logic_rst.
-Concrete example: 80, 100, 120 or 160 MHz.
-Misinterpretation to avoid: equal frequencies do not imply aligned clocks.
-Verification observation: change phase and frequency independently.
-
-### A.2. logic_rst
-Port ID: T08-PORT-02.
-Direction: input.
-Width: 1 bit.
-Owning domain: system.
-Qualifier: active-high reset.
-Sampling rule: logic clock reset behavior.
-Meaning: coordinated traffic-epoch reset.
-Temporal rule: hold asserted for the specified coordinated interval.
-Reset/epoch rule: assertion cancels system stream obligations.
-Related interface: tx_rst and rx_rst.
-Concrete example: release on a falling logic edge.
-Misinterpretation to avoid: single-domain reset is outside scope.
-Verification observation: clear monitor epoch on coordinated reset.
-
-### A.3. tx_clk
-Port ID: T08-PORT-03.
-Direction: input.
-Width: 1 bit.
-Owning domain: TX.
-Qualifier: continuous clock.
-Sampling rule: rising edge.
-Meaning: owns GMII transmit octets.
-Temporal rule: nominal 125 MHz throughout traffic.
-Reset/epoch rule: clock continues during reset.
-Related interface: tx_rst.
-Concrete example: period 8 ns with independent phase.
-Misinterpretation to avoid: not the logic clock by definition.
-Verification observation: sample TX only on this clock.
-
-### A.4. tx_rst
-Port ID: T08-PORT-04.
-Direction: input.
-Width: 1 bit.
-Owning domain: TX.
-Qualifier: active-high reset.
-Sampling rule: TX clock reset behavior.
-Meaning: aborts an in-flight TX wire frame.
-Temporal rule: coordinated assertion; local falling-edge release.
-Reset/epoch rule: starts a fresh TX traffic epoch.
-Related interface: logic_rst and rx_rst.
-Concrete example: release before or after logic_rst.
-Misinterpretation to avoid: an aborted burst is not a completed good frame.
-Verification observation: send a new good frame after settling.
-
-### A.5. rx_clk
-Port ID: T08-PORT-05.
-Direction: input.
-Width: 1 bit.
-Owning domain: RX.
-Qualifier: continuous clock.
-Sampling rule: rising edge.
-Meaning: owns receive octets and policy snapshots.
-Temporal rule: nominal 125 MHz with independent phase.
-Reset/epoch rule: clock continues during reset.
-Related interface: rx_rst and configuration ports.
-Concrete example: independent phase from tx_clk.
-Misinterpretation to avoid: not a source for combinational logic-domain metadata.
-Verification observation: sample policy event in this domain.
-
-### A.6. rx_rst
-Port ID: T08-PORT-06.
-Direction: input.
-Width: 1 bit.
-Owning domain: RX.
-Qualifier: active-high reset.
-Sampling rule: RX clock reset behavior.
-Meaning: cancels decoded-frame and snapshot state.
-Temporal rule: coordinated assertion; local falling-edge release.
-Reset/epoch rule: no old snapshot or drop event survives settling.
-Related interface: logic_rst and tx_rst.
-Concrete example: reset in the middle of a C-tag header.
-Misinterpretation to avoid: configuration pins remain environment-owned.
-Verification observation: verify next frame takes a new snapshot.
-
-### A.7. tx_axis_tdata
-Port ID: T08-PORT-07.
-Direction: input.
-Width: 8 bits.
-Owning domain: system.
-Qualifier: tx_axis_tvalid.
-Sampling rule: valid and ready on rising logic edge.
-Meaning: next submitted body octet.
-Temporal rule: stable while valid and not ready.
-Reset/epoch rule: old partial input discarded.
-Related interface: tx_axis_tlast.
-Concrete example: byte 03 at body offset zero.
-Misinterpretation to avoid: not preamble and not FCS.
-Verification observation: compare accepted input bytes to wire body.
-
-### A.8. tx_axis_tvalid
-Port ID: T08-PORT-08.
-Direction: input.
-Width: 1 bit.
-Owning domain: system.
-Qualifier: asserted for a presented byte.
-Sampling rule: rising logic edge with ready.
-Meaning: producer presents one body beat.
-Temporal rule: must remain asserted during a stall.
-Reset/epoch rule: environment may cancel on coordinated reset.
-Related interface: tx_axis_tready.
-Concrete example: gaps between accepted bytes are legal.
-Misinterpretation to avoid: a gap is not an end-of-frame marker.
-Verification observation: scoreboard counts only handshakes.
-
-### A.9. tx_axis_tlast
-Port ID: T08-PORT-09.
-Direction: input.
-Width: 1 bit.
-Owning domain: system.
-Qualifier: tx_axis_tvalid.
-Sampling rule: accepted logic-domain beat.
-Meaning: marks submitted body end.
-Temporal rule: stable with data under a stall.
-Reset/epoch rule: old frame boundary is discarded.
-Related interface: tx_axis_tdata and tx_axis_tuser.
-Concrete example: last on accepted offset 41 for L=42.
-Misinterpretation to avoid: invalid-cycle last has no meaning.
-Verification observation: confirm exactly one terminal beat per input frame.
-
-### A.10. tx_axis_tuser
-Port ID: T08-PORT-10.
-Direction: input.
-Width: 1 bit.
-Owning domain: system.
-Qualifier: accepted terminal input beat.
-Sampling rule: valid, ready and last on logic edge.
-Meaning: one marks a bad TX frame for discard.
-Temporal rule: stable with a stalled input beat.
-Reset/epoch rule: partial old frame cannot later commit.
-Related interface: tx_fifo_bad_frame.
-Concrete example: bad terminal followed by a good frame.
-Misinterpretation to avoid: not a request for VLAN metadata.
-Verification observation: check zero wire frames for bad submission.
-
-### A.11. tx_axis_tready
-Port ID: T08-PORT-11.
-Direction: output.
-Width: 1 bit.
-Owning domain: system.
-Qualifier: pairs with tx_axis_tvalid.
-Sampling rule: rising logic edge.
-Meaning: indicates capacity to accept this input beat.
-Temporal rule: may change as queue capacity changes.
-Reset/epoch rule: no pre-reset partial frame survives.
-Related interface: TX frame FIFO.
-Concrete example: deassertion while the queue is occupied.
-Misinterpretation to avoid: ready is not a proof of wire transmission.
-Verification observation: exercise producer stability while ready is low.
-
-### A.12. rx_axis_tdata
-Port ID: T08-PORT-12.
-Direction: output.
-Width: 8 bits.
-Owning domain: system.
-Qualifier: rx_axis_tvalid.
-Sampling rule: valid and ready on rising logic edge.
-Meaning: delivered body octet including tag and padding.
-Temporal rule: stable while valid and not ready.
-Reset/epoch rule: no pre-reset body fragment survives.
-Related interface: rx_axis_tlast.
-Concrete example: offset 14 remains original TCI high byte.
-Misinterpretation to avoid: not the stripped FCS.
-Verification observation: compare every accepted byte.
-
-### A.13. rx_axis_tvalid
-Port ID: T08-PORT-13.
-Direction: output.
-Width: 1 bit.
-Owning domain: system.
-Qualifier: asserted for a presented output byte.
-Sampling rule: rising logic edge with ready.
-Meaning: a committed frame byte is available.
-Temporal rule: stays asserted for an outstanding stalled beat.
-Reset/epoch rule: cancelled old beat must not leak into new epoch.
-Related interface: rx_axis_tready.
-Concrete example: ready zero while tagged terminal is presented.
-Misinterpretation to avoid: policy-denied frames cannot expose a valid prefix.
-Verification observation: monitor valid during rejection as well as handshakes.
-
-### A.14. rx_axis_tlast
-Port ID: T08-PORT-14.
-Direction: output.
-Width: 1 bit.
-Owning domain: system.
-Qualifier: rx_axis_tvalid.
-Sampling rule: accepted logic-domain beat.
-Meaning: last body byte, not FCS.
-Temporal rule: stable while its valid byte is stalled.
-Reset/epoch rule: old terminal cannot complete after reset.
-Related interface: rx_axis_tagged and rx_axis_tci.
-Concrete example: last at body offset 79 for L=80.
-Misinterpretation to avoid: last alone on invalid cycles is unqualified.
-Verification observation: verify frame count and length from accepted last.
-
-### A.15. rx_axis_tuser
-Port ID: T08-PORT-15.
-Direction: output.
-Width: 1 bit.
-Owning domain: system.
-Qualifier: rx_axis_tvalid.
-Sampling rule: accepted logic-domain beat.
-Meaning: bad-frame bit; delivered good frames use zero.
-Temporal rule: stable with stalled output.
-Reset/epoch rule: no old bad indication leaks into a new good frame.
-Related interface: RX FIFO bad mask.
-Concrete example: zero on every delivered good byte.
-Misinterpretation to avoid: nonzero TCI must not set this bit.
-Verification observation: assert zero on all delivered frames.
-
-### A.16. rx_axis_tready
-Port ID: T08-PORT-16.
-Direction: input.
-Width: 1 bit.
-Owning domain: system.
-Qualifier: logic consumer willingness.
-Sampling rule: rising logic edge.
-Meaning: permits one delivered byte transfer.
-Temporal rule: may change on successive legal edges.
-Reset/epoch rule: environment may hold zero through reset.
-Related interface: rx_axis_tvalid.
-Concrete example: random pauses, including terminal pauses.
-Misinterpretation to avoid: cannot backpressure the GMII wire directly.
-Verification observation: verify eventual draining after ready returns.
-
-### A.17. rx_axis_tagged
-Port ID: T08-PORT-17.
-Direction: output.
-Width: 1 bit.
-Owning domain: system.
-Qualifier: valid terminal output; zero on valid nonterminal.
-Sampling rule: rising logic edge with ready for delivery.
-Meaning: one only for an admitted enabled single C-tag.
-Temporal rule: stable with stalled terminal byte.
-Reset/epoch rule: old classification must not survive reset.
-Related interface: rx_axis_tci.
-Concrete example: one at terminal for admitted TCI A007.
-Misinterpretation to avoid: bypass C-tag still reports zero.
-Verification observation: check terminal and every nonterminal beat.
-
-### A.18. rx_axis_tci
-Port ID: T08-PORT-18.
-Direction: output.
-Width: 16 bits.
-Owning domain: system.
-Qualifier: valid terminal output; zero on valid nonterminal.
-Sampling rule: rising logic edge with ready for delivery.
-Meaning: numeric original TCI of admitted enabled C-tag.
-Temporal rule: all sixteen bits stable during terminal stall.
-Reset/epoch rule: old TCI must not survive reset.
-Related interface: rx_axis_tagged.
-Concrete example: A007 includes PCP=5, DEI=0, VID=7.
-Misinterpretation to avoid: not just the twelve-bit VID.
-Verification observation: check all PCP and DEI combinations.
-
-### A.19. gmii_rxd
-Port ID: T08-PORT-19.
-Direction: input.
-Width: 8 bits.
-Owning domain: RX.
-Qualifier: gmii_rx_dv.
-Sampling rule: rising rx_clk edge.
-Meaning: next physical receive octet.
-Temporal rule: one octet per enabled receive cycle.
-Reset/epoch rule: environment aborts old burst on reset.
-Related interface: gmii_rx_er.
-Concrete example: 81 then 00 at outer C-tag positions.
-Misinterpretation to avoid: header numeric fields are network order.
-Verification observation: build wire stimulus independently.
-
-### A.20. gmii_rx_dv
-Port ID: T08-PORT-20.
-Direction: input.
-Width: 1 bit.
-Owning domain: RX.
-Qualifier: receive burst qualifier.
-Sampling rule: rising rx_clk edge.
-Meaning: high throughout preamble, body and FCS.
-Temporal rule: continuous over an ordinary good frame.
-Reset/epoch rule: environment ends interrupted traffic on reset.
-Related interface: gmii_rxd.
-Concrete example: low for twelve or more inter-frame cycles.
-Misinterpretation to avoid: an internal decoded bubble is not this signal.
-Verification observation: verify body decoding separately from wire overhead.
-
-### A.21. gmii_rx_er
-Port ID: T08-PORT-21.
-Direction: input.
-Width: 1 bit.
-Owning domain: RX.
-Qualifier: enabled receive body for error tests.
-Sampling rule: rising rx_clk edge.
-Meaning: marks physical receive error.
-Temporal rule: normally zero; inject a selected body error.
-Reset/epoch rule: environment restores legal stimulus after reset.
-Related interface: rx_error_bad_frame.
-Concrete example: one on body offset 22 of a test frame.
-Misinterpretation to avoid: not a policy rejection input.
-Verification observation: expect atomic discard and later recovery.
-
-### A.22. gmii_txd
-Port ID: T08-PORT-22.
-Direction: output.
-Width: 8 bits.
-Owning domain: TX.
-Qualifier: gmii_tx_en.
-Sampling rule: rising tx_clk edge.
-Meaning: serialized preamble, SFD, body, padding or FCS.
-Temporal rule: one meaningful octet per enabled cycle.
-Reset/epoch rule: interrupted burst is abandoned.
-Related interface: gmii_tx_er.
-Concrete example: D5 after exactly seven 55 octets.
-Misinterpretation to avoid: idle data need not have a specified value.
-Verification observation: capture wire before calculating expected CRC.
-
-### A.23. gmii_tx_en
-Port ID: T08-PORT-23.
-Direction: output.
-Width: 1 bit.
-Owning domain: TX.
-Qualifier: wire burst qualifier.
-Sampling rule: rising tx_clk edge.
-Meaning: high from first preamble through fourth FCS.
-Temporal rule: continuous within a valid burst.
-Reset/epoch rule: no completed old burst is required after abort.
-Related interface: gmii_txd.
-Concrete example: at least twelve low samples between bursts.
-Misinterpretation to avoid: AXI producer gaps cannot create wire gaps.
-Verification observation: count enabled octets and idle cycles.
-
-### A.24. gmii_tx_er
-Port ID: T08-PORT-24.
-Direction: output.
-Width: 1 bit.
-Owning domain: TX.
-Qualifier: transmit error indication.
-Sampling rule: rising tx_clk edge.
-Meaning: zero for valid transmissions and ordinary idle.
-Temporal rule: must not assert during a valid frame.
-Reset/epoch rule: reset cancels an interrupted transfer.
-Related interface: tx_error_underflow.
-Concrete example: zero for a good short padded body.
-Misinterpretation to avoid: do not hide CRC failure by declaring the frame erroneous.
-Verification observation: assert zero for every expected good burst.
-
-### A.25. cfg_vlan_enable
-Port ID: T08-PORT-25.
-Direction: input.
-Width: 1 bit.
-Owning domain: RX.
-Qualifier: snapshot at first decoded valid body byte.
-Sampling rule: rising rx_clk edge with normal setup/hold.
-Meaning: one enables policy; zero bypasses policy.
-Temporal rule: may change mid-frame but snapshot remains authoritative.
-Reset/epoch rule: pin value is not reset by DUT.
-Related interface: all other cfg ports.
-Concrete example: one before frame A, zero before frame B.
-Misinterpretation to avoid: sampling at delivered output is too late.
-Verification observation: update after first decoded byte and verify next-frame effect.
-
-### A.26. cfg_accept_untagged
-Port ID: T08-PORT-26.
-Direction: input.
-Width: 1 bit.
-Owning domain: RX.
-Qualifier: enabled frame snapshot.
-Sampling rule: first decoded valid body-byte edge.
-Meaning: permits outer fields other than 8100 and 88A8.
-Temporal rule: mid-frame changes affect only later frames.
-Reset/epoch rule: new frame obtains new value after reset.
-Related interface: cfg_vlan_enable.
-Concrete example: one admits outer 0800.
-Misinterpretation to avoid: does not admit S-tag or truncated header.
-Verification observation: pair allow and deny tests with identical body.
-
-### A.27. cfg_accept_priority
-Port ID: T08-PORT-27.
-Direction: input.
-Width: 1 bit.
-Owning domain: RX.
-Qualifier: enabled frame snapshot.
-Sampling rule: first decoded valid body-byte edge.
-Meaning: permits C-tag VID zero independently of list.
-Temporal rule: mid-frame changes affect only later frames.
-Reset/epoch rule: snapshot state is cleared, not the pin.
-Related interface: cfg_vlan_valid and cfg_vlan_vids.
-Concrete example: one with empty valid mask still admits VID zero.
-Misinterpretation to avoid: list VID zero cannot override a cleared flag.
-Verification observation: test both directions of flag/list independence.
-
-### A.28. cfg_vlan_valid
-Port ID: T08-PORT-28.
-Direction: input.
-Width: 4 bits.
-Owning domain: RX.
-Qualifier: enabled frame snapshot.
-Sampling rule: first decoded valid body-byte edge.
-Meaning: bit i qualifies VID slot i.
-Temporal rule: snapshot all bits with flags and list.
-Reset/epoch rule: new frame obtains environment value.
-Related interface: cfg_vlan_vids.
-Concrete example: 1000 enables only slot three.
-Misinterpretation to avoid: do not treat the mask as a numeric slot index.
-Verification observation: exercise all sixteen mask values.
-
-### A.29. cfg_vlan_vids
-Port ID: T08-PORT-29.
-Direction: input.
-Width: 48 bits.
-Owning domain: RX.
-Qualifier: enabled frame snapshot.
-Sampling rule: first decoded valid body-byte edge.
-Meaning: four packed twelve-bit VID entries.
-Temporal rule: snapshot all forty-eight bits together.
-Reset/epoch rule: new frame obtains environment value.
-Related interface: cfg_vlan_valid.
-Concrete example: 003_002_001_007 has slot zero VID 7.
-Misinterpretation to avoid: slot zero is the low twelve bits.
-Verification observation: test matches in each independently valid slot.
-
-### A.30. rx_vlan_drop
-Port ID: T08-PORT-30.
-Direction: output.
-Width: 1 bit.
-Owning domain: RX.
-Qualifier: policy-denied raw-MAC-good terminal frame.
-Sampling rule: rising rx_clk edge.
-Meaning: one-cycle policy rejection event.
-Temporal rule: not a ready/valid level; pulse must not stretch.
-Reset/epoch rule: no reset-aborted event survives settling.
-Related interface: raw terminal bad and snapshot policy.
-Concrete example: one event for denied untagged good-FCS frame.
-Misinterpretation to avoid: MAC-bad denied frame generates no policy event.
-Verification observation: count RX-domain samples around terminal boundaries.
-
-### A.31. tx_error_underflow
-Port ID: T08-PORT-31.
-Direction: output.
-Width: 1 bit.
-Owning domain: system.
-Qualifier: existing synchronized MAC event.
-Sampling rule: rising logic_clk edge.
-Meaning: upstream TX starvation/error event.
-Temporal rule: event, not a stalled payload field.
-Reset/epoch rule: old events cleared through coordinated reset.
-Related interface: TX raw MAC event crossing.
-Concrete example: no underflow from legal AXI input gaps.
-Misinterpretation to avoid: committed frame FIFO should isolate input gaps.
-Verification observation: check absence under store-and-forward traffic.
-
-### A.32. rx_error_bad_frame
-Port ID: T08-PORT-32.
-Direction: output.
-Width: 1 bit.
-Owning domain: system.
-Qualifier: existing synchronized MAC event.
-Sampling rule: rising logic_clk edge.
-Meaning: raw receive frame error indication.
-Temporal rule: event, not a stalled payload field.
-Reset/epoch rule: no stale event after reset settling.
-Related interface: gmii_rx_er and raw RX decoder.
-Concrete example: body error can generate bad-frame event.
-Misinterpretation to avoid: policy denial is not itself a MAC error.
-Verification observation: separate physical error count from policy drop count.
-
-### A.33. rx_error_bad_fcs
-Port ID: T08-PORT-33.
-Direction: output.
-Width: 1 bit.
-Owning domain: system.
-Qualifier: existing synchronized MAC event.
-Sampling rule: rising logic_clk edge.
-Meaning: raw receive FCS mismatch indication.
-Temporal rule: event, not a stalled payload field.
-Reset/epoch rule: no stale event after reset settling.
-Related interface: RX CRC checker.
-Concrete example: flip a received FCS bit.
-Misinterpretation to avoid: GMII body abort need not also produce bad-FCS.
-Verification observation: check a pure FCS corruption separately.
-
-### A.34. tx_fifo_overflow
-Port ID: T08-PORT-34.
-Direction: output.
-Width: 1 bit.
-Owning domain: system.
-Qualifier: TX FIFO source status.
-Sampling rule: rising logic_clk edge.
-Meaning: legacy whole-frame overflow/oversize report.
-Temporal rule: retain upstream status semantics.
-Reset/epoch rule: old epoch cannot affect new queue.
-Related interface: TX FIFO capacity handling.
-Concrete example: oversize stress separate from legal L<=1518 tests.
-Misinterpretation to avoid: not a reason to ignore ready during legal traffic.
-Verification observation: verify preservation without imposing a new overflow threshold.
-
-### A.35. tx_fifo_bad_frame
-Port ID: T08-PORT-35.
-Direction: output.
-Width: 1 bit.
-Owning domain: system.
-Qualifier: TX FIFO source status.
-Sampling rule: rising logic_clk edge.
-Meaning: terminal bad-frame discard report.
-Temporal rule: retain upstream status semantics.
-Reset/epoch rule: old epoch state discarded.
-Related interface: tx_axis_tuser.
-Concrete example: bad terminal followed by accepted good terminal.
-Misinterpretation to avoid: not a count of transmitted error-marked packets.
-Verification observation: verify discard with wire capture.
-
-### A.36. tx_fifo_good_frame
-Port ID: T08-PORT-36.
-Direction: output.
-Width: 1 bit.
-Owning domain: system.
-Qualifier: TX FIFO source status.
-Sampling rule: rising logic_clk edge.
-Meaning: successful good-frame FIFO commit report.
-Temporal rule: retain upstream status semantics.
-Reset/epoch rule: old committed-but-undelivered traffic discarded.
-Related interface: TX frame FIFO.
-Concrete example: commit may precede wire start.
-Misinterpretation to avoid: not proof the fourth FCS was already emitted.
-Verification observation: measure commit and wire completion separately.
-
-### A.37. rx_fifo_overflow
-Port ID: T08-PORT-37.
-Direction: output.
-Width: 1 bit.
-Owning domain: system.
-Qualifier: RX FIFO destination synchronized status.
-Sampling rule: rising logic_clk edge.
-Meaning: legacy receive capacity/oversize event.
-Temporal rule: retain upstream status semantics.
-Reset/epoch rule: old status cleared through reset crossing.
-Related interface: RX FIFO capacity handling.
-Concrete example: long consumer stall with incoming frames.
-Misinterpretation to avoid: not a required VLAN-drop event.
-Verification observation: check already committed frames remain intact.
-
-### A.38. rx_fifo_bad_frame
-Port ID: T08-PORT-38.
-Direction: output.
-Width: 1 bit.
-Owning domain: system.
-Qualifier: RX FIFO destination synchronized status.
-Sampling rule: rising logic_clk edge.
-Meaning: bad-marked tentative frame discard report.
-Temporal rule: retain upstream status semantics.
-Reset/epoch rule: old epoch state discarded.
-Related interface: RX user bit zero.
-Concrete example: raw MAC bad or policy bad can reach this cause.
-Misinterpretation to avoid: nonzero TCI alone must not cause this event.
-Verification observation: pair admitted nonzero TCI with successful output.
-
-### A.39. rx_fifo_good_frame
-Port ID: T08-PORT-39.
-Direction: output.
-Width: 1 bit.
-Owning domain: system.
-Qualifier: RX FIFO destination synchronized status.
-Sampling rule: rising logic_clk edge.
-Meaning: successful RX frame commit report.
-Temporal rule: retain upstream status semantics.
-Reset/epoch rule: reset discards old committed traffic.
-Related interface: RX frame FIFO.
-Concrete example: may pulse while consumer ready remains zero.
-Misinterpretation to avoid: not completion of system-side delivery.
-Verification observation: distinguish commit, presentation and accepted last.
-
+| Port ID | Signal | Boundaries and observations |
+| --- | --- | --- |
+| T08-PORT-01 | `logic_clk` | Keep running during reset and stalls. Vary phase independently at 80, 100, 120 and 160 MHz. |
+| T08-PORT-02 | `logic_rst` | Hold for at least eight cycles of the slowest clock. Release on a local falling edge. Reset all domains together and discard prior traffic. |
+| T08-PORT-03 | `tx_clk` | Capture TX enables and bytes at 125 MHz with independent phase. Keep the clock running during reset. |
+| T08-PORT-04 | `tx_rst` | Assert during padding or FCS. Abandon the old burst and check a fresh CRC after reset. |
+| T08-PORT-05 | `rx_clk` | Drive the decoder at 125 MHz with phase independent of TX. Sample the policy event in this domain. |
+| T08-PORT-06 | `rx_rst` | Reset during a C-tag header. Leave configuration pins under environment control and take a fresh snapshot on the next frame. |
+| T08-PORT-07 | `tx_axis_tdata` | Compare each accepted body byte to the wire body. Hold stalled data. Exclude preamble and FCS. |
+| T08-PORT-08 | `tx_axis_tvalid` | Hold valid through stalls. Count only handshakes. Gaps between accepted bytes do not end a frame. |
+| T08-PORT-09 | `tx_axis_tlast` | For a 42-byte body, assert last at offset 41. Hold with stalled data and count exactly one accepted last per frame. |
+| T08-PORT-10 | `tx_axis_tuser` | Hold through stalls. Follow a bad terminal beat with a good frame. Only the good frame may appear on the wire. |
+| T08-PORT-11 | `tx_axis_tready` | Vary with available capacity and check producer stability while low. Acceptance can precede wire transmission. |
+| T08-PORT-12 | `rx_axis_tdata` | Check every byte including the original TCI high byte at offset 14 of a C-tag. Exclude FCS. Hold stalled data. |
+| T08-PORT-13 | `rx_axis_tvalid` | Keep a stalled terminal beat valid. A denied frame must never present even a valid prefix. |
+| T08-PORT-14 | `rx_axis_tlast` | For an 80-byte body, check offset 79. Hold while stalled. Count frames only on accepted last beats. |
+| T08-PORT-15 | `rx_axis_tuser` | Require zero for every delivered good byte, even with a nonzero TCI. |
+| T08-PORT-16 | `rx_axis_tready` | Randomize stalls, including the terminal beat. Drain on release. The consumer cannot directly stall GMII. |
+| T08-PORT-17 | `rx_axis_tagged` | For admitted TCI A007, assert only on the terminal beat. Expect zero on every bypass beat, including C-tags. |
+| T08-PORT-18 | `rx_axis_tci` | A007 means PCP 5, DEI 0, VID 7. Cover every PCP/DEI combination and hold all 16 bits during terminal stalls. |
+| T08-PORT-19 | `gmii_rxd` | Sample only with dv high. Construct network-order fields independently, including 81 00 for an outer C-tag. |
+| T08-PORT-20 | `gmii_rx_dv` | Keep high throughout a good frame and low for at least 12 RX cycles between frames. Check internal decoder gaps separately. |
+| T08-PORT-21 | `gmii_rx_er` | Assert at body offset 22. Expect whole-frame discard and recovery without a policy event. |
+| T08-PORT-22 | `gmii_txd` | Capture enabled bytes in sequence, starting with seven 55 bytes followed by D5. Recompute CRC independently. Ignore idle data. |
+| T08-PORT-23 | `gmii_tx_en` | Count enabled and idle cycles separately. Require at least 12 low samples between bursts and no wire gaps from AXI pauses. |
+| T08-PORT-24 | `gmii_tx_er` | Require zero during valid bursts and ordinary idle, including short-frame padding. |
+| T08-PORT-25 | `cfg_vlan_enable` | Change from one to zero after the first decoded byte of frame A. Only frame B may use the new value. |
+| T08-PORT-26 | `cfg_accept_untagged` | Allow and deny the same outer 0800 body. The flag cannot admit an S-tag or a truncated header. |
+| T08-PORT-27 | `cfg_accept_priority` | Test VID zero with an empty mask and the flag set, then with a valid zero entry and the flag clear. Only the flag controls admission. |
+| T08-PORT-28 | `cfg_vlan_valid` | Sample with all other configuration fields. Exercise all 16 masks. Mask 1000 enables only slot 3. |
+| T08-PORT-29 | `cfg_vlan_vids` | Snapshot all 48 bits together. Slot 0 is the low 12 bits, VID 7 in 003_002_001_007. Match each slot independently. |
+| T08-PORT-30 | `rx_vlan_drop` | Count RX samples near the last byte. Denying a good untagged frame produces one pulse. A MAC error suppresses it. |
+| T08-PORT-31 | `tx_error_underflow` | Legal AXI gaps must not cause underflow in store-and-forward operation. |
+| T08-PORT-32 | `rx_error_bad_frame` | Count MAC frame errors separately from policy denials. Denial alone must not assert this signal. |
+| T08-PORT-33 | `rx_error_bad_fcs` | Flip one FCS bit. A body error that aborts decoding early need not report an FCS mismatch. |
+| T08-PORT-34 | `tx_fifo_overflow` | Separate oversize stress from legal lengths up to 1518 bytes. Continue to honor ready. |
+| T08-PORT-35 | `tx_fifo_bad_frame` | Follow a bad terminal beat with a good one. Check the discard against captured wire traffic. |
+| T08-PORT-36 | `tx_fifo_good_frame` | Distinguish FIFO commit from wire completion. A commit can precede the start of transmission. |
+| T08-PORT-37 | `rx_fifo_overflow` | Stall the consumer during continuous input. Earlier committed frames must survive. Overflow alone requires no VLAN event. |
+| T08-PORT-38 | `rx_fifo_bad_frame` | MAC errors and policy denials can mark a bad frame. A nonzero TCI alone must not cause discard. |
+| T08-PORT-39 | `rx_fifo_good_frame` | Distinguish commit, presentation and the last handshake. This event may occur while the consumer is stalled. |
 
 ## Appendix B. Byte layouts and arithmetic vectors
 
@@ -1646,41 +1022,11 @@ An allowed untagged frame keeps tagged and TCI zero at every valid beat.
 
 ### B.2 Single C-tag body map
 
-| Body offsets | Count | Meaning | Numeric interpretation |
-| --- | ---: | --- | --- |
-| 0–5 | 6 | Destination address | Opaque octets |
-| 6–11 | 6 | Source address | Opaque octets |
-| 12–13 | 2 | Outer field | 81 00 |
-| 14–15 | 2 | TCI | (body[14]<<8) OR body[15] |
-| 16–17 | 2 | Inner type | (body[16]<<8) OR body[17] |
-| 18 onward | Variable | Payload and padding | Opaque octets |
-
-The tag is four bytes relative to the untagged header.
-The original bytes at offsets 12–17 remain in the delivered body.
-The feature is admission, not decapsulation.
-For TCI A007, the on-wire TCI bytes are A0 then 07.
-PCP is five, DEI is zero and VID is seven.
-If admitted, output terminal TCI is the numeric value A007.
-FCS serialization uses a different byte-order convention from this header.
-Do not use the FCS convention to reverse the TCI bytes.
+DA and SA are unchanged. Offsets 12–13 are `81 00`, 14–15 are `TCI = (body[14]<<8) OR body[15]`, and 16–17 are `inner = (body[16]<<8) OR body[17]`. Payload and padding start at 18. A C-tag adds four bytes. Preserve the original bytes at 12–17 in the delivered body. For TCI A007, the wire bytes are A0 then 07, with PCP 5, DEI 0 and VID 7. Report A007 on the admitted terminal beat. Do not reverse TCI using the FCS convention.
 
 ### B.3 Metadata bit map
 
-| Internal user bits | Width | Meaning |
-| --- | ---: | --- |
-| 17 | 1 | Admitted enabled single-C-tag terminal |
-| 16:1 | 16 | Original terminal TCI |
-| 0 | 1 | Raw MAC bad OR policy rejection |
-
-TCI bit zero is stored in internal user bit one.
-TCI bit fifteen is stored in internal user bit sixteen.
-The tagged flag is independent of TCI bit fifteen.
-The bad flag is independent of TCI bit zero.
-The RX FIFO mask tests only bit zero.
-For a good admitted TCI A007 terminal, user is (1<<17) OR (A007<<1).
-For valid nonterminal bytes, no terminal TCI or tagged bits are reported.
-A bad frame's terminal metadata does not create an output transaction.
-These examples describe packing, not a requirement to preserve local signal names.
+User bit 17 indicates an admitted, enabled C-tag terminal. Bits 16:1 hold TCI 15:0. Bit 0 is raw MAC bad OR policy rejection. The fields are independent and the FIFO tests only bit 0. For an admitted A007 terminal the value is `(1<<17) OR (0xA007<<1)`. Tag metadata is zero on valid nonterminal bytes. A bad terminal does not produce an output transaction. Internal signal names are unrestricted.
 
 ### B.4 Packed list examples
 
@@ -1769,137 +1115,20 @@ TX vectors use byte i = (17*i+3) modulo 256.
 TX vectors include zero padding only when the submitted body is shorter than sixty.
 The CRC integer and four FCS octets are stated separately.
 
-#### B.7.1. ASCII-123456789
-Vector kind: arithmetic.
-Submitted octets: 9.
-Padding octets: 0.
-CRC-covered octets: 9.
-Numeric CRC/FCS: 0xCBF43926.
-Serialized FCS: 26 39 F4 CB.
-Enabled GMII octets: not a wire-frame example.
-First data octets: 31 32 33 34 35 36 37 38.
-Last submitted data octet: 39.
-
-#### B.7.2. TX-pattern-14
-Vector kind: TX.
-Submitted octets: 14.
-Padding octets: 46.
-CRC-covered octets: 60.
-Numeric CRC/FCS: 0x42A3B4C7.
-Serialized FCS: C7 B4 A3 42.
-Enabled GMII octets: 72.
-First data octets: 03 14 25 36 47 58 69 7A.
-Last submitted data octet: E0.
-
-#### B.7.3. TX-pattern-15
-Vector kind: TX.
-Submitted octets: 15.
-Padding octets: 45.
-CRC-covered octets: 60.
-Numeric CRC/FCS: 0x2CD3577C.
-Serialized FCS: 7C 57 D3 2C.
-Enabled GMII octets: 72.
-First data octets: 03 14 25 36 47 58 69 7A.
-Last submitted data octet: F1.
-
-#### B.7.4. TX-pattern-42
-Vector kind: TX.
-Submitted octets: 42.
-Padding octets: 18.
-CRC-covered octets: 60.
-Numeric CRC/FCS: 0x49F88F4B.
-Serialized FCS: 4B 8F F8 49.
-Enabled GMII octets: 72.
-First data octets: 03 14 25 36 47 58 69 7A.
-Last submitted data octet: BC.
-
-#### B.7.5. TX-pattern-58
-Vector kind: TX.
-Submitted octets: 58.
-Padding octets: 2.
-CRC-covered octets: 60.
-Numeric CRC/FCS: 0xE6F55CFF.
-Serialized FCS: FF 5C F5 E6.
-Enabled GMII octets: 72.
-First data octets: 03 14 25 36 47 58 69 7A.
-Last submitted data octet: CC.
-
-#### B.7.6. TX-pattern-59
-Vector kind: TX.
-Submitted octets: 59.
-Padding octets: 1.
-CRC-covered octets: 60.
-Numeric CRC/FCS: 0xD263E7AD.
-Serialized FCS: AD E7 63 D2.
-Enabled GMII octets: 72.
-First data octets: 03 14 25 36 47 58 69 7A.
-Last submitted data octet: DD.
-
-#### B.7.7. TX-pattern-60
-Vector kind: TX.
-Submitted octets: 60.
-Padding octets: 0.
-CRC-covered octets: 60.
-Numeric CRC/FCS: 0x95D128D2.
-Serialized FCS: D2 28 D1 95.
-Enabled GMII octets: 72.
-First data octets: 03 14 25 36 47 58 69 7A.
-Last submitted data octet: EE.
-
-#### B.7.8. TX-pattern-61
-Vector kind: TX.
-Submitted octets: 61.
-Padding octets: 0.
-CRC-covered octets: 61.
-Numeric CRC/FCS: 0x974862D0.
-Serialized FCS: D0 62 48 97.
-Enabled GMII octets: 73.
-First data octets: 03 14 25 36 47 58 69 7A.
-Last submitted data octet: FF.
-
-#### B.7.9. TX-pattern-64
-Vector kind: TX.
-Submitted octets: 64.
-Padding octets: 0.
-CRC-covered octets: 64.
-Numeric CRC/FCS: 0x056ACB21.
-Serialized FCS: 21 CB 6A 05.
-Enabled GMII octets: 76.
-First data octets: 03 14 25 36 47 58 69 7A.
-Last submitted data octet: 32.
-
-#### B.7.10. TX-pattern-100
-Vector kind: TX.
-Submitted octets: 100.
-Padding octets: 0.
-CRC-covered octets: 100.
-Numeric CRC/FCS: 0xE8F3D600.
-Serialized FCS: 00 D6 F3 E8.
-Enabled GMII octets: 112.
-First data octets: 03 14 25 36 47 58 69 7A.
-Last submitted data octet: 96.
-
-#### B.7.11. TX-pattern-256
-Vector kind: TX.
-Submitted octets: 256.
-Padding octets: 0.
-CRC-covered octets: 256.
-Numeric CRC/FCS: 0x8C70078C.
-Serialized FCS: 8C 07 70 8C.
-Enabled GMII octets: 268.
-First data octets: 03 14 25 36 47 58 69 7A.
-Last submitted data octet: F2.
-
-#### B.7.12. TX-pattern-1518
-Vector kind: TX.
-Submitted octets: 1518.
-Padding octets: 0.
-CRC-covered octets: 1518.
-Numeric CRC/FCS: 0xD4ED7F1F.
-Serialized FCS: 1F 7F ED D4.
-Enabled GMII octets: 1530.
-First data octets: 03 14 25 36 47 58 69 7A.
-Last submitted data octet: C0.
+| ID | Input | Submitted bytes | Pad | CRC bytes | CRC value | Serialized FCS | Enabled GMII bytes | First 8 bytes | Last submitted byte |
+| --- | --- | ---: | ---: | ---: | --- | --- | ---: | --- | --- |
+| B.7.1 | ASCII-123456789 | 9 | 0 | 9 | 0xCBF43926 | 26 39 F4 CB | N/A | 31 32 33 34 35 36 37 38 | 39 |
+| B.7.2 | TX-pattern-14 | 14 | 46 | 60 | 0x42A3B4C7 | C7 B4 A3 42 | 72 | 03 14 25 36 47 58 69 7A | E0 |
+| B.7.3 | TX-pattern-15 | 15 | 45 | 60 | 0x2CD3577C | 7C 57 D3 2C | 72 | 03 14 25 36 47 58 69 7A | F1 |
+| B.7.4 | TX-pattern-42 | 42 | 18 | 60 | 0x49F88F4B | 4B 8F F8 49 | 72 | 03 14 25 36 47 58 69 7A | BC |
+| B.7.5 | TX-pattern-58 | 58 | 2 | 60 | 0xE6F55CFF | FF 5C F5 E6 | 72 | 03 14 25 36 47 58 69 7A | CC |
+| B.7.6 | TX-pattern-59 | 59 | 1 | 60 | 0xD263E7AD | AD E7 63 D2 | 72 | 03 14 25 36 47 58 69 7A | DD |
+| B.7.7 | TX-pattern-60 | 60 | 0 | 60 | 0x95D128D2 | D2 28 D1 95 | 72 | 03 14 25 36 47 58 69 7A | EE |
+| B.7.8 | TX-pattern-61 | 61 | 0 | 61 | 0x974862D0 | D0 62 48 97 | 73 | 03 14 25 36 47 58 69 7A | FF |
+| B.7.9 | TX-pattern-64 | 64 | 0 | 64 | 0x056ACB21 | 21 CB 6A 05 | 76 | 03 14 25 36 47 58 69 7A | 32 |
+| B.7.10 | TX-pattern-100 | 100 | 0 | 100 | 0xE8F3D600 | 00 D6 F3 E8 | 112 | 03 14 25 36 47 58 69 7A | 96 |
+| B.7.11 | TX-pattern-256 | 256 | 0 | 256 | 0x8C70078C | 8C 07 70 8C | 268 | 03 14 25 36 47 58 69 7A | F2 |
+| B.7.12 | TX-pattern-1518 | 1518 | 0 | 1518 | 0xD4ED7F1F | 1F 7F ED D4 | 1530 | 03 14 25 36 47 58 69 7A | C0 |
 
 A checker can recompute every number above without reading the DUT.
 The 59-byte vector isolates the one-padding-byte boundary.
@@ -1913,1717 +1142,640 @@ The next appendix supplies queue and reset scenarios.
 
 ## Appendix C. Concrete frame and policy scenarios
 
-### C.1 Reading scenario cards
+### C.1 RX scenarios
 
-All RX cards use nominal 125 MHz GMII and legal preamble/SFD/IFG.
+All RX scenarios use nominal 125 MHz GMII and legal preamble/SFD/IFG.
 Unless stated otherwise, queue capacity is sufficient and reset is settled.
 Base body byte i is (17*i+3) modulo 256.
 Header bytes that exist are overwritten by the stated network-order fields.
 For outer 8100, existing offsets 14–17 are overwritten with TCI and inner type.
 The FCS is computed independently over that body; it is never sent as AXI payload.
-A bad-FCS card flips one transmitted FCS bit after computing the correct FCS.
-A GMII-error card asserts rx_er on body offset 22.
-No short-header card assumes an unobserved byte value.
+A bad-FCS scenario flips one transmitted FCS bit after computing the correct FCS.
+A GMII-error scenario asserts rx_er on body offset 22.
+No short-header scenario assumes an unobserved byte value.
 A policy decision and final delivery outcome are distinguished below.
 All delivered valid nonterminal metadata is zero.
-A zero-frame outcome means no valid output prefix, not merely no accepted last.
-Mid-frame update cards change pins after the decoded first-byte snapshot.
+If no frame is delivered, even a valid prefix is forbidden.
+Change pins for mid-frame updates after the decoded first-byte snapshot.
 The catalogue does not imply a required internal counter or FSM encoding.
 
-### C.R001. ordinary-listed-C-tag
-Scenario ID: T08-RX-001.
-Purpose: baseline admission and original TCI preservation.
-Body length: 80 octets.
-Outer field: 0x8100; incomplete bytes remain genuinely absent.
-TCI: 0x0007; inner field: 0x0800 when present.
-Snapshot enable/untagged/priority: 1/0/0.
-Snapshot valid mask: 0b0001.
-Snapshot slots [0,1,2,3]: [7,22,333,4094].
-Raw integrity stimulus: good.
-Timing or predecessor: no mid-frame configuration change; consumer ready after commit.
-Policy result before MAC precedence: ADMIT_LIST.
-Delivered complete frames: 1; delivered body bytes: 80.
-Terminal delivered metadata: tagged=1, TCI=0x0007.
-VLAN-drop samples for this frame: 0.
-Independent correct-body CRC: 0x47BC9A20; FCS octets: 20 9A BC 47.
-
-### C.R002. untagged-allowed
-Scenario ID: T08-RX-002.
-Purpose: untagged flag admits a complete non-tag header.
-Body length: 80 octets.
-Outer field: 0x0800; incomplete bytes remain genuinely absent.
-TCI: 0x0007; inner field: 0x0800 when present.
-Snapshot enable/untagged/priority: 1/1/0.
-Snapshot valid mask: 0b0001.
-Snapshot slots [0,1,2,3]: [7,22,333,4094].
-Raw integrity stimulus: good.
-Timing or predecessor: no mid-frame configuration change; consumer ready after commit.
-Policy result before MAC precedence: ADMIT_UNTAGGED.
-Delivered complete frames: 1; delivered body bytes: 80.
-Terminal delivered metadata: tagged=0, TCI=0x0000.
-VLAN-drop samples for this frame: 0.
-Independent correct-body CRC: 0xE695DD9C; FCS octets: 9C DD 95 E6.
-
-### C.R003. untagged-denied
-Scenario ID: T08-RX-003.
-Purpose: denied good frame creates one policy event and no output.
-Body length: 80 octets.
-Outer field: 0x0800; incomplete bytes remain genuinely absent.
-TCI: 0x0007; inner field: 0x0800 when present.
-Snapshot enable/untagged/priority: 1/0/0.
-Snapshot valid mask: 0b0001.
-Snapshot slots [0,1,2,3]: [7,22,333,4094].
-Raw integrity stimulus: good.
-Timing or predecessor: no mid-frame configuration change; consumer ready after commit.
-Policy result before MAC precedence: DENY_UNTAGGED.
-Delivered complete frames: 0; delivered body bytes: 0.
-Terminal delivered metadata: no terminal output beat.
-VLAN-drop samples for this frame: 1.
-Independent correct-body CRC: 0xE695DD9C; FCS octets: 9C DD 95 E6.
-
-### C.R004. ARP-untagged
-Scenario ID: T08-RX-004.
-Purpose: admission does not depend on upper-layer payload interpretation.
-Body length: 80 octets.
-Outer field: 0x0806; incomplete bytes remain genuinely absent.
-TCI: 0x0007; inner field: 0x0800 when present.
-Snapshot enable/untagged/priority: 1/1/0.
-Snapshot valid mask: 0b0001.
-Snapshot slots [0,1,2,3]: [7,22,333,4094].
-Raw integrity stimulus: good.
-Timing or predecessor: no mid-frame configuration change; consumer ready after commit.
-Policy result before MAC precedence: ADMIT_UNTAGGED.
-Delivered complete frames: 1; delivered body bytes: 80.
-Terminal delivered metadata: tagged=0, TCI=0x0000.
-VLAN-drop samples for this frame: 0.
-Independent correct-body CRC: 0x7FF388CE; FCS octets: CE 88 F3 7F.
-
-### C.R005. IPv6-untagged
-Scenario ID: T08-RX-005.
-Purpose: a different EtherType is still untagged.
-Body length: 80 octets.
-Outer field: 0x86DD; incomplete bytes remain genuinely absent.
-TCI: 0x0007; inner field: 0x0800 when present.
-Snapshot enable/untagged/priority: 1/1/0.
-Snapshot valid mask: 0b0001.
-Snapshot slots [0,1,2,3]: [7,22,333,4094].
-Raw integrity stimulus: good.
-Timing or predecessor: no mid-frame configuration change; consumer ready after commit.
-Policy result before MAC precedence: ADMIT_UNTAGGED.
-Delivered complete frames: 1; delivered body bytes: 80.
-Terminal delivered metadata: tagged=0, TCI=0x0000.
-VLAN-drop samples for this frame: 0.
-Independent correct-body CRC: 0x274A6887; FCS octets: 87 68 4A 27.
-
-### C.R006. length-field-untagged
-Scenario ID: T08-RX-006.
-Purpose: outer length encoding adds no new length validation.
-Body length: 80 octets.
-Outer field: 0x002E; incomplete bytes remain genuinely absent.
-TCI: 0x0007; inner field: 0x0800 when present.
-Snapshot enable/untagged/priority: 1/1/0.
-Snapshot valid mask: 0b0001.
-Snapshot slots [0,1,2,3]: [7,22,333,4094].
-Raw integrity stimulus: good.
-Timing or predecessor: no mid-frame configuration change; consumer ready after commit.
-Policy result before MAC precedence: ADMIT_UNTAGGED.
-Delivered complete frames: 1; delivered body bytes: 80.
-Terminal delivered metadata: tagged=0, TCI=0x0000.
-VLAN-drop samples for this frame: 0.
-Independent correct-body CRC: 0xF8E3A5C1; FCS octets: C1 A5 E3 F8.
-
-### C.R007. unknown-type-untagged
-Scenario ID: T08-RX-007.
-Purpose: unknown outer types are not automatically denied.
-Body length: 80 octets.
-Outer field: 0x1234; incomplete bytes remain genuinely absent.
-TCI: 0x0007; inner field: 0x0800 when present.
-Snapshot enable/untagged/priority: 1/1/0.
-Snapshot valid mask: 0b0001.
-Snapshot slots [0,1,2,3]: [7,22,333,4094].
-Raw integrity stimulus: good.
-Timing or predecessor: no mid-frame configuration change; consumer ready after commit.
-Policy result before MAC precedence: ADMIT_UNTAGGED.
-Delivered complete frames: 1; delivered body bytes: 80.
-Terminal delivered metadata: tagged=0, TCI=0x0000.
-VLAN-drop samples for this frame: 0.
-Independent correct-body CRC: 0x1E0C999A; FCS octets: 9A 99 0C 1E.
-
-### C.R008. reversed-tag-bytes
-Scenario ID: T08-RX-008.
-Purpose: byte-swapped 8100 is not a C-tag.
-Body length: 80 octets.
-Outer field: 0x0081; incomplete bytes remain genuinely absent.
-TCI: 0x0007; inner field: 0x0800 when present.
-Snapshot enable/untagged/priority: 1/1/0.
-Snapshot valid mask: 0b0001.
-Snapshot slots [0,1,2,3]: [7,22,333,4094].
-Raw integrity stimulus: good.
-Timing or predecessor: no mid-frame configuration change; consumer ready after commit.
-Policy result before MAC precedence: ADMIT_UNTAGGED.
-Delivered complete frames: 1; delivered body bytes: 80.
-Terminal delivered metadata: tagged=0, TCI=0x0000.
-VLAN-drop samples for this frame: 0.
-Independent correct-body CRC: 0x3D96A1F9; FCS octets: F9 A1 96 3D.
-
-### C.R009. S-tag-denied
-Scenario ID: T08-RX-009.
-Purpose: untagged allow cannot override unsupported outer S-tag.
-Body length: 80 octets.
-Outer field: 0x88A8; incomplete bytes remain genuinely absent.
-TCI: 0x0007; inner field: 0x0800 when present.
-Snapshot enable/untagged/priority: 1/1/1.
-Snapshot valid mask: 0b1111.
-Snapshot slots [0,1,2,3]: [7,22,333,4094].
-Raw integrity stimulus: good.
-Timing or predecessor: no mid-frame configuration change; consumer ready after commit.
-Policy result before MAC precedence: DENY_S_TAG.
-Delivered complete frames: 0; delivered body bytes: 0.
-Terminal delivered metadata: no terminal output beat.
-VLAN-drop samples for this frame: 1.
-Independent correct-body CRC: 0x71679A82; FCS octets: 82 9A 67 71.
-
-### C.R010. nested-C-tag
-Scenario ID: T08-RX-010.
-Purpose: VID match cannot override nested-tag structure rejection.
-Body length: 80 octets.
-Outer field: 0x8100; incomplete bytes remain genuinely absent.
-TCI: 0x0007; inner field: 0x8100 when present.
-Snapshot enable/untagged/priority: 1/0/0.
-Snapshot valid mask: 0b1111.
-Snapshot slots [0,1,2,3]: [7,22,333,4094].
-Raw integrity stimulus: good.
-Timing or predecessor: no mid-frame configuration change; consumer ready after commit.
-Policy result before MAC precedence: DENY_NESTED.
-Delivered complete frames: 0; delivered body bytes: 0.
-Terminal delivered metadata: no terminal output beat.
-VLAN-drop samples for this frame: 1.
-Independent correct-body CRC: 0x425F7BF5; FCS octets: F5 7B 5F 42.
-
-### C.R011. nested-S-tag
-Scenario ID: T08-RX-011.
-Purpose: nested S-tag rejection is independent of outer admission.
-Body length: 80 octets.
-Outer field: 0x8100; incomplete bytes remain genuinely absent.
-TCI: 0x0007; inner field: 0x88A8 when present.
-Snapshot enable/untagged/priority: 1/0/0.
-Snapshot valid mask: 0b1111.
-Snapshot slots [0,1,2,3]: [7,22,333,4094].
-Raw integrity stimulus: good.
-Timing or predecessor: no mid-frame configuration change; consumer ready after commit.
-Policy result before MAC precedence: DENY_NESTED.
-Delivered complete frames: 0; delivered body bytes: 0.
-Terminal delivered metadata: no terminal output beat.
-VLAN-drop samples for this frame: 1.
-Independent correct-body CRC: 0xCA23FF5B; FCS octets: 5B FF 23 CA.
-
-### C.R012. ordinary-inner-unknown
-Scenario ID: T08-RX-012.
-Purpose: unknown non-tag inner types remain admissible.
-Body length: 80 octets.
-Outer field: 0x8100; incomplete bytes remain genuinely absent.
-TCI: 0x0007; inner field: 0x1234 when present.
-Snapshot enable/untagged/priority: 1/0/0.
-Snapshot valid mask: 0b0001.
-Snapshot slots [0,1,2,3]: [7,22,333,4094].
-Raw integrity stimulus: good.
-Timing or predecessor: no mid-frame configuration change; consumer ready after commit.
-Policy result before MAC precedence: ADMIT_LIST.
-Delivered complete frames: 1; delivered body bytes: 80.
-Terminal delivered metadata: tagged=1, TCI=0x0007.
-VLAN-drop samples for this frame: 0.
-Independent correct-body CRC: 0x3A592540; FCS octets: 40 25 59 3A.
-
-### C.R013. ordinary-inner-length
-Scenario ID: T08-RX-013.
-Purpose: inner numeric length adds no separate length checker.
-Body length: 80 octets.
-Outer field: 0x8100; incomplete bytes remain genuinely absent.
-TCI: 0x0007; inner field: 0x002E when present.
-Snapshot enable/untagged/priority: 1/0/0.
-Snapshot valid mask: 0b0001.
-Snapshot slots [0,1,2,3]: [7,22,333,4094].
-Raw integrity stimulus: good.
-Timing or predecessor: no mid-frame configuration change; consumer ready after commit.
-Policy result before MAC precedence: ADMIT_LIST.
-Delivered complete frames: 1; delivered body bytes: 80.
-Terminal delivered metadata: tagged=1, TCI=0x0007.
-VLAN-drop samples for this frame: 0.
-Independent correct-body CRC: 0x2322BBAA; FCS octets: AA BB 22 23.
-
-### C.R014. slot-one-match
-Scenario ID: T08-RX-014.
-Purpose: slot one uses bits 23:12 and validity bit one.
-Body length: 80 octets.
-Outer field: 0x8100; incomplete bytes remain genuinely absent.
-TCI: 0x0016; inner field: 0x0800 when present.
-Snapshot enable/untagged/priority: 1/0/0.
-Snapshot valid mask: 0b0010.
-Snapshot slots [0,1,2,3]: [7,22,333,4094].
-Raw integrity stimulus: good.
-Timing or predecessor: no mid-frame configuration change; consumer ready after commit.
-Policy result before MAC precedence: ADMIT_LIST.
-Delivered complete frames: 1; delivered body bytes: 80.
-Terminal delivered metadata: tagged=1, TCI=0x0016.
-VLAN-drop samples for this frame: 0.
-Independent correct-body CRC: 0xA4CECBEB; FCS octets: EB CB CE A4.
-
-### C.R015. slot-two-match
-Scenario ID: T08-RX-015.
-Purpose: slot two uses bits 35:24 and validity bit two.
-Body length: 80 octets.
-Outer field: 0x8100; incomplete bytes remain genuinely absent.
-TCI: 0x014D; inner field: 0x0800 when present.
-Snapshot enable/untagged/priority: 1/0/0.
-Snapshot valid mask: 0b0100.
-Snapshot slots [0,1,2,3]: [7,22,333,4094].
-Raw integrity stimulus: good.
-Timing or predecessor: no mid-frame configuration change; consumer ready after commit.
-Policy result before MAC precedence: ADMIT_LIST.
-Delivered complete frames: 1; delivered body bytes: 80.
-Terminal delivered metadata: tagged=1, TCI=0x014D.
-VLAN-drop samples for this frame: 0.
-Independent correct-body CRC: 0x5D951CF1; FCS octets: F1 1C 95 5D.
-
-### C.R016. slot-three-match
-Scenario ID: T08-RX-016.
-Purpose: slot three covers the highest ordinary VID.
-Body length: 80 octets.
-Outer field: 0x8100; incomplete bytes remain genuinely absent.
-TCI: 0x0FFE; inner field: 0x0800 when present.
-Snapshot enable/untagged/priority: 1/0/0.
-Snapshot valid mask: 0b1000.
-Snapshot slots [0,1,2,3]: [7,22,333,4094].
-Raw integrity stimulus: good.
-Timing or predecessor: no mid-frame configuration change; consumer ready after commit.
-Policy result before MAC precedence: ADMIT_LIST.
-Delivered complete frames: 1; delivered body bytes: 80.
-Terminal delivered metadata: tagged=1, TCI=0x0FFE.
-VLAN-drop samples for this frame: 0.
-Independent correct-body CRC: 0x448A773F; FCS octets: 3F 77 8A 44.
-
-### C.R017. matching-slot-invalid
-Scenario ID: T08-RX-017.
-Purpose: invalid slot zero cannot admit VID seven.
-Body length: 80 octets.
-Outer field: 0x8100; incomplete bytes remain genuinely absent.
-TCI: 0x0007; inner field: 0x0800 when present.
-Snapshot enable/untagged/priority: 1/0/0.
-Snapshot valid mask: 0b1110.
-Snapshot slots [0,1,2,3]: [7,22,333,4094].
-Raw integrity stimulus: good.
-Timing or predecessor: no mid-frame configuration change; consumer ready after commit.
-Policy result before MAC precedence: DENY_LIST.
-Delivered complete frames: 0; delivered body bytes: 0.
-Terminal delivered metadata: no terminal output beat.
-VLAN-drop samples for this frame: 1.
-Independent correct-body CRC: 0x47BC9A20; FCS octets: 20 9A BC 47.
-
-### C.R018. wrong-slot-valid
-Scenario ID: T08-RX-018.
-Purpose: validity cannot be borrowed from a different slot.
-Body length: 80 octets.
-Outer field: 0x8100; incomplete bytes remain genuinely absent.
-TCI: 0x0016; inner field: 0x0800 when present.
-Snapshot enable/untagged/priority: 1/0/0.
-Snapshot valid mask: 0b0001.
-Snapshot slots [0,1,2,3]: [7,22,333,4094].
-Raw integrity stimulus: good.
-Timing or predecessor: no mid-frame configuration change; consumer ready after commit.
-Policy result before MAC precedence: DENY_LIST.
-Delivered complete frames: 0; delivered body bytes: 0.
-Terminal delivered metadata: no terminal output beat.
-VLAN-drop samples for this frame: 1.
-Independent correct-body CRC: 0xA4CECBEB; FCS octets: EB CB CE A4.
-
-### C.R019. empty-valid-mask
-Scenario ID: T08-RX-019.
-Purpose: ordinary VID denied even when value exists in an invalid entry.
-Body length: 80 octets.
-Outer field: 0x8100; incomplete bytes remain genuinely absent.
-TCI: 0x0007; inner field: 0x0800 when present.
-Snapshot enable/untagged/priority: 1/0/0.
-Snapshot valid mask: 0b0000.
-Snapshot slots [0,1,2,3]: [7,22,333,4094].
-Raw integrity stimulus: good.
-Timing or predecessor: no mid-frame configuration change; consumer ready after commit.
-Policy result before MAC precedence: DENY_LIST.
-Delivered complete frames: 0; delivered body bytes: 0.
-Terminal delivered metadata: no terminal output beat.
-VLAN-drop samples for this frame: 1.
-Independent correct-body CRC: 0x47BC9A20; FCS octets: 20 9A BC 47.
-
-### C.R020. all-valid-no-match
-Scenario ID: T08-RX-020.
-Purpose: valid mask alone is not an allow-all policy.
-Body length: 80 octets.
-Outer field: 0x8100; incomplete bytes remain genuinely absent.
-TCI: 0x0008; inner field: 0x0800 when present.
-Snapshot enable/untagged/priority: 1/0/0.
-Snapshot valid mask: 0b1111.
-Snapshot slots [0,1,2,3]: [7,22,333,4094].
-Raw integrity stimulus: good.
-Timing or predecessor: no mid-frame configuration change; consumer ready after commit.
-Policy result before MAC precedence: DENY_LIST.
-Delivered complete frames: 0; delivered body bytes: 0.
-Terminal delivered metadata: no terminal output beat.
-VLAN-drop samples for this frame: 1.
-Independent correct-body CRC: 0xAFBDA8A6; FCS octets: A6 A8 BD AF.
-
-### C.R021. duplicate-valid-entries
-Scenario ID: T08-RX-021.
-Purpose: multiple matches cause one delivered frame.
-Body length: 80 octets.
-Outer field: 0x8100; incomplete bytes remain genuinely absent.
-TCI: 0x0007; inner field: 0x0800 when present.
-Snapshot enable/untagged/priority: 1/0/0.
-Snapshot valid mask: 0b1111.
-Snapshot slots [0,1,2,3]: [7,7,7,7].
-Raw integrity stimulus: good.
-Timing or predecessor: no mid-frame configuration change; consumer ready after commit.
-Policy result before MAC precedence: ADMIT_LIST.
-Delivered complete frames: 1; delivered body bytes: 80.
-Terminal delivered metadata: tagged=1, TCI=0x0007.
-VLAN-drop samples for this frame: 0.
-Independent correct-body CRC: 0x47BC9A20; FCS octets: 20 9A BC 47.
-
-### C.R022. duplicate-only-invalid
-Scenario ID: T08-RX-022.
-Purpose: duplicate invalid values cannot admit.
-Body length: 80 octets.
-Outer field: 0x8100; incomplete bytes remain genuinely absent.
-TCI: 0x0007; inner field: 0x0800 when present.
-Snapshot enable/untagged/priority: 1/0/0.
-Snapshot valid mask: 0b1100.
-Snapshot slots [0,1,2,3]: [7,7,22,333].
-Raw integrity stimulus: good.
-Timing or predecessor: no mid-frame configuration change; consumer ready after commit.
-Policy result before MAC precedence: DENY_LIST.
-Delivered complete frames: 0; delivered body bytes: 0.
-Terminal delivered metadata: no terminal output beat.
-VLAN-drop samples for this frame: 1.
-Independent correct-body CRC: 0x47BC9A20; FCS octets: 20 9A BC 47.
-
-### C.R023. duplicate-one-valid
-Scenario ID: T08-RX-023.
-Purpose: any one qualified duplicate match is enough.
-Body length: 80 octets.
-Outer field: 0x8100; incomplete bytes remain genuinely absent.
-TCI: 0x0007; inner field: 0x0800 when present.
-Snapshot enable/untagged/priority: 1/0/0.
-Snapshot valid mask: 0b0010.
-Snapshot slots [0,1,2,3]: [7,7,22,333].
-Raw integrity stimulus: good.
-Timing or predecessor: no mid-frame configuration change; consumer ready after commit.
-Policy result before MAC precedence: ADMIT_LIST.
-Delivered complete frames: 1; delivered body bytes: 80.
-Terminal delivered metadata: tagged=1, TCI=0x0007.
-VLAN-drop samples for this frame: 0.
-Independent correct-body CRC: 0x47BC9A20; FCS octets: 20 9A BC 47.
-
-### C.R024. priority-flag-on-empty-list
-Scenario ID: T08-RX-024.
-Purpose: priority flag is independent of list presence.
-Body length: 80 octets.
-Outer field: 0x8100; incomplete bytes remain genuinely absent.
-TCI: 0x0000; inner field: 0x0800 when present.
-Snapshot enable/untagged/priority: 1/0/1.
-Snapshot valid mask: 0b0000.
-Snapshot slots [0,1,2,3]: [7,22,333,4094].
-Raw integrity stimulus: good.
-Timing or predecessor: no mid-frame configuration change; consumer ready after commit.
-Policy result before MAC precedence: ADMIT_PRIORITY.
-Delivered complete frames: 1; delivered body bytes: 80.
-Terminal delivered metadata: tagged=1, TCI=0x0000.
-VLAN-drop samples for this frame: 0.
-Independent correct-body CRC: 0x73C92A10; FCS octets: 10 2A C9 73.
-
-### C.R025. priority-flag-off-listed-zero
-Scenario ID: T08-RX-025.
-Purpose: list membership cannot override cleared priority flag.
-Body length: 80 octets.
-Outer field: 0x8100; incomplete bytes remain genuinely absent.
-TCI: 0x0000; inner field: 0x0800 when present.
-Snapshot enable/untagged/priority: 1/0/0.
-Snapshot valid mask: 0b0001.
-Snapshot slots [0,1,2,3]: [0,22,333,4094].
-Raw integrity stimulus: good.
-Timing or predecessor: no mid-frame configuration change; consumer ready after commit.
-Policy result before MAC precedence: DENY_PRIORITY.
-Delivered complete frames: 0; delivered body bytes: 0.
-Terminal delivered metadata: no terminal output beat.
-VLAN-drop samples for this frame: 1.
-Independent correct-body CRC: 0x73C92A10; FCS octets: 10 2A C9 73.
-
-### C.R026. priority-nonzero-PCP
-Scenario ID: T08-RX-026.
-Purpose: PCP seven is preserved for admitted VID zero.
-Body length: 80 octets.
-Outer field: 0x8100; incomplete bytes remain genuinely absent.
-TCI: 0xE000; inner field: 0x0800 when present.
-Snapshot enable/untagged/priority: 1/0/1.
-Snapshot valid mask: 0b0000.
-Snapshot slots [0,1,2,3]: [7,22,333,4094].
-Raw integrity stimulus: good.
-Timing or predecessor: no mid-frame configuration change; consumer ready after commit.
-Policy result before MAC precedence: ADMIT_PRIORITY.
-Delivered complete frames: 1; delivered body bytes: 80.
-Terminal delivered metadata: tagged=1, TCI=0xE000.
-VLAN-drop samples for this frame: 0.
-Independent correct-body CRC: 0x75479C16; FCS octets: 16 9C 47 75.
-
-### C.R027. priority-DEI-set
-Scenario ID: T08-RX-027.
-Purpose: DEI one does not change priority admission.
-Body length: 80 octets.
-Outer field: 0x8100; incomplete bytes remain genuinely absent.
-TCI: 0x1000; inner field: 0x0800 when present.
-Snapshot enable/untagged/priority: 1/0/1.
-Snapshot valid mask: 0b0000.
-Snapshot slots [0,1,2,3]: [7,22,333,4094].
-Raw integrity stimulus: good.
-Timing or predecessor: no mid-frame configuration change; consumer ready after commit.
-Policy result before MAC precedence: ADMIT_PRIORITY.
-Delivered complete frames: 1; delivered body bytes: 80.
-Terminal delivered metadata: tagged=1, TCI=0x1000.
-VLAN-drop samples for this frame: 0.
-Independent correct-body CRC: 0x3675EE66; FCS octets: 66 EE 75 36.
-
-### C.R028. priority-all-upper-bits
-Scenario ID: T08-RX-028.
-Purpose: full upper TCI nibble preserved with VID zero.
-Body length: 80 octets.
-Outer field: 0x8100; incomplete bytes remain genuinely absent.
-TCI: 0xF000; inner field: 0x0800 when present.
-Snapshot enable/untagged/priority: 1/0/1.
-Snapshot valid mask: 0b0000.
-Snapshot slots [0,1,2,3]: [7,22,333,4094].
-Raw integrity stimulus: good.
-Timing or predecessor: no mid-frame configuration change; consumer ready after commit.
-Policy result before MAC precedence: ADMIT_PRIORITY.
-Delivered complete frames: 1; delivered body bytes: 80.
-Terminal delivered metadata: tagged=1, TCI=0xF000.
-VLAN-drop samples for this frame: 0.
-Independent correct-body CRC: 0x30FB5860; FCS octets: 60 58 FB 30.
-
-### C.R029. reserved-listed
-Scenario ID: T08-RX-029.
-Purpose: reserved VID denial precedes list or priority allowance.
-Body length: 80 octets.
-Outer field: 0x8100; incomplete bytes remain genuinely absent.
-TCI: 0x0FFF; inner field: 0x0800 when present.
-Snapshot enable/untagged/priority: 1/0/1.
-Snapshot valid mask: 0b1111.
-Snapshot slots [0,1,2,3]: [4095,22,333,4094].
-Raw integrity stimulus: good.
-Timing or predecessor: no mid-frame configuration change; consumer ready after commit.
-Policy result before MAC precedence: DENY_RESERVED.
-Delivered complete frames: 0; delivered body bytes: 0.
-Terminal delivered metadata: no terminal output beat.
-VLAN-drop samples for this frame: 1.
-Independent correct-body CRC: 0xC46025D9; FCS octets: D9 25 60 C4.
-
-### C.R030. reserved-upper-bits
-Scenario ID: T08-RX-030.
-Purpose: PCP and DEI cannot rescue reserved VID.
-Body length: 80 octets.
-Outer field: 0x8100; incomplete bytes remain genuinely absent.
-TCI: 0xFFFF; inner field: 0x0800 when present.
-Snapshot enable/untagged/priority: 1/0/1.
-Snapshot valid mask: 0b1111.
-Snapshot slots [0,1,2,3]: [4095,22,333,4094].
-Raw integrity stimulus: good.
-Timing or predecessor: no mid-frame configuration change; consumer ready after commit.
-Policy result before MAC precedence: DENY_RESERVED.
-Delivered complete frames: 0; delivered body bytes: 0.
-Terminal delivered metadata: no terminal output beat.
-VLAN-drop samples for this frame: 1.
-Independent correct-body CRC: 0x875257A9; FCS octets: A9 57 52 87.
-
-### C.R031. lowest-ordinary-VID
-Scenario ID: T08-RX-031.
-Purpose: VID one is ordinary, not priority-tagged.
-Body length: 80 octets.
-Outer field: 0x8100; incomplete bytes remain genuinely absent.
-TCI: 0x0001; inner field: 0x0800 when present.
-Snapshot enable/untagged/priority: 1/0/0.
-Snapshot valid mask: 0b0001.
-Snapshot slots [0,1,2,3]: [1,22,333,4094].
-Raw integrity stimulus: good.
-Timing or predecessor: no mid-frame configuration change; consumer ready after commit.
-Policy result before MAC precedence: ADMIT_LIST.
-Delivered complete frames: 1; delivered body bytes: 80.
-Terminal delivered metadata: tagged=1, TCI=0x0001.
-VLAN-drop samples for this frame: 0.
-Independent correct-body CRC: 0xF32378F6; FCS octets: F6 78 23 F3.
-
-### C.R032. highest-ordinary-VID
-Scenario ID: T08-RX-032.
-Purpose: VID 4094 is ordinary, not reserved.
-Body length: 80 octets.
-Outer field: 0x8100; incomplete bytes remain genuinely absent.
-TCI: 0x0FFE; inner field: 0x0800 when present.
-Snapshot enable/untagged/priority: 1/0/0.
-Snapshot valid mask: 0b0001.
-Snapshot slots [0,1,2,3]: [4094,22,333,7].
-Raw integrity stimulus: good.
-Timing or predecessor: no mid-frame configuration change; consumer ready after commit.
-Policy result before MAC precedence: ADMIT_LIST.
-Delivered complete frames: 1; delivered body bytes: 80.
-Terminal delivered metadata: tagged=1, TCI=0x0FFE.
-VLAN-drop samples for this frame: 0.
-Independent correct-body CRC: 0x448A773F; FCS octets: 3F 77 8A 44.
-
-### C.R033. nonzero-PCP
-Scenario ID: T08-RX-033.
-Purpose: PCP five does not affect VID seven admission.
-Body length: 80 octets.
-Outer field: 0x8100; incomplete bytes remain genuinely absent.
-TCI: 0xA007; inner field: 0x0800 when present.
-Snapshot enable/untagged/priority: 1/0/0.
-Snapshot valid mask: 0b0001.
-Snapshot slots [0,1,2,3]: [7,22,333,4094].
-Raw integrity stimulus: good.
-Timing or predecessor: no mid-frame configuration change; consumer ready after commit.
-Policy result before MAC precedence: ADMIT_LIST.
-Delivered complete frames: 1; delivered body bytes: 80.
-Terminal delivered metadata: tagged=1, TCI=0xA007.
-VLAN-drop samples for this frame: 0.
-Independent correct-body CRC: 0x8CB03BBF; FCS octets: BF 3B B0 8C.
-
-### C.R034. DEI-set
-Scenario ID: T08-RX-034.
-Purpose: DEI one does not affect ordinary admission.
-Body length: 80 octets.
-Outer field: 0x8100; incomplete bytes remain genuinely absent.
-TCI: 0x1007; inner field: 0x0800 when present.
-Snapshot enable/untagged/priority: 1/0/0.
-Snapshot valid mask: 0b0001.
-Snapshot slots [0,1,2,3]: [7,22,333,4094].
-Raw integrity stimulus: good.
-Timing or predecessor: no mid-frame configuration change; consumer ready after commit.
-Policy result before MAC precedence: ADMIT_LIST.
-Delivered complete frames: 1; delivered body bytes: 80.
-Terminal delivered metadata: tagged=1, TCI=0x1007.
-VLAN-drop samples for this frame: 0.
-Independent correct-body CRC: 0x02005E56; FCS octets: 56 5E 00 02.
-
-### C.R035. all-upper-TCI-bits
-Scenario ID: T08-RX-035.
-Purpose: terminal metadata must carry all sixteen TCI bits.
-Body length: 80 octets.
-Outer field: 0x8100; incomplete bytes remain genuinely absent.
-TCI: 0xF007; inner field: 0x0800 when present.
-Snapshot enable/untagged/priority: 1/0/0.
-Snapshot valid mask: 0b0001.
-Snapshot slots [0,1,2,3]: [7,22,333,4094].
-Raw integrity stimulus: good.
-Timing or predecessor: no mid-frame configuration change; consumer ready after commit.
-Policy result before MAC precedence: ADMIT_LIST.
-Delivered complete frames: 1; delivered body bytes: 80.
-Terminal delivered metadata: tagged=1, TCI=0xF007.
-VLAN-drop samples for this frame: 0.
-Independent correct-body CRC: 0x048EE850; FCS octets: 50 E8 8E 04.
-
-### C.R036. wrong-VID-with-PCP
-Scenario ID: T08-RX-036.
-Purpose: PCP equality is not a substitute for VID equality.
-Body length: 80 octets.
-Outer field: 0x8100; incomplete bytes remain genuinely absent.
-TCI: 0xA008; inner field: 0x0800 when present.
-Snapshot enable/untagged/priority: 1/0/0.
-Snapshot valid mask: 0b0001.
-Snapshot slots [0,1,2,3]: [7,22,333,4094].
-Raw integrity stimulus: good.
-Timing or predecessor: no mid-frame configuration change; consumer ready after commit.
-Policy result before MAC precedence: DENY_LIST.
-Delivered complete frames: 0; delivered body bytes: 0.
-Terminal delivered metadata: no terminal output beat.
-VLAN-drop samples for this frame: 1.
-Independent correct-body CRC: 0x64B10939; FCS octets: 39 09 B1 64.
-
-### C.R037. bypass-C-tag
-Scenario ID: T08-RX-037.
-Purpose: bypass preserves tag bytes but emits zero tag metadata.
-Body length: 80 octets.
-Outer field: 0x8100; incomplete bytes remain genuinely absent.
-TCI: 0x0007; inner field: 0x0800 when present.
-Snapshot enable/untagged/priority: 0/0/0.
-Snapshot valid mask: 0b0000.
-Snapshot slots [0,1,2,3]: [7,22,333,4094].
-Raw integrity stimulus: good.
-Timing or predecessor: no mid-frame configuration change; consumer ready after commit.
-Policy result before MAC precedence: BYPASS.
-Delivered complete frames: 1; delivered body bytes: 80.
-Terminal delivered metadata: tagged=0, TCI=0x0000.
-VLAN-drop samples for this frame: 0.
-Independent correct-body CRC: 0x47BC9A20; FCS octets: 20 9A BC 47.
-
-### C.R038. bypass-untagged
-Scenario ID: T08-RX-038.
-Purpose: bypass ignores the untagged flag.
-Body length: 80 octets.
-Outer field: 0x0800; incomplete bytes remain genuinely absent.
-TCI: 0x0007; inner field: 0x0800 when present.
-Snapshot enable/untagged/priority: 0/0/0.
-Snapshot valid mask: 0b0001.
-Snapshot slots [0,1,2,3]: [7,22,333,4094].
-Raw integrity stimulus: good.
-Timing or predecessor: no mid-frame configuration change; consumer ready after commit.
-Policy result before MAC precedence: BYPASS.
-Delivered complete frames: 1; delivered body bytes: 80.
-Terminal delivered metadata: tagged=0, TCI=0x0000.
-VLAN-drop samples for this frame: 0.
-Independent correct-body CRC: 0xE695DD9C; FCS octets: 9C DD 95 E6.
-
-### C.R039. bypass-S-tag
-Scenario ID: T08-RX-039.
-Purpose: unsupported policy format is transparent in bypass.
-Body length: 80 octets.
-Outer field: 0x88A8; incomplete bytes remain genuinely absent.
-TCI: 0x0007; inner field: 0x0800 when present.
-Snapshot enable/untagged/priority: 0/0/0.
-Snapshot valid mask: 0b0001.
-Snapshot slots [0,1,2,3]: [7,22,333,4094].
-Raw integrity stimulus: good.
-Timing or predecessor: no mid-frame configuration change; consumer ready after commit.
-Policy result before MAC precedence: BYPASS.
-Delivered complete frames: 1; delivered body bytes: 80.
-Terminal delivered metadata: tagged=0, TCI=0x0000.
-VLAN-drop samples for this frame: 0.
-Independent correct-body CRC: 0x71679A82; FCS octets: 82 9A 67 71.
-
-### C.R040. bypass-nested-tag
-Scenario ID: T08-RX-040.
-Purpose: bypass does not enforce enabled structural policy.
-Body length: 80 octets.
-Outer field: 0x8100; incomplete bytes remain genuinely absent.
-TCI: 0x0007; inner field: 0x8100 when present.
-Snapshot enable/untagged/priority: 0/0/0.
-Snapshot valid mask: 0b0001.
-Snapshot slots [0,1,2,3]: [7,22,333,4094].
-Raw integrity stimulus: good.
-Timing or predecessor: no mid-frame configuration change; consumer ready after commit.
-Policy result before MAC precedence: BYPASS.
-Delivered complete frames: 1; delivered body bytes: 80.
-Terminal delivered metadata: tagged=0, TCI=0x0000.
-VLAN-drop samples for this frame: 0.
-Independent correct-body CRC: 0x425F7BF5; FCS octets: F5 7B 5F 42.
-
-### C.R041. bypass-reserved-VID
-Scenario ID: T08-RX-041.
-Purpose: bypass does not enforce enabled reserved VID policy.
-Body length: 80 octets.
-Outer field: 0x8100; incomplete bytes remain genuinely absent.
-TCI: 0x0FFF; inner field: 0x0800 when present.
-Snapshot enable/untagged/priority: 0/0/0.
-Snapshot valid mask: 0b0001.
-Snapshot slots [0,1,2,3]: [7,22,333,4094].
-Raw integrity stimulus: good.
-Timing or predecessor: no mid-frame configuration change; consumer ready after commit.
-Policy result before MAC precedence: BYPASS.
-Delivered complete frames: 1; delivered body bytes: 80.
-Terminal delivered metadata: tagged=0, TCI=0x0000.
-VLAN-drop samples for this frame: 0.
-Independent correct-body CRC: 0xC46025D9; FCS octets: D9 25 60 C4.
-
-### C.R042. short-12-byte-body
-Scenario ID: T08-RX-042.
-Purpose: enabled incomplete address/type header is rejected.
-Body length: 12 octets.
-Outer field: 0x0800; incomplete bytes remain genuinely absent.
-TCI: 0x0007; inner field: 0x0800 when present.
-Snapshot enable/untagged/priority: 1/1/0.
-Snapshot valid mask: 0b0001.
-Snapshot slots [0,1,2,3]: [7,22,333,4094].
-Raw integrity stimulus: good.
-Timing or predecessor: no mid-frame configuration change; consumer ready after commit.
-Policy result before MAC precedence: DENY_SHORT_HEADER.
-Delivered complete frames: 0; delivered body bytes: 0.
-Terminal delivered metadata: no terminal output beat.
-VLAN-drop samples for this frame: 1.
-Independent correct-body CRC: 0xB0E13443; FCS octets: 43 34 E1 B0.
-
-### C.R043. short-13-byte-body
-Scenario ID: T08-RX-043.
-Purpose: outer field low byte must actually exist.
-Body length: 13 octets.
-Outer field: 0x0800; incomplete bytes remain genuinely absent.
-TCI: 0x0007; inner field: 0x0800 when present.
-Snapshot enable/untagged/priority: 1/1/0.
-Snapshot valid mask: 0b0001.
-Snapshot slots [0,1,2,3]: [7,22,333,4094].
-Raw integrity stimulus: good.
-Timing or predecessor: no mid-frame configuration change; consumer ready after commit.
-Policy result before MAC precedence: DENY_SHORT_HEADER.
-Delivered complete frames: 0; delivered body bytes: 0.
-Terminal delivered metadata: no terminal output beat.
-VLAN-drop samples for this frame: 1.
-Independent correct-body CRC: 0x33BC96A1; FCS octets: A1 96 BC 33.
-
-### C.R044. terminal-untagged-low-byte
-Scenario ID: T08-RX-044.
-Purpose: terminal offset thirteen participates in classification.
-Body length: 14 octets.
-Outer field: 0x0800; incomplete bytes remain genuinely absent.
-TCI: 0x0007; inner field: 0x0800 when present.
-Snapshot enable/untagged/priority: 1/1/0.
-Snapshot valid mask: 0b0001.
-Snapshot slots [0,1,2,3]: [7,22,333,4094].
-Raw integrity stimulus: good.
-Timing or predecessor: no mid-frame configuration change; consumer ready after commit.
-Policy result before MAC precedence: ADMIT_UNTAGGED.
-Delivered complete frames: 1; delivered body bytes: 14.
-Terminal delivered metadata: tagged=0, TCI=0x0000.
-VLAN-drop samples for this frame: 0.
-Independent correct-body CRC: 0x73E0C065; FCS octets: 65 C0 E0 73.
-
-### C.R045. terminal-S-tag-low-byte
-Scenario ID: T08-RX-045.
-Purpose: terminal offset thirteen can complete an unsupported S-tag.
-Body length: 14 octets.
-Outer field: 0x88A8; incomplete bytes remain genuinely absent.
-TCI: 0x0007; inner field: 0x0800 when present.
-Snapshot enable/untagged/priority: 1/1/0.
-Snapshot valid mask: 0b0001.
-Snapshot slots [0,1,2,3]: [7,22,333,4094].
-Raw integrity stimulus: good.
-Timing or predecessor: no mid-frame configuration change; consumer ready after commit.
-Policy result before MAC precedence: DENY_S_TAG.
-Delivered complete frames: 0; delivered body bytes: 0.
-Terminal delivered metadata: no terminal output beat.
-VLAN-drop samples for this frame: 1.
-Independent correct-body CRC: 0x906E73F4; FCS octets: F4 73 6E 90.
-
-### C.R046. C-tag-without-TCI
-Scenario ID: T08-RX-046.
-Purpose: seeing outer C-tag does not imply a complete tag.
-Body length: 14 octets.
-Outer field: 0x8100; incomplete bytes remain genuinely absent.
-TCI: 0x0007; inner field: 0x0800 when present.
-Snapshot enable/untagged/priority: 1/0/0.
-Snapshot valid mask: 0b0001.
-Snapshot slots [0,1,2,3]: [7,22,333,4094].
-Raw integrity stimulus: good.
-Timing or predecessor: no mid-frame configuration change; consumer ready after commit.
-Policy result before MAC precedence: DENY_SHORT_C_TAG.
-Delivered complete frames: 0; delivered body bytes: 0.
-Terminal delivered metadata: no terminal output beat.
-VLAN-drop samples for this frame: 1.
-Independent correct-body CRC: 0x99A1E367; FCS octets: 67 E3 A1 99.
-
-### C.R047. C-tag-one-TCI-byte
-Scenario ID: T08-RX-047.
-Purpose: partial TCI cannot be zero-extended into a match.
-Body length: 15 octets.
-Outer field: 0x8100; incomplete bytes remain genuinely absent.
-TCI: 0x0007; inner field: 0x0800 when present.
-Snapshot enable/untagged/priority: 1/0/0.
-Snapshot valid mask: 0b0001.
-Snapshot slots [0,1,2,3]: [7,22,333,4094].
-Raw integrity stimulus: good.
-Timing or predecessor: no mid-frame configuration change; consumer ready after commit.
-Policy result before MAC precedence: DENY_SHORT_C_TAG.
-Delivered complete frames: 0; delivered body bytes: 0.
-Terminal delivered metadata: no terminal output beat.
-VLAN-drop samples for this frame: 1.
-Independent correct-body CRC: 0x014DBA95; FCS octets: 95 BA 4D 01.
-
-### C.R048. C-tag-without-inner-type
-Scenario ID: T08-RX-048.
-Purpose: complete TCI is insufficient without complete inner type.
-Body length: 16 octets.
-Outer field: 0x8100; incomplete bytes remain genuinely absent.
-TCI: 0x0007; inner field: 0x0800 when present.
-Snapshot enable/untagged/priority: 1/0/0.
-Snapshot valid mask: 0b0001.
-Snapshot slots [0,1,2,3]: [7,22,333,4094].
-Raw integrity stimulus: good.
-Timing or predecessor: no mid-frame configuration change; consumer ready after commit.
-Policy result before MAC precedence: DENY_SHORT_C_TAG.
-Delivered complete frames: 0; delivered body bytes: 0.
-Terminal delivered metadata: no terminal output beat.
-VLAN-drop samples for this frame: 1.
-Independent correct-body CRC: 0xCC02505F; FCS octets: 5F 50 02 CC.
-
-### C.R049. C-tag-one-inner-byte
-Scenario ID: T08-RX-049.
-Purpose: inner high byte alone cannot establish tag structure.
-Body length: 17 octets.
-Outer field: 0x8100; incomplete bytes remain genuinely absent.
-TCI: 0x0007; inner field: 0x0800 when present.
-Snapshot enable/untagged/priority: 1/0/0.
-Snapshot valid mask: 0b0001.
-Snapshot slots [0,1,2,3]: [7,22,333,4094].
-Raw integrity stimulus: good.
-Timing or predecessor: no mid-frame configuration change; consumer ready after commit.
-Policy result before MAC precedence: DENY_SHORT_C_TAG.
-Delivered complete frames: 0; delivered body bytes: 0.
-Terminal delivered metadata: no terminal output beat.
-VLAN-drop samples for this frame: 1.
-Independent correct-body CRC: 0x27C1298A; FCS octets: 8A 29 C1 27.
-
-### C.R050. terminal-inner-low-byte-allowed
-Scenario ID: T08-RX-050.
-Purpose: terminal offset seventeen completes an admissible C-tag.
-Body length: 18 octets.
-Outer field: 0x8100; incomplete bytes remain genuinely absent.
-TCI: 0x0007; inner field: 0x0800 when present.
-Snapshot enable/untagged/priority: 1/0/0.
-Snapshot valid mask: 0b0001.
-Snapshot slots [0,1,2,3]: [7,22,333,4094].
-Raw integrity stimulus: good.
-Timing or predecessor: no mid-frame configuration change; consumer ready after commit.
-Policy result before MAC precedence: ADMIT_LIST.
-Delivered complete frames: 1; delivered body bytes: 18.
-Terminal delivered metadata: tagged=1, TCI=0x0007.
-VLAN-drop samples for this frame: 0.
-Independent correct-body CRC: 0xDF48449A; FCS octets: 9A 44 48 DF.
-
-### C.R051. terminal-inner-low-byte-nested
-Scenario ID: T08-RX-051.
-Purpose: latest byte rejects nested type without a stale-register delay.
-Body length: 18 octets.
-Outer field: 0x8100; incomplete bytes remain genuinely absent.
-TCI: 0x0007; inner field: 0x8100 when present.
-Snapshot enable/untagged/priority: 1/0/0.
-Snapshot valid mask: 0b0001.
-Snapshot slots [0,1,2,3]: [7,22,333,4094].
-Raw integrity stimulus: good.
-Timing or predecessor: no mid-frame configuration change; consumer ready after commit.
-Policy result before MAC precedence: DENY_NESTED.
-Delivered complete frames: 0; delivered body bytes: 0.
-Terminal delivered metadata: no terminal output beat.
-VLAN-drop samples for this frame: 1.
-Independent correct-body CRC: 0x35096798; FCS octets: 98 67 09 35.
-
-### C.R052. terminal-inner-low-byte-S-tag
-Scenario ID: T08-RX-052.
-Purpose: latest byte completes unsupported nested S-tag.
-Body length: 18 octets.
-Outer field: 0x8100; incomplete bytes remain genuinely absent.
-TCI: 0x0007; inner field: 0x88A8 when present.
-Snapshot enable/untagged/priority: 1/0/0.
-Snapshot valid mask: 0b0001.
-Snapshot slots [0,1,2,3]: [7,22,333,4094].
-Raw integrity stimulus: good.
-Timing or predecessor: no mid-frame configuration change; consumer ready after commit.
-Policy result before MAC precedence: DENY_NESTED.
-Delivered complete frames: 0; delivered body bytes: 0.
-Terminal delivered metadata: no terminal output beat.
-VLAN-drop samples for this frame: 1.
-Independent correct-body CRC: 0x3CC6F70B; FCS octets: 0B F7 C6 3C.
-
-### C.R053. bypass-short-header
-Scenario ID: T08-RX-053.
-Purpose: no extra policy runt rejection in bypass.
-Body length: 13 octets.
-Outer field: 0x0800; incomplete bytes remain genuinely absent.
-TCI: 0x0007; inner field: 0x0800 when present.
-Snapshot enable/untagged/priority: 0/0/0.
-Snapshot valid mask: 0b0001.
-Snapshot slots [0,1,2,3]: [7,22,333,4094].
-Raw integrity stimulus: good.
-Timing or predecessor: no mid-frame configuration change; consumer ready after commit.
-Policy result before MAC precedence: BYPASS.
-Delivered complete frames: 1; delivered body bytes: 13.
-Terminal delivered metadata: tagged=0, TCI=0x0000.
-VLAN-drop samples for this frame: 0.
-Independent correct-body CRC: 0x33BC96A1; FCS octets: A1 96 BC 33.
-
-### C.R054. bypass-incomplete-C-tag
-Scenario ID: T08-RX-054.
-Purpose: bypass does not invent missing TCI metadata.
-Body length: 16 octets.
-Outer field: 0x8100; incomplete bytes remain genuinely absent.
-TCI: 0x0007; inner field: 0x0800 when present.
-Snapshot enable/untagged/priority: 0/0/0.
-Snapshot valid mask: 0b0001.
-Snapshot slots [0,1,2,3]: [7,22,333,4094].
-Raw integrity stimulus: good.
-Timing or predecessor: no mid-frame configuration change; consumer ready after commit.
-Policy result before MAC precedence: BYPASS.
-Delivered complete frames: 1; delivered body bytes: 16.
-Terminal delivered metadata: tagged=0, TCI=0x0000.
-VLAN-drop samples for this frame: 0.
-Independent correct-body CRC: 0xCC02505F; FCS octets: 5F 50 02 CC.
-
-### C.R055. minimum-ordinary-body
-Scenario ID: T08-RX-055.
-Purpose: ordinary minimum RX body works without extra padding.
-Body length: 60 octets.
-Outer field: 0x8100; incomplete bytes remain genuinely absent.
-TCI: 0x0007; inner field: 0x0800 when present.
-Snapshot enable/untagged/priority: 1/0/0.
-Snapshot valid mask: 0b0001.
-Snapshot slots [0,1,2,3]: [7,22,333,4094].
-Raw integrity stimulus: good.
-Timing or predecessor: no mid-frame configuration change; consumer ready after commit.
-Policy result before MAC precedence: ADMIT_LIST.
-Delivered complete frames: 1; delivered body bytes: 60.
-Terminal delivered metadata: tagged=1, TCI=0x0007.
-VLAN-drop samples for this frame: 0.
-Independent correct-body CRC: 0x0B80D7F5; FCS octets: F5 D7 80 0B.
-
-### C.R056. long-tagged-body
-Scenario ID: T08-RX-056.
-Purpose: header index cannot wrap and reparse payload.
-Body length: 1518 octets.
-Outer field: 0x8100; incomplete bytes remain genuinely absent.
-TCI: 0xA007; inner field: 0x0800 when present.
-Snapshot enable/untagged/priority: 1/0/0.
-Snapshot valid mask: 0b0001.
-Snapshot slots [0,1,2,3]: [7,22,333,4094].
-Raw integrity stimulus: good.
-Timing or predecessor: no mid-frame configuration change; consumer ready after commit.
-Policy result before MAC precedence: ADMIT_LIST.
-Delivered complete frames: 1; delivered body bytes: 1518.
-Terminal delivered metadata: tagged=1, TCI=0xA007.
-VLAN-drop samples for this frame: 0.
-Independent correct-body CRC: 0x53421961; FCS octets: 61 19 42 53.
-
-### C.R057. long-untagged-body
-Scenario ID: T08-RX-057.
-Purpose: long untagged body remains byte-transparent.
-Body length: 1518 octets.
-Outer field: 0x0800; incomplete bytes remain genuinely absent.
-TCI: 0x0007; inner field: 0x0800 when present.
-Snapshot enable/untagged/priority: 1/1/0.
-Snapshot valid mask: 0b0001.
-Snapshot slots [0,1,2,3]: [7,22,333,4094].
-Raw integrity stimulus: good.
-Timing or predecessor: no mid-frame configuration change; consumer ready after commit.
-Policy result before MAC precedence: ADMIT_UNTAGGED.
-Delivered complete frames: 1; delivered body bytes: 1518.
-Terminal delivered metadata: tagged=0, TCI=0x0000.
-VLAN-drop samples for this frame: 0.
-Independent correct-body CRC: 0x5E8854FF; FCS octets: FF 54 88 5E.
-
-### C.R058. bad-FCS-admitted-policy
-Scenario ID: T08-RX-058.
-Purpose: CRC protection is preserved after policy match.
-Body length: 80 octets.
-Outer field: 0x8100; incomplete bytes remain genuinely absent.
-TCI: 0x0007; inner field: 0x0800 when present.
-Snapshot enable/untagged/priority: 1/0/0.
-Snapshot valid mask: 0b0001.
-Snapshot slots [0,1,2,3]: [7,22,333,4094].
-Raw integrity stimulus: bad_fcs.
-Timing or predecessor: no mid-frame configuration change; consumer ready after commit.
-Policy result before MAC precedence: ADMIT_LIST.
-Delivered complete frames: 0; delivered body bytes: 0.
-Terminal delivered metadata: no terminal output beat.
-VLAN-drop samples for this frame: 0.
-Independent correct-body CRC: 0x47BC9A20; FCS octets: 20 9A BC 47.
-
-### C.R059. bad-FCS-denied-policy
-Scenario ID: T08-RX-059.
-Purpose: MAC/FCS precedence suppresses a policy event.
-Body length: 80 octets.
-Outer field: 0x8100; incomplete bytes remain genuinely absent.
-TCI: 0x0008; inner field: 0x0800 when present.
-Snapshot enable/untagged/priority: 1/0/0.
-Snapshot valid mask: 0b0001.
-Snapshot slots [0,1,2,3]: [7,22,333,4094].
-Raw integrity stimulus: bad_fcs.
-Timing or predecessor: no mid-frame configuration change; consumer ready after commit.
-Policy result before MAC precedence: DENY_LIST.
-Delivered complete frames: 0; delivered body bytes: 0.
-Terminal delivered metadata: no terminal output beat.
-VLAN-drop samples for this frame: 0.
-Independent correct-body CRC: 0xAFBDA8A6; FCS octets: A6 A8 BD AF.
-
-### C.R060. bad-FCS-bypass
-Scenario ID: T08-RX-060.
-Purpose: bypass is not a corruption bypass.
-Body length: 80 octets.
-Outer field: 0x8100; incomplete bytes remain genuinely absent.
-TCI: 0x0007; inner field: 0x0800 when present.
-Snapshot enable/untagged/priority: 0/0/0.
-Snapshot valid mask: 0b0001.
-Snapshot slots [0,1,2,3]: [7,22,333,4094].
-Raw integrity stimulus: bad_fcs.
-Timing or predecessor: no mid-frame configuration change; consumer ready after commit.
-Policy result before MAC precedence: BYPASS.
-Delivered complete frames: 0; delivered body bytes: 0.
-Terminal delivered metadata: no terminal output beat.
-VLAN-drop samples for this frame: 0.
-Independent correct-body CRC: 0x47BC9A20; FCS octets: 20 9A BC 47.
-
-### C.R061. GMII-error-admitted-policy
-Scenario ID: T08-RX-061.
-Purpose: raw MAC error is never cleared by admission.
-Body length: 80 octets.
-Outer field: 0x8100; incomplete bytes remain genuinely absent.
-TCI: 0x0007; inner field: 0x0800 when present.
-Snapshot enable/untagged/priority: 1/0/0.
-Snapshot valid mask: 0b0001.
-Snapshot slots [0,1,2,3]: [7,22,333,4094].
-Raw integrity stimulus: gmii_error.
-Timing or predecessor: no mid-frame configuration change; consumer ready after commit.
-Policy result before MAC precedence: ADMIT_LIST.
-Delivered complete frames: 0; delivered body bytes: 0.
-Terminal delivered metadata: no terminal output beat.
-VLAN-drop samples for this frame: 0.
-Independent correct-body CRC: 0x47BC9A20; FCS octets: 20 9A BC 47.
-
-### C.R062. GMII-error-denied-policy
-Scenario ID: T08-RX-062.
-Purpose: early MAC abort must not create policy-drop reporting.
-Body length: 80 octets.
-Outer field: 0x8100; incomplete bytes remain genuinely absent.
-TCI: 0x0008; inner field: 0x0800 when present.
-Snapshot enable/untagged/priority: 1/0/0.
-Snapshot valid mask: 0b0001.
-Snapshot slots [0,1,2,3]: [7,22,333,4094].
-Raw integrity stimulus: gmii_error.
-Timing or predecessor: no mid-frame configuration change; consumer ready after commit.
-Policy result before MAC precedence: DENY_LIST.
-Delivered complete frames: 0; delivered body bytes: 0.
-Terminal delivered metadata: no terminal output beat.
-VLAN-drop samples for this frame: 0.
-Independent correct-body CRC: 0xAFBDA8A6; FCS octets: A6 A8 BD AF.
-
-### C.R063. GMII-error-bypass
-Scenario ID: T08-RX-063.
-Purpose: bypass preserves GMII error protection.
-Body length: 80 octets.
-Outer field: 0x8100; incomplete bytes remain genuinely absent.
-TCI: 0x0007; inner field: 0x0800 when present.
-Snapshot enable/untagged/priority: 0/0/0.
-Snapshot valid mask: 0b0001.
-Snapshot slots [0,1,2,3]: [7,22,333,4094].
-Raw integrity stimulus: gmii_error.
-Timing or predecessor: no mid-frame configuration change; consumer ready after commit.
-Policy result before MAC precedence: BYPASS.
-Delivered complete frames: 0; delivered body bytes: 0.
-Terminal delivered metadata: no terminal output beat.
-VLAN-drop samples for this frame: 0.
-Independent correct-body CRC: 0x47BC9A20; FCS octets: 20 9A BC 47.
-
-### C.R064. snapshot-enable-one-to-zero
-Scenario ID: T08-RX-064.
-Purpose: enabled denial/admission does not become bypass mid-frame.
-Body length: 80 octets.
-Outer field: 0x8100; incomplete bytes remain genuinely absent.
-TCI: 0x0007; inner field: 0x0800 when present.
-Snapshot enable/untagged/priority: 1/0/0.
-Snapshot valid mask: 0b0001.
-Snapshot slots [0,1,2,3]: [7,22,333,4094].
-Raw integrity stimulus: good.
-Timing or predecessor: after decoded offset 20: change enable to zero; current frame retains original snapshot.
-Policy result before MAC precedence: ADMIT_LIST.
-Delivered complete frames: 1; delivered body bytes: 80.
-Terminal delivered metadata: tagged=1, TCI=0x0007.
-VLAN-drop samples for this frame: 0.
-Independent correct-body CRC: 0x47BC9A20; FCS octets: 20 9A BC 47.
-
-### C.R065. snapshot-enable-zero-to-one
-Scenario ID: T08-RX-065.
-Purpose: bypass remains bypass through a mid-frame enable update.
-Body length: 80 octets.
-Outer field: 0x8100; incomplete bytes remain genuinely absent.
-TCI: 0x0007; inner field: 0x0800 when present.
-Snapshot enable/untagged/priority: 0/0/0.
-Snapshot valid mask: 0b0000.
-Snapshot slots [0,1,2,3]: [7,22,333,4094].
-Raw integrity stimulus: good.
-Timing or predecessor: after decoded offset 20: change enable to one; next frame takes new snapshot.
-Policy result before MAC precedence: BYPASS.
-Delivered complete frames: 1; delivered body bytes: 80.
-Terminal delivered metadata: tagged=0, TCI=0x0000.
-VLAN-drop samples for this frame: 0.
-Independent correct-body CRC: 0x47BC9A20; FCS octets: 20 9A BC 47.
-
-### C.R066. snapshot-untagged-one-to-zero
-Scenario ID: T08-RX-066.
-Purpose: current untagged admission uses its original flag.
-Body length: 80 octets.
-Outer field: 0x0800; incomplete bytes remain genuinely absent.
-TCI: 0x0007; inner field: 0x0800 when present.
-Snapshot enable/untagged/priority: 1/1/0.
-Snapshot valid mask: 0b0001.
-Snapshot slots [0,1,2,3]: [7,22,333,4094].
-Raw integrity stimulus: good.
-Timing or predecessor: after decoded offset 20: clear accept_untagged; later frames use zero.
-Policy result before MAC precedence: ADMIT_UNTAGGED.
-Delivered complete frames: 1; delivered body bytes: 80.
-Terminal delivered metadata: tagged=0, TCI=0x0000.
-VLAN-drop samples for this frame: 0.
-Independent correct-body CRC: 0xE695DD9C; FCS octets: 9C DD 95 E6.
-
-### C.R067. snapshot-priority-one-to-zero
-Scenario ID: T08-RX-067.
-Purpose: current priority admission uses its original flag.
-Body length: 80 octets.
-Outer field: 0x8100; incomplete bytes remain genuinely absent.
-TCI: 0x0000; inner field: 0x0800 when present.
-Snapshot enable/untagged/priority: 1/0/1.
-Snapshot valid mask: 0b0000.
-Snapshot slots [0,1,2,3]: [7,22,333,4094].
-Raw integrity stimulus: good.
-Timing or predecessor: after decoded offset 20: clear accept_priority; later frames use zero.
-Policy result before MAC precedence: ADMIT_PRIORITY.
-Delivered complete frames: 1; delivered body bytes: 80.
-Terminal delivered metadata: tagged=1, TCI=0x0000.
-VLAN-drop samples for this frame: 0.
-Independent correct-body CRC: 0x73C92A10; FCS octets: 10 2A C9 73.
-
-### C.R068. snapshot-matching-entry-removed
-Scenario ID: T08-RX-068.
-Purpose: live list edits cannot deny the current matched frame.
-Body length: 80 octets.
-Outer field: 0x8100; incomplete bytes remain genuinely absent.
-TCI: 0x0007; inner field: 0x0800 when present.
-Snapshot enable/untagged/priority: 1/0/0.
-Snapshot valid mask: 0b0001.
-Snapshot slots [0,1,2,3]: [7,22,333,4094].
-Raw integrity stimulus: good.
-Timing or predecessor: after decoded offset 20: replace slot zero VID seven by eight.
-Policy result before MAC precedence: ADMIT_LIST.
-Delivered complete frames: 1; delivered body bytes: 80.
-Terminal delivered metadata: tagged=1, TCI=0x0007.
-VLAN-drop samples for this frame: 0.
-Independent correct-body CRC: 0x47BC9A20; FCS octets: 20 9A BC 47.
-
-### C.R069. snapshot-matching-entry-added
-Scenario ID: T08-RX-069.
-Purpose: a late list edit cannot rescue the current denied frame.
-Body length: 80 octets.
-Outer field: 0x8100; incomplete bytes remain genuinely absent.
-TCI: 0x0008; inner field: 0x0800 when present.
-Snapshot enable/untagged/priority: 1/0/0.
-Snapshot valid mask: 0b0001.
-Snapshot slots [0,1,2,3]: [7,22,333,4094].
-Raw integrity stimulus: good.
-Timing or predecessor: after decoded offset 20: replace slot zero VID seven by eight.
-Policy result before MAC precedence: DENY_LIST.
-Delivered complete frames: 0; delivered body bytes: 0.
-Terminal delivered metadata: no terminal output beat.
-VLAN-drop samples for this frame: 1.
-Independent correct-body CRC: 0xAFBDA8A6; FCS octets: A6 A8 BD AF.
-
-### C.R070. snapshot-valid-mask-cleared
-Scenario ID: T08-RX-070.
-Purpose: mask is part of the same atomic snapshot.
-Body length: 80 octets.
-Outer field: 0x8100; incomplete bytes remain genuinely absent.
-TCI: 0x0007; inner field: 0x0800 when present.
-Snapshot enable/untagged/priority: 1/0/0.
-Snapshot valid mask: 0b0001.
-Snapshot slots [0,1,2,3]: [7,22,333,4094].
-Raw integrity stimulus: good.
-Timing or predecessor: after decoded offset 20: clear all validity bits.
-Policy result before MAC precedence: ADMIT_LIST.
-Delivered complete frames: 1; delivered body bytes: 80.
-Terminal delivered metadata: tagged=1, TCI=0x0007.
-VLAN-drop samples for this frame: 0.
-Independent correct-body CRC: 0x47BC9A20; FCS octets: 20 9A BC 47.
-
-### C.R071. snapshot-valid-mask-enabled
-Scenario ID: T08-RX-071.
-Purpose: late valid bit cannot rescue current ordinary VID.
-Body length: 80 octets.
-Outer field: 0x8100; incomplete bytes remain genuinely absent.
-TCI: 0x0007; inner field: 0x0800 when present.
-Snapshot enable/untagged/priority: 1/0/0.
-Snapshot valid mask: 0b0000.
-Snapshot slots [0,1,2,3]: [7,22,333,4094].
-Raw integrity stimulus: good.
-Timing or predecessor: after decoded offset 20: set validity bit zero.
-Policy result before MAC precedence: DENY_LIST.
-Delivered complete frames: 0; delivered body bytes: 0.
-Terminal delivered metadata: no terminal output beat.
-VLAN-drop samples for this frame: 1.
-Independent correct-body CRC: 0x47BC9A20; FCS octets: 20 9A BC 47.
-
-### C.R072. terminal-backpressure
-Scenario ID: T08-RX-072.
-Purpose: metadata must remain associated with the pending last beat.
-Body length: 80 octets.
-Outer field: 0x8100; incomplete bytes remain genuinely absent.
-TCI: 0xA007; inner field: 0x0800 when present.
-Snapshot enable/untagged/priority: 1/0/0.
-Snapshot valid mask: 0b0001.
-Snapshot slots [0,1,2,3]: [7,22,333,4094].
-Raw integrity stimulus: good.
-Timing or predecessor: hold ready low for eleven logic cycles on valid last, then accept it.
-Policy result before MAC precedence: ADMIT_LIST.
-Delivered complete frames: 1; delivered body bytes: 80.
-Terminal delivered metadata: tagged=1, TCI=0xA007.
-VLAN-drop samples for this frame: 0.
-Independent correct-body CRC: 0x8CB03BBF; FCS octets: BF 3B B0 8C.
-
-### C.R073. full-frame-backpressure
-Scenario ID: T08-RX-073.
-Purpose: FIFO commit and delivery are different events.
-Body length: 80 octets.
-Outer field: 0x8100; incomplete bytes remain genuinely absent.
-TCI: 0x1007; inner field: 0x0800 when present.
-Snapshot enable/untagged/priority: 1/0/0.
-Snapshot valid mask: 0b0001.
-Snapshot slots [0,1,2,3]: [7,22,333,4094].
-Raw integrity stimulus: good.
-Timing or predecessor: hold ready low until the complete frame commits, then drain with pauses.
-Policy result before MAC precedence: ADMIT_LIST.
-Delivered complete frames: 1; delivered body bytes: 80.
-Terminal delivered metadata: tagged=1, TCI=0x1007.
-VLAN-drop samples for this frame: 0.
-Independent correct-body CRC: 0x02005E56; FCS octets: 56 5E 00 02.
-
-### C.R074. address-looks-like-tag
-Scenario ID: T08-RX-074.
-Purpose: address bytes must not be searched as VLAN headers.
-Body length: 80 octets.
-Outer field: 0x0800; incomplete bytes remain genuinely absent.
-TCI: 0x0007; inner field: 0x0800 when present.
-Snapshot enable/untagged/priority: 1/1/0.
-Snapshot valid mask: 0b0001.
-Snapshot slots [0,1,2,3]: [7,22,333,4094].
-Raw integrity stimulus: good.
-Timing or predecessor: set DA bytes zero and one to 81 and 00; the outer field stays 0800.
-Policy result before MAC precedence: ADMIT_UNTAGGED.
-Delivered complete frames: 1; delivered body bytes: 80.
-Terminal delivered metadata: tagged=0, TCI=0x0000.
-VLAN-drop samples for this frame: 0.
-Independent correct-body CRC: 0x86BB6EAD; FCS octets: AD 6E BB 86.
-
-### C.R075. payload-looks-like-tag
-Scenario ID: T08-RX-075.
-Purpose: payload 8100/88A8 patterns cannot restart header parsing.
-Body length: 80 octets.
-Outer field: 0x8100; incomplete bytes remain genuinely absent.
-TCI: 0x0007; inner field: 0x0800 when present.
-Snapshot enable/untagged/priority: 1/0/0.
-Snapshot valid mask: 0b0001.
-Snapshot slots [0,1,2,3]: [7,22,333,4094].
-Raw integrity stimulus: good.
-Timing or predecessor: insert 81 00 and 88 A8 after offset 64; policy remains header-based.
-Policy result before MAC precedence: ADMIT_LIST.
-Delivered complete frames: 1; delivered body bytes: 80.
-Terminal delivered metadata: tagged=1, TCI=0x0007.
-VLAN-drop samples for this frame: 0.
-Independent correct-body CRC: 0x5D282B5A; FCS octets: 5A 2B 28 5D.
-
-### C.R076. bypass-metadata-after-tagged
-Scenario ID: T08-RX-076.
-Purpose: previous enabled metadata must not leak into bypass output.
-Body length: 80 octets.
-Outer field: 0x8100; incomplete bytes remain genuinely absent.
-TCI: 0xA007; inner field: 0x0800 when present.
-Snapshot enable/untagged/priority: 0/0/0.
-Snapshot valid mask: 0b0001.
-Snapshot slots [0,1,2,3]: [7,22,333,4094].
-Raw integrity stimulus: good.
-Timing or predecessor: precede with admitted enabled TCI F007; next bypass terminal reports zero.
-Policy result before MAC precedence: BYPASS.
-Delivered complete frames: 1; delivered body bytes: 80.
-Terminal delivered metadata: tagged=0, TCI=0x0000.
-VLAN-drop samples for this frame: 0.
-Independent correct-body CRC: 0x8CB03BBF; FCS octets: BF 3B B0 8C.
-
-### C.R077. untagged-after-tagged
-Scenario ID: T08-RX-077.
-Purpose: previous TCI must clear at the next frame boundary.
-Body length: 80 octets.
-Outer field: 0x0800; incomplete bytes remain genuinely absent.
-TCI: 0x0007; inner field: 0x0800 when present.
-Snapshot enable/untagged/priority: 1/1/0.
-Snapshot valid mask: 0b0001.
-Snapshot slots [0,1,2,3]: [7,22,333,4094].
-Raw integrity stimulus: good.
-Timing or predecessor: precede with admitted tagged TCI A007; current terminal reports zero.
-Policy result before MAC precedence: ADMIT_UNTAGGED.
-Delivered complete frames: 1; delivered body bytes: 80.
-Terminal delivered metadata: tagged=0, TCI=0x0000.
-VLAN-drop samples for this frame: 0.
-Independent correct-body CRC: 0xE695DD9C; FCS octets: 9C DD 95 E6.
-
-### C.R078. admitted-after-denied
-Scenario ID: T08-RX-078.
-Purpose: terminal rollback must not poison the next frame.
-Body length: 80 octets.
-Outer field: 0x8100; incomplete bytes remain genuinely absent.
-TCI: 0x0007; inner field: 0x0800 when present.
-Snapshot enable/untagged/priority: 1/0/0.
-Snapshot valid mask: 0b0001.
-Snapshot slots [0,1,2,3]: [7,22,333,4094].
-Raw integrity stimulus: good.
-Timing or predecessor: precede with a denied VID eight frame at the minimum legal IFG.
-Policy result before MAC precedence: ADMIT_LIST.
-Delivered complete frames: 1; delivered body bytes: 80.
-Terminal delivered metadata: tagged=1, TCI=0x0007.
-VLAN-drop samples for this frame: 0.
-Independent correct-body CRC: 0x47BC9A20; FCS octets: 20 9A BC 47.
-
-### C.R079. admitted-after-corrupt
-Scenario ID: T08-RX-079.
-Purpose: a raw bad frame cannot splice into a later good frame.
-Body length: 80 octets.
-Outer field: 0x8100; incomplete bytes remain genuinely absent.
-TCI: 0x0007; inner field: 0x0800 when present.
-Snapshot enable/untagged/priority: 1/0/0.
-Snapshot valid mask: 0b0001.
-Snapshot slots [0,1,2,3]: [7,22,333,4094].
-Raw integrity stimulus: good.
-Timing or predecessor: precede with a bad-FCS frame at the minimum legal IFG.
-Policy result before MAC precedence: ADMIT_LIST.
-Delivered complete frames: 1; delivered body bytes: 80.
-Terminal delivered metadata: tagged=1, TCI=0x0007.
-VLAN-drop samples for this frame: 0.
-Independent correct-body CRC: 0x47BC9A20; FCS octets: 20 9A BC 47.
-
-### C.R080. matched-header-at-slow-logic
-Scenario ID: T08-RX-080.
-Purpose: policy and metadata are independent of a slower output clock.
-Body length: 80 octets.
-Outer field: 0x8100; incomplete bytes remain genuinely absent.
-TCI: 0xA007; inner field: 0x0800 when present.
-Snapshot enable/untagged/priority: 1/0/0.
-Snapshot valid mask: 0b0001.
-Snapshot slots [0,1,2,3]: [7,22,333,4094].
-Raw integrity stimulus: good.
-Timing or predecessor: logic clock 80 MHz; TX/RX 125 MHz; consumer stalls periodically.
-Policy result before MAC precedence: ADMIT_LIST.
-Delivered complete frames: 1; delivered body bytes: 80.
-Terminal delivered metadata: tagged=1, TCI=0xA007.
-VLAN-drop samples for this frame: 0.
-Independent correct-body CRC: 0x8CB03BBF; FCS octets: BF 3B B0 8C.
-
-### C.R081. matched-header-at-fast-logic
-Scenario ID: T08-RX-081.
-Purpose: fast logic edges cannot tear RX metadata.
-Body length: 80 octets.
-Outer field: 0x8100; incomplete bytes remain genuinely absent.
-TCI: 0xF007; inner field: 0x0800 when present.
-Snapshot enable/untagged/priority: 1/0/0.
-Snapshot valid mask: 0b0001.
-Snapshot slots [0,1,2,3]: [7,22,333,4094].
-Raw integrity stimulus: good.
-Timing or predecessor: logic clock 160 MHz; TX/RX 125 MHz with unrelated phase.
-Policy result before MAC precedence: ADMIT_LIST.
-Delivered complete frames: 1; delivered body bytes: 80.
-Terminal delivered metadata: tagged=1, TCI=0xF007.
-VLAN-drop samples for this frame: 0.
-Independent correct-body CRC: 0x048EE850; FCS octets: 50 E8 8E 04.
+Snapshot flags are enable/accept-untagged/accept-priority, followed by valid mask and slots 0–3. Unless specified, configuration remains stable and the consumer is ready after commit. Policy is the decision before MAC error precedence. CRC and FCS describe the correct body before any injected error.
 
+#### C.R001. Baseline admission and original TCI preservation
+
+- `T08-RX-001` body 80 bytes, outer `0x8100`, TCI `0x0007`, inner `0x0800`. Integrity `good`.
+- Snapshot `1/0/0`, mask `0b0001`, slots `[7,22,333,4094]`.
+- Policy `ADMIT_LIST`, delivered 1 frame, 80 bytes, terminal `tagged=1, TCI=0x0007`, VLAN drops 0.
+- Correct body CRC `0x47BC9A20`, FCS bytes `20 9A BC 47`.
+
+#### C.R002. Untagged flag admits a complete non-tag header
+
+- `T08-RX-002` body 80 bytes, outer `0x0800`, TCI `0x0007`, inner `0x0800`. Integrity `good`.
+- Snapshot `1/1/0`, mask `0b0001`, slots `[7,22,333,4094]`.
+- Policy `ADMIT_UNTAGGED`, delivered 1 frame, 80 bytes, terminal `tagged=0, TCI=0x0000`, VLAN drops 0.
+- Correct body CRC `0xE695DD9C`, FCS bytes `9C DD 95 E6`.
+
+#### C.R003. Denied good frame creates one policy event and no output
+
+- `T08-RX-003` body 80 bytes, outer `0x0800`, TCI `0x0007`, inner `0x0800`. Integrity `good`.
+- Snapshot `1/0/0`, mask `0b0001`, slots `[7,22,333,4094]`.
+- Policy `DENY_UNTAGGED`, delivered 0 frames, 0 bytes, terminal `no terminal output beat`, VLAN drops 1.
+- Correct body CRC `0xE695DD9C`, FCS bytes `9C DD 95 E6`.
+
+#### C.R004. Admission does not depend on upper-layer payload interpretation
+
+- `T08-RX-004` body 80 bytes, outer `0x0806`, TCI `0x0007`, inner `0x0800`. Integrity `good`.
+- Snapshot `1/1/0`, mask `0b0001`, slots `[7,22,333,4094]`.
+- Policy `ADMIT_UNTAGGED`, delivered 1 frame, 80 bytes, terminal `tagged=0, TCI=0x0000`, VLAN drops 0.
+- Correct body CRC `0x7FF388CE`, FCS bytes `CE 88 F3 7F`.
+
+#### C.R005. A different EtherType is still untagged
+
+- `T08-RX-005` body 80 bytes, outer `0x86DD`, TCI `0x0007`, inner `0x0800`. Integrity `good`.
+- Snapshot `1/1/0`, mask `0b0001`, slots `[7,22,333,4094]`.
+- Policy `ADMIT_UNTAGGED`, delivered 1 frame, 80 bytes, terminal `tagged=0, TCI=0x0000`, VLAN drops 0.
+- Correct body CRC `0x274A6887`, FCS bytes `87 68 4A 27`.
+
+#### C.R006. Outer length encoding adds no new length validation
+
+- `T08-RX-006` body 80 bytes, outer `0x002E`, TCI `0x0007`, inner `0x0800`. Integrity `good`.
+- Snapshot `1/1/0`, mask `0b0001`, slots `[7,22,333,4094]`.
+- Policy `ADMIT_UNTAGGED`, delivered 1 frame, 80 bytes, terminal `tagged=0, TCI=0x0000`, VLAN drops 0.
+- Correct body CRC `0xF8E3A5C1`, FCS bytes `C1 A5 E3 F8`.
+
+#### C.R007. Unknown outer types are not automatically denied
+
+- `T08-RX-007` body 80 bytes, outer `0x1234`, TCI `0x0007`, inner `0x0800`. Integrity `good`.
+- Snapshot `1/1/0`, mask `0b0001`, slots `[7,22,333,4094]`.
+- Policy `ADMIT_UNTAGGED`, delivered 1 frame, 80 bytes, terminal `tagged=0, TCI=0x0000`, VLAN drops 0.
+- Correct body CRC `0x1E0C999A`, FCS bytes `9A 99 0C 1E`.
+
+#### C.R008. Byte-swapped 8100 is not a C-tag
+
+- `T08-RX-008` body 80 bytes, outer `0x0081`, TCI `0x0007`, inner `0x0800`. Integrity `good`.
+- Snapshot `1/1/0`, mask `0b0001`, slots `[7,22,333,4094]`.
+- Policy `ADMIT_UNTAGGED`, delivered 1 frame, 80 bytes, terminal `tagged=0, TCI=0x0000`, VLAN drops 0.
+- Correct body CRC `0x3D96A1F9`, FCS bytes `F9 A1 96 3D`.
+
+#### C.R009. Untagged allow cannot override unsupported outer S-tag
+
+- `T08-RX-009` body 80 bytes, outer `0x88A8`, TCI `0x0007`, inner `0x0800`. Integrity `good`.
+- Snapshot `1/1/1`, mask `0b1111`, slots `[7,22,333,4094]`.
+- Policy `DENY_S_TAG`, delivered 0 frames, 0 bytes, terminal `no terminal output beat`, VLAN drops 1.
+- Correct body CRC `0x71679A82`, FCS bytes `82 9A 67 71`.
+
+#### C.R010. VID match cannot override nested-tag structure rejection
+
+- `T08-RX-010` body 80 bytes, outer `0x8100`, TCI `0x0007`, inner `0x8100`. Integrity `good`.
+- Snapshot `1/0/0`, mask `0b1111`, slots `[7,22,333,4094]`.
+- Policy `DENY_NESTED`, delivered 0 frames, 0 bytes, terminal `no terminal output beat`, VLAN drops 1.
+- Correct body CRC `0x425F7BF5`, FCS bytes `F5 7B 5F 42`.
+
+#### C.R011. Nested S-tag rejection is independent of outer admission
+
+- `T08-RX-011` body 80 bytes, outer `0x8100`, TCI `0x0007`, inner `0x88A8`. Integrity `good`.
+- Snapshot `1/0/0`, mask `0b1111`, slots `[7,22,333,4094]`.
+- Policy `DENY_NESTED`, delivered 0 frames, 0 bytes, terminal `no terminal output beat`, VLAN drops 1.
+- Correct body CRC `0xCA23FF5B`, FCS bytes `5B FF 23 CA`.
+
+#### C.R012. Unknown non-tag inner types remain admissible
+
+- `T08-RX-012` body 80 bytes, outer `0x8100`, TCI `0x0007`, inner `0x1234`. Integrity `good`.
+- Snapshot `1/0/0`, mask `0b0001`, slots `[7,22,333,4094]`.
+- Policy `ADMIT_LIST`, delivered 1 frame, 80 bytes, terminal `tagged=1, TCI=0x0007`, VLAN drops 0.
+- Correct body CRC `0x3A592540`, FCS bytes `40 25 59 3A`.
+
+#### C.R013. Inner numeric length adds no separate length checker
+
+- `T08-RX-013` body 80 bytes, outer `0x8100`, TCI `0x0007`, inner `0x002E`. Integrity `good`.
+- Snapshot `1/0/0`, mask `0b0001`, slots `[7,22,333,4094]`.
+- Policy `ADMIT_LIST`, delivered 1 frame, 80 bytes, terminal `tagged=1, TCI=0x0007`, VLAN drops 0.
+- Correct body CRC `0x2322BBAA`, FCS bytes `AA BB 22 23`.
+
+#### C.R014. Slot one uses bits 23:12 and validity bit one
+
+- `T08-RX-014` body 80 bytes, outer `0x8100`, TCI `0x0016`, inner `0x0800`. Integrity `good`.
+- Snapshot `1/0/0`, mask `0b0010`, slots `[7,22,333,4094]`.
+- Policy `ADMIT_LIST`, delivered 1 frame, 80 bytes, terminal `tagged=1, TCI=0x0016`, VLAN drops 0.
+- Correct body CRC `0xA4CECBEB`, FCS bytes `EB CB CE A4`.
+
+#### C.R015. Slot two uses bits 35:24 and validity bit two
+
+- `T08-RX-015` body 80 bytes, outer `0x8100`, TCI `0x014D`, inner `0x0800`. Integrity `good`.
+- Snapshot `1/0/0`, mask `0b0100`, slots `[7,22,333,4094]`.
+- Policy `ADMIT_LIST`, delivered 1 frame, 80 bytes, terminal `tagged=1, TCI=0x014D`, VLAN drops 0.
+- Correct body CRC `0x5D951CF1`, FCS bytes `F1 1C 95 5D`.
+
+#### C.R016. Slot three covers the highest ordinary VID
+
+- `T08-RX-016` body 80 bytes, outer `0x8100`, TCI `0x0FFE`, inner `0x0800`. Integrity `good`.
+- Snapshot `1/0/0`, mask `0b1000`, slots `[7,22,333,4094]`.
+- Policy `ADMIT_LIST`, delivered 1 frame, 80 bytes, terminal `tagged=1, TCI=0x0FFE`, VLAN drops 0.
+- Correct body CRC `0x448A773F`, FCS bytes `3F 77 8A 44`.
+
+#### C.R017. Invalid slot zero cannot admit VID seven
+
+- `T08-RX-017` body 80 bytes, outer `0x8100`, TCI `0x0007`, inner `0x0800`. Integrity `good`.
+- Snapshot `1/0/0`, mask `0b1110`, slots `[7,22,333,4094]`.
+- Policy `DENY_LIST`, delivered 0 frames, 0 bytes, terminal `no terminal output beat`, VLAN drops 1.
+- Correct body CRC `0x47BC9A20`, FCS bytes `20 9A BC 47`.
+
+#### C.R018. Validity cannot be borrowed from a different slot
+
+- `T08-RX-018` body 80 bytes, outer `0x8100`, TCI `0x0016`, inner `0x0800`. Integrity `good`.
+- Snapshot `1/0/0`, mask `0b0001`, slots `[7,22,333,4094]`.
+- Policy `DENY_LIST`, delivered 0 frames, 0 bytes, terminal `no terminal output beat`, VLAN drops 1.
+- Correct body CRC `0xA4CECBEB`, FCS bytes `EB CB CE A4`.
+
+#### C.R019. Ordinary VID denied even when value exists in an invalid entry
+
+- `T08-RX-019` body 80 bytes, outer `0x8100`, TCI `0x0007`, inner `0x0800`. Integrity `good`.
+- Snapshot `1/0/0`, mask `0b0000`, slots `[7,22,333,4094]`.
+- Policy `DENY_LIST`, delivered 0 frames, 0 bytes, terminal `no terminal output beat`, VLAN drops 1.
+- Correct body CRC `0x47BC9A20`, FCS bytes `20 9A BC 47`.
+
+#### C.R020. Valid mask alone is not an allow-all policy
+
+- `T08-RX-020` body 80 bytes, outer `0x8100`, TCI `0x0008`, inner `0x0800`. Integrity `good`.
+- Snapshot `1/0/0`, mask `0b1111`, slots `[7,22,333,4094]`.
+- Policy `DENY_LIST`, delivered 0 frames, 0 bytes, terminal `no terminal output beat`, VLAN drops 1.
+- Correct body CRC `0xAFBDA8A6`, FCS bytes `A6 A8 BD AF`.
+
+#### C.R021. Multiple matches cause one delivered frame
+
+- `T08-RX-021` body 80 bytes, outer `0x8100`, TCI `0x0007`, inner `0x0800`. Integrity `good`.
+- Snapshot `1/0/0`, mask `0b1111`, slots `[7,7,7,7]`.
+- Policy `ADMIT_LIST`, delivered 1 frame, 80 bytes, terminal `tagged=1, TCI=0x0007`, VLAN drops 0.
+- Correct body CRC `0x47BC9A20`, FCS bytes `20 9A BC 47`.
+
+#### C.R022. Duplicate invalid values cannot admit
+
+- `T08-RX-022` body 80 bytes, outer `0x8100`, TCI `0x0007`, inner `0x0800`. Integrity `good`.
+- Snapshot `1/0/0`, mask `0b1100`, slots `[7,7,22,333]`.
+- Policy `DENY_LIST`, delivered 0 frames, 0 bytes, terminal `no terminal output beat`, VLAN drops 1.
+- Correct body CRC `0x47BC9A20`, FCS bytes `20 9A BC 47`.
+
+#### C.R023. Any one qualified duplicate match is enough
+
+- `T08-RX-023` body 80 bytes, outer `0x8100`, TCI `0x0007`, inner `0x0800`. Integrity `good`.
+- Snapshot `1/0/0`, mask `0b0010`, slots `[7,7,22,333]`.
+- Policy `ADMIT_LIST`, delivered 1 frame, 80 bytes, terminal `tagged=1, TCI=0x0007`, VLAN drops 0.
+- Correct body CRC `0x47BC9A20`, FCS bytes `20 9A BC 47`.
+
+#### C.R024. Priority flag is independent of list presence
+
+- `T08-RX-024` body 80 bytes, outer `0x8100`, TCI `0x0000`, inner `0x0800`. Integrity `good`.
+- Snapshot `1/0/1`, mask `0b0000`, slots `[7,22,333,4094]`.
+- Policy `ADMIT_PRIORITY`, delivered 1 frame, 80 bytes, terminal `tagged=1, TCI=0x0000`, VLAN drops 0.
+- Correct body CRC `0x73C92A10`, FCS bytes `10 2A C9 73`.
+
+#### C.R025. List membership cannot override cleared priority flag
+
+- `T08-RX-025` body 80 bytes, outer `0x8100`, TCI `0x0000`, inner `0x0800`. Integrity `good`.
+- Snapshot `1/0/0`, mask `0b0001`, slots `[0,22,333,4094]`.
+- Policy `DENY_PRIORITY`, delivered 0 frames, 0 bytes, terminal `no terminal output beat`, VLAN drops 1.
+- Correct body CRC `0x73C92A10`, FCS bytes `10 2A C9 73`.
+
+#### C.R026. PCP seven is preserved for admitted VID zero
+
+- `T08-RX-026` body 80 bytes, outer `0x8100`, TCI `0xE000`, inner `0x0800`. Integrity `good`.
+- Snapshot `1/0/1`, mask `0b0000`, slots `[7,22,333,4094]`.
+- Policy `ADMIT_PRIORITY`, delivered 1 frame, 80 bytes, terminal `tagged=1, TCI=0xE000`, VLAN drops 0.
+- Correct body CRC `0x75479C16`, FCS bytes `16 9C 47 75`.
+
+#### C.R027. DEI one does not change priority admission
+
+- `T08-RX-027` body 80 bytes, outer `0x8100`, TCI `0x1000`, inner `0x0800`. Integrity `good`.
+- Snapshot `1/0/1`, mask `0b0000`, slots `[7,22,333,4094]`.
+- Policy `ADMIT_PRIORITY`, delivered 1 frame, 80 bytes, terminal `tagged=1, TCI=0x1000`, VLAN drops 0.
+- Correct body CRC `0x3675EE66`, FCS bytes `66 EE 75 36`.
+
+#### C.R028. Full upper TCI nibble preserved with VID zero
+
+- `T08-RX-028` body 80 bytes, outer `0x8100`, TCI `0xF000`, inner `0x0800`. Integrity `good`.
+- Snapshot `1/0/1`, mask `0b0000`, slots `[7,22,333,4094]`.
+- Policy `ADMIT_PRIORITY`, delivered 1 frame, 80 bytes, terminal `tagged=1, TCI=0xF000`, VLAN drops 0.
+- Correct body CRC `0x30FB5860`, FCS bytes `60 58 FB 30`.
+
+#### C.R029. Reserved VID denial precedes list or priority allowance
+
+- `T08-RX-029` body 80 bytes, outer `0x8100`, TCI `0x0FFF`, inner `0x0800`. Integrity `good`.
+- Snapshot `1/0/1`, mask `0b1111`, slots `[4095,22,333,4094]`.
+- Policy `DENY_RESERVED`, delivered 0 frames, 0 bytes, terminal `no terminal output beat`, VLAN drops 1.
+- Correct body CRC `0xC46025D9`, FCS bytes `D9 25 60 C4`.
+
+#### C.R030. PCP and DEI cannot rescue reserved VID
+
+- `T08-RX-030` body 80 bytes, outer `0x8100`, TCI `0xFFFF`, inner `0x0800`. Integrity `good`.
+- Snapshot `1/0/1`, mask `0b1111`, slots `[4095,22,333,4094]`.
+- Policy `DENY_RESERVED`, delivered 0 frames, 0 bytes, terminal `no terminal output beat`, VLAN drops 1.
+- Correct body CRC `0x875257A9`, FCS bytes `A9 57 52 87`.
+
+#### C.R031. VID one is ordinary, not priority-tagged
+
+- `T08-RX-031` body 80 bytes, outer `0x8100`, TCI `0x0001`, inner `0x0800`. Integrity `good`.
+- Snapshot `1/0/0`, mask `0b0001`, slots `[1,22,333,4094]`.
+- Policy `ADMIT_LIST`, delivered 1 frame, 80 bytes, terminal `tagged=1, TCI=0x0001`, VLAN drops 0.
+- Correct body CRC `0xF32378F6`, FCS bytes `F6 78 23 F3`.
+
+#### C.R032. VID 4094 is ordinary, not reserved
+
+- `T08-RX-032` body 80 bytes, outer `0x8100`, TCI `0x0FFE`, inner `0x0800`. Integrity `good`.
+- Snapshot `1/0/0`, mask `0b0001`, slots `[4094,22,333,7]`.
+- Policy `ADMIT_LIST`, delivered 1 frame, 80 bytes, terminal `tagged=1, TCI=0x0FFE`, VLAN drops 0.
+- Correct body CRC `0x448A773F`, FCS bytes `3F 77 8A 44`.
+
+#### C.R033. PCP five does not affect VID seven admission
+
+- `T08-RX-033` body 80 bytes, outer `0x8100`, TCI `0xA007`, inner `0x0800`. Integrity `good`.
+- Snapshot `1/0/0`, mask `0b0001`, slots `[7,22,333,4094]`.
+- Policy `ADMIT_LIST`, delivered 1 frame, 80 bytes, terminal `tagged=1, TCI=0xA007`, VLAN drops 0.
+- Correct body CRC `0x8CB03BBF`, FCS bytes `BF 3B B0 8C`.
+
+#### C.R034. DEI one does not affect ordinary admission
+
+- `T08-RX-034` body 80 bytes, outer `0x8100`, TCI `0x1007`, inner `0x0800`. Integrity `good`.
+- Snapshot `1/0/0`, mask `0b0001`, slots `[7,22,333,4094]`.
+- Policy `ADMIT_LIST`, delivered 1 frame, 80 bytes, terminal `tagged=1, TCI=0x1007`, VLAN drops 0.
+- Correct body CRC `0x02005E56`, FCS bytes `56 5E 00 02`.
+
+#### C.R035. Terminal metadata must carry all sixteen TCI bits
+
+- `T08-RX-035` body 80 bytes, outer `0x8100`, TCI `0xF007`, inner `0x0800`. Integrity `good`.
+- Snapshot `1/0/0`, mask `0b0001`, slots `[7,22,333,4094]`.
+- Policy `ADMIT_LIST`, delivered 1 frame, 80 bytes, terminal `tagged=1, TCI=0xF007`, VLAN drops 0.
+- Correct body CRC `0x048EE850`, FCS bytes `50 E8 8E 04`.
+
+#### C.R036. PCP equality is not a substitute for VID equality
+
+- `T08-RX-036` body 80 bytes, outer `0x8100`, TCI `0xA008`, inner `0x0800`. Integrity `good`.
+- Snapshot `1/0/0`, mask `0b0001`, slots `[7,22,333,4094]`.
+- Policy `DENY_LIST`, delivered 0 frames, 0 bytes, terminal `no terminal output beat`, VLAN drops 1.
+- Correct body CRC `0x64B10939`, FCS bytes `39 09 B1 64`.
+
+#### C.R037. Bypass preserves tag bytes but emits zero tag metadata
+
+- `T08-RX-037` body 80 bytes, outer `0x8100`, TCI `0x0007`, inner `0x0800`. Integrity `good`.
+- Snapshot `0/0/0`, mask `0b0000`, slots `[7,22,333,4094]`.
+- Policy `BYPASS`, delivered 1 frame, 80 bytes, terminal `tagged=0, TCI=0x0000`, VLAN drops 0.
+- Correct body CRC `0x47BC9A20`, FCS bytes `20 9A BC 47`.
+
+#### C.R038. Bypass ignores the untagged flag
+
+- `T08-RX-038` body 80 bytes, outer `0x0800`, TCI `0x0007`, inner `0x0800`. Integrity `good`.
+- Snapshot `0/0/0`, mask `0b0001`, slots `[7,22,333,4094]`.
+- Policy `BYPASS`, delivered 1 frame, 80 bytes, terminal `tagged=0, TCI=0x0000`, VLAN drops 0.
+- Correct body CRC `0xE695DD9C`, FCS bytes `9C DD 95 E6`.
+
+#### C.R039. Unsupported policy format is transparent in bypass
+
+- `T08-RX-039` body 80 bytes, outer `0x88A8`, TCI `0x0007`, inner `0x0800`. Integrity `good`.
+- Snapshot `0/0/0`, mask `0b0001`, slots `[7,22,333,4094]`.
+- Policy `BYPASS`, delivered 1 frame, 80 bytes, terminal `tagged=0, TCI=0x0000`, VLAN drops 0.
+- Correct body CRC `0x71679A82`, FCS bytes `82 9A 67 71`.
+
+#### C.R040. Bypass does not enforce enabled structural policy
+
+- `T08-RX-040` body 80 bytes, outer `0x8100`, TCI `0x0007`, inner `0x8100`. Integrity `good`.
+- Snapshot `0/0/0`, mask `0b0001`, slots `[7,22,333,4094]`.
+- Policy `BYPASS`, delivered 1 frame, 80 bytes, terminal `tagged=0, TCI=0x0000`, VLAN drops 0.
+- Correct body CRC `0x425F7BF5`, FCS bytes `F5 7B 5F 42`.
+
+#### C.R041. Bypass does not enforce enabled reserved VID policy
+
+- `T08-RX-041` body 80 bytes, outer `0x8100`, TCI `0x0FFF`, inner `0x0800`. Integrity `good`.
+- Snapshot `0/0/0`, mask `0b0001`, slots `[7,22,333,4094]`.
+- Policy `BYPASS`, delivered 1 frame, 80 bytes, terminal `tagged=0, TCI=0x0000`, VLAN drops 0.
+- Correct body CRC `0xC46025D9`, FCS bytes `D9 25 60 C4`.
+
+#### C.R042. Enabled incomplete address/type header is rejected
+
+- `T08-RX-042` body 12 bytes, outer `0x0800`, TCI `0x0007`, inner `0x0800`. Integrity `good`.
+- Snapshot `1/1/0`, mask `0b0001`, slots `[7,22,333,4094]`.
+- Policy `DENY_SHORT_HEADER`, delivered 0 frames, 0 bytes, terminal `no terminal output beat`, VLAN drops 1.
+- Correct body CRC `0xB0E13443`, FCS bytes `43 34 E1 B0`.
+
+#### C.R043. Outer field low byte must actually exist
+
+- `T08-RX-043` body 13 bytes, outer `0x0800`, TCI `0x0007`, inner `0x0800`. Integrity `good`.
+- Snapshot `1/1/0`, mask `0b0001`, slots `[7,22,333,4094]`.
+- Policy `DENY_SHORT_HEADER`, delivered 0 frames, 0 bytes, terminal `no terminal output beat`, VLAN drops 1.
+- Correct body CRC `0x33BC96A1`, FCS bytes `A1 96 BC 33`.
+
+#### C.R044. Terminal offset thirteen participates in classification
+
+- `T08-RX-044` body 14 bytes, outer `0x0800`, TCI `0x0007`, inner `0x0800`. Integrity `good`.
+- Snapshot `1/1/0`, mask `0b0001`, slots `[7,22,333,4094]`.
+- Policy `ADMIT_UNTAGGED`, delivered 1 frame, 14 bytes, terminal `tagged=0, TCI=0x0000`, VLAN drops 0.
+- Correct body CRC `0x73E0C065`, FCS bytes `65 C0 E0 73`.
+
+#### C.R045. Terminal offset thirteen can complete an unsupported S-tag
+
+- `T08-RX-045` body 14 bytes, outer `0x88A8`, TCI `0x0007`, inner `0x0800`. Integrity `good`.
+- Snapshot `1/1/0`, mask `0b0001`, slots `[7,22,333,4094]`.
+- Policy `DENY_S_TAG`, delivered 0 frames, 0 bytes, terminal `no terminal output beat`, VLAN drops 1.
+- Correct body CRC `0x906E73F4`, FCS bytes `F4 73 6E 90`.
+
+#### C.R046. Seeing outer C-tag does not imply a complete tag
+
+- `T08-RX-046` body 14 bytes, outer `0x8100`, TCI `0x0007`, inner `0x0800`. Integrity `good`.
+- Snapshot `1/0/0`, mask `0b0001`, slots `[7,22,333,4094]`.
+- Policy `DENY_SHORT_C_TAG`, delivered 0 frames, 0 bytes, terminal `no terminal output beat`, VLAN drops 1.
+- Correct body CRC `0x99A1E367`, FCS bytes `67 E3 A1 99`.
+
+#### C.R047. Partial TCI cannot be zero-extended into a match
+
+- `T08-RX-047` body 15 bytes, outer `0x8100`, TCI `0x0007`, inner `0x0800`. Integrity `good`.
+- Snapshot `1/0/0`, mask `0b0001`, slots `[7,22,333,4094]`.
+- Policy `DENY_SHORT_C_TAG`, delivered 0 frames, 0 bytes, terminal `no terminal output beat`, VLAN drops 1.
+- Correct body CRC `0x014DBA95`, FCS bytes `95 BA 4D 01`.
+
+#### C.R048. Complete TCI is insufficient without complete inner type
+
+- `T08-RX-048` body 16 bytes, outer `0x8100`, TCI `0x0007`, inner `0x0800`. Integrity `good`.
+- Snapshot `1/0/0`, mask `0b0001`, slots `[7,22,333,4094]`.
+- Policy `DENY_SHORT_C_TAG`, delivered 0 frames, 0 bytes, terminal `no terminal output beat`, VLAN drops 1.
+- Correct body CRC `0xCC02505F`, FCS bytes `5F 50 02 CC`.
+
+#### C.R049. Inner high byte alone cannot establish tag structure
+
+- `T08-RX-049` body 17 bytes, outer `0x8100`, TCI `0x0007`, inner `0x0800`. Integrity `good`.
+- Snapshot `1/0/0`, mask `0b0001`, slots `[7,22,333,4094]`.
+- Policy `DENY_SHORT_C_TAG`, delivered 0 frames, 0 bytes, terminal `no terminal output beat`, VLAN drops 1.
+- Correct body CRC `0x27C1298A`, FCS bytes `8A 29 C1 27`.
+
+#### C.R050. Terminal offset seventeen completes an admissible C-tag
+
+- `T08-RX-050` body 18 bytes, outer `0x8100`, TCI `0x0007`, inner `0x0800`. Integrity `good`.
+- Snapshot `1/0/0`, mask `0b0001`, slots `[7,22,333,4094]`.
+- Policy `ADMIT_LIST`, delivered 1 frame, 18 bytes, terminal `tagged=1, TCI=0x0007`, VLAN drops 0.
+- Correct body CRC `0xDF48449A`, FCS bytes `9A 44 48 DF`.
+
+#### C.R051. Latest byte rejects nested type without a stale-register delay
+
+- `T08-RX-051` body 18 bytes, outer `0x8100`, TCI `0x0007`, inner `0x8100`. Integrity `good`.
+- Snapshot `1/0/0`, mask `0b0001`, slots `[7,22,333,4094]`.
+- Policy `DENY_NESTED`, delivered 0 frames, 0 bytes, terminal `no terminal output beat`, VLAN drops 1.
+- Correct body CRC `0x35096798`, FCS bytes `98 67 09 35`.
+
+#### C.R052. Latest byte completes unsupported nested S-tag
+
+- `T08-RX-052` body 18 bytes, outer `0x8100`, TCI `0x0007`, inner `0x88A8`. Integrity `good`.
+- Snapshot `1/0/0`, mask `0b0001`, slots `[7,22,333,4094]`.
+- Policy `DENY_NESTED`, delivered 0 frames, 0 bytes, terminal `no terminal output beat`, VLAN drops 1.
+- Correct body CRC `0x3CC6F70B`, FCS bytes `0B F7 C6 3C`.
+
+#### C.R053. No extra policy runt rejection in bypass
+
+- `T08-RX-053` body 13 bytes, outer `0x0800`, TCI `0x0007`, inner `0x0800`. Integrity `good`.
+- Snapshot `0/0/0`, mask `0b0001`, slots `[7,22,333,4094]`.
+- Policy `BYPASS`, delivered 1 frame, 13 bytes, terminal `tagged=0, TCI=0x0000`, VLAN drops 0.
+- Correct body CRC `0x33BC96A1`, FCS bytes `A1 96 BC 33`.
+
+#### C.R054. Bypass does not invent missing TCI metadata
+
+- `T08-RX-054` body 16 bytes, outer `0x8100`, TCI `0x0007`, inner `0x0800`. Integrity `good`.
+- Snapshot `0/0/0`, mask `0b0001`, slots `[7,22,333,4094]`.
+- Policy `BYPASS`, delivered 1 frame, 16 bytes, terminal `tagged=0, TCI=0x0000`, VLAN drops 0.
+- Correct body CRC `0xCC02505F`, FCS bytes `5F 50 02 CC`.
+
+#### C.R055. Ordinary minimum RX body works without extra padding
+
+- `T08-RX-055` body 60 bytes, outer `0x8100`, TCI `0x0007`, inner `0x0800`. Integrity `good`.
+- Snapshot `1/0/0`, mask `0b0001`, slots `[7,22,333,4094]`.
+- Policy `ADMIT_LIST`, delivered 1 frame, 60 bytes, terminal `tagged=1, TCI=0x0007`, VLAN drops 0.
+- Correct body CRC `0x0B80D7F5`, FCS bytes `F5 D7 80 0B`.
+
+#### C.R056. Header index cannot wrap and reparse payload
+
+- `T08-RX-056` body 1518 bytes, outer `0x8100`, TCI `0xA007`, inner `0x0800`. Integrity `good`.
+- Snapshot `1/0/0`, mask `0b0001`, slots `[7,22,333,4094]`.
+- Policy `ADMIT_LIST`, delivered 1 frame, 1518 bytes, terminal `tagged=1, TCI=0xA007`, VLAN drops 0.
+- Correct body CRC `0x53421961`, FCS bytes `61 19 42 53`.
+
+#### C.R057. Long untagged body remains byte-transparent
+
+- `T08-RX-057` body 1518 bytes, outer `0x0800`, TCI `0x0007`, inner `0x0800`. Integrity `good`.
+- Snapshot `1/1/0`, mask `0b0001`, slots `[7,22,333,4094]`.
+- Policy `ADMIT_UNTAGGED`, delivered 1 frame, 1518 bytes, terminal `tagged=0, TCI=0x0000`, VLAN drops 0.
+- Correct body CRC `0x5E8854FF`, FCS bytes `FF 54 88 5E`.
+
+#### C.R058. CRC protection is preserved after policy match
+
+- `T08-RX-058` body 80 bytes, outer `0x8100`, TCI `0x0007`, inner `0x0800`. Integrity `bad_fcs`.
+- Snapshot `1/0/0`, mask `0b0001`, slots `[7,22,333,4094]`.
+- Policy `ADMIT_LIST`, delivered 0 frames, 0 bytes, terminal `no terminal output beat`, VLAN drops 0.
+- Correct body CRC `0x47BC9A20`, FCS bytes `20 9A BC 47`.
+
+#### C.R059. MAC/FCS precedence suppresses a policy event
+
+- `T08-RX-059` body 80 bytes, outer `0x8100`, TCI `0x0008`, inner `0x0800`. Integrity `bad_fcs`.
+- Snapshot `1/0/0`, mask `0b0001`, slots `[7,22,333,4094]`.
+- Policy `DENY_LIST`, delivered 0 frames, 0 bytes, terminal `no terminal output beat`, VLAN drops 0.
+- Correct body CRC `0xAFBDA8A6`, FCS bytes `A6 A8 BD AF`.
+
+#### C.R060. Bypass is not a corruption bypass
+
+- `T08-RX-060` body 80 bytes, outer `0x8100`, TCI `0x0007`, inner `0x0800`. Integrity `bad_fcs`.
+- Snapshot `0/0/0`, mask `0b0001`, slots `[7,22,333,4094]`.
+- Policy `BYPASS`, delivered 0 frames, 0 bytes, terminal `no terminal output beat`, VLAN drops 0.
+- Correct body CRC `0x47BC9A20`, FCS bytes `20 9A BC 47`.
+
+#### C.R061. Raw MAC error is never cleared by admission
+
+- `T08-RX-061` body 80 bytes, outer `0x8100`, TCI `0x0007`, inner `0x0800`. Integrity `gmii_error`.
+- Snapshot `1/0/0`, mask `0b0001`, slots `[7,22,333,4094]`.
+- Policy `ADMIT_LIST`, delivered 0 frames, 0 bytes, terminal `no terminal output beat`, VLAN drops 0.
+- Correct body CRC `0x47BC9A20`, FCS bytes `20 9A BC 47`.
+
+#### C.R062. Early MAC abort must not create policy-drop reporting
+
+- `T08-RX-062` body 80 bytes, outer `0x8100`, TCI `0x0008`, inner `0x0800`. Integrity `gmii_error`.
+- Snapshot `1/0/0`, mask `0b0001`, slots `[7,22,333,4094]`.
+- Policy `DENY_LIST`, delivered 0 frames, 0 bytes, terminal `no terminal output beat`, VLAN drops 0.
+- Correct body CRC `0xAFBDA8A6`, FCS bytes `A6 A8 BD AF`.
+
+#### C.R063. Bypass preserves GMII error protection
+
+- `T08-RX-063` body 80 bytes, outer `0x8100`, TCI `0x0007`, inner `0x0800`. Integrity `gmii_error`.
+- Snapshot `0/0/0`, mask `0b0001`, slots `[7,22,333,4094]`.
+- Policy `BYPASS`, delivered 0 frames, 0 bytes, terminal `no terminal output beat`, VLAN drops 0.
+- Correct body CRC `0x47BC9A20`, FCS bytes `20 9A BC 47`.
+
+#### C.R064. Enabled denial/admission does not become bypass mid-frame
+
+- `T08-RX-064` body 80 bytes, outer `0x8100`, TCI `0x0007`, inner `0x0800`. Integrity `good`.
+- Snapshot `1/0/0`, mask `0b0001`, slots `[7,22,333,4094]`.
+- After decoded offset 20: change enable to zero; current frame retains original snapshot.
+- Policy `ADMIT_LIST`, delivered 1 frame, 80 bytes, terminal `tagged=1, TCI=0x0007`, VLAN drops 0.
+- Correct body CRC `0x47BC9A20`, FCS bytes `20 9A BC 47`.
+
+#### C.R065. Bypass remains bypass through a mid-frame enable update
+
+- `T08-RX-065` body 80 bytes, outer `0x8100`, TCI `0x0007`, inner `0x0800`. Integrity `good`.
+- Snapshot `0/0/0`, mask `0b0000`, slots `[7,22,333,4094]`.
+- After decoded offset 20: change enable to one; next frame takes new snapshot.
+- Policy `BYPASS`, delivered 1 frame, 80 bytes, terminal `tagged=0, TCI=0x0000`, VLAN drops 0.
+- Correct body CRC `0x47BC9A20`, FCS bytes `20 9A BC 47`.
+
+#### C.R066. Current untagged admission uses its original flag
+
+- `T08-RX-066` body 80 bytes, outer `0x0800`, TCI `0x0007`, inner `0x0800`. Integrity `good`.
+- Snapshot `1/1/0`, mask `0b0001`, slots `[7,22,333,4094]`.
+- After decoded offset 20: clear accept_untagged; later frames use zero.
+- Policy `ADMIT_UNTAGGED`, delivered 1 frame, 80 bytes, terminal `tagged=0, TCI=0x0000`, VLAN drops 0.
+- Correct body CRC `0xE695DD9C`, FCS bytes `9C DD 95 E6`.
+
+#### C.R067. Current priority admission uses its original flag
+
+- `T08-RX-067` body 80 bytes, outer `0x8100`, TCI `0x0000`, inner `0x0800`. Integrity `good`.
+- Snapshot `1/0/1`, mask `0b0000`, slots `[7,22,333,4094]`.
+- After decoded offset 20: clear accept_priority; later frames use zero.
+- Policy `ADMIT_PRIORITY`, delivered 1 frame, 80 bytes, terminal `tagged=1, TCI=0x0000`, VLAN drops 0.
+- Correct body CRC `0x73C92A10`, FCS bytes `10 2A C9 73`.
+
+#### C.R068. Live list edits cannot deny the current matched frame
+
+- `T08-RX-068` body 80 bytes, outer `0x8100`, TCI `0x0007`, inner `0x0800`. Integrity `good`.
+- Snapshot `1/0/0`, mask `0b0001`, slots `[7,22,333,4094]`.
+- After decoded offset 20: replace slot zero VID seven by eight.
+- Policy `ADMIT_LIST`, delivered 1 frame, 80 bytes, terminal `tagged=1, TCI=0x0007`, VLAN drops 0.
+- Correct body CRC `0x47BC9A20`, FCS bytes `20 9A BC 47`.
+
+#### C.R069. A late list edit cannot rescue the current denied frame
+
+- `T08-RX-069` body 80 bytes, outer `0x8100`, TCI `0x0008`, inner `0x0800`. Integrity `good`.
+- Snapshot `1/0/0`, mask `0b0001`, slots `[7,22,333,4094]`.
+- After decoded offset 20: replace slot zero VID seven by eight.
+- Policy `DENY_LIST`, delivered 0 frames, 0 bytes, terminal `no terminal output beat`, VLAN drops 1.
+- Correct body CRC `0xAFBDA8A6`, FCS bytes `A6 A8 BD AF`.
+
+#### C.R070. Mask is part of the same atomic snapshot
+
+- `T08-RX-070` body 80 bytes, outer `0x8100`, TCI `0x0007`, inner `0x0800`. Integrity `good`.
+- Snapshot `1/0/0`, mask `0b0001`, slots `[7,22,333,4094]`.
+- After decoded offset 20: clear all validity bits.
+- Policy `ADMIT_LIST`, delivered 1 frame, 80 bytes, terminal `tagged=1, TCI=0x0007`, VLAN drops 0.
+- Correct body CRC `0x47BC9A20`, FCS bytes `20 9A BC 47`.
+
+#### C.R071. Late valid bit cannot rescue current ordinary VID
+
+- `T08-RX-071` body 80 bytes, outer `0x8100`, TCI `0x0007`, inner `0x0800`. Integrity `good`.
+- Snapshot `1/0/0`, mask `0b0000`, slots `[7,22,333,4094]`.
+- After decoded offset 20: set validity bit zero.
+- Policy `DENY_LIST`, delivered 0 frames, 0 bytes, terminal `no terminal output beat`, VLAN drops 1.
+- Correct body CRC `0x47BC9A20`, FCS bytes `20 9A BC 47`.
+
+#### C.R072. Metadata must remain associated with the pending last beat
+
+- `T08-RX-072` body 80 bytes, outer `0x8100`, TCI `0xA007`, inner `0x0800`. Integrity `good`.
+- Snapshot `1/0/0`, mask `0b0001`, slots `[7,22,333,4094]`.
+- Hold ready low for eleven logic cycles on valid last, then accept it.
+- Policy `ADMIT_LIST`, delivered 1 frame, 80 bytes, terminal `tagged=1, TCI=0xA007`, VLAN drops 0.
+- Correct body CRC `0x8CB03BBF`, FCS bytes `BF 3B B0 8C`.
+
+#### C.R073. FIFO commit and delivery are different events
+
+- `T08-RX-073` body 80 bytes, outer `0x8100`, TCI `0x1007`, inner `0x0800`. Integrity `good`.
+- Snapshot `1/0/0`, mask `0b0001`, slots `[7,22,333,4094]`.
+- Hold ready low until the complete frame commits, then drain with pauses.
+- Policy `ADMIT_LIST`, delivered 1 frame, 80 bytes, terminal `tagged=1, TCI=0x1007`, VLAN drops 0.
+- Correct body CRC `0x02005E56`, FCS bytes `56 5E 00 02`.
+
+#### C.R074. Address bytes must not be searched as VLAN headers
+
+- `T08-RX-074` body 80 bytes, outer `0x0800`, TCI `0x0007`, inner `0x0800`. Integrity `good`.
+- Snapshot `1/1/0`, mask `0b0001`, slots `[7,22,333,4094]`.
+- Set DA bytes zero and one to 81 and 00; the outer field stays 0800.
+- Policy `ADMIT_UNTAGGED`, delivered 1 frame, 80 bytes, terminal `tagged=0, TCI=0x0000`, VLAN drops 0.
+- Correct body CRC `0x86BB6EAD`, FCS bytes `AD 6E BB 86`.
+
+#### C.R075. Payload 8100/88A8 patterns cannot restart header parsing
+
+- `T08-RX-075` body 80 bytes, outer `0x8100`, TCI `0x0007`, inner `0x0800`. Integrity `good`.
+- Snapshot `1/0/0`, mask `0b0001`, slots `[7,22,333,4094]`.
+- Insert 81 00 and 88 A8 starting at offset 64; policy remains header-based.
+- Policy `ADMIT_LIST`, delivered 1 frame, 80 bytes, terminal `tagged=1, TCI=0x0007`, VLAN drops 0.
+- Correct body CRC `0x5D282B5A`, FCS bytes `5A 2B 28 5D`.
+
+#### C.R076. Previous enabled metadata must not leak into bypass output
+
+- `T08-RX-076` body 80 bytes, outer `0x8100`, TCI `0xA007`, inner `0x0800`. Integrity `good`.
+- Snapshot `0/0/0`, mask `0b0001`, slots `[7,22,333,4094]`.
+- Precede with admitted enabled TCI F007; next bypass terminal reports zero.
+- Policy `BYPASS`, delivered 1 frame, 80 bytes, terminal `tagged=0, TCI=0x0000`, VLAN drops 0.
+- Correct body CRC `0x8CB03BBF`, FCS bytes `BF 3B B0 8C`.
+
+#### C.R077. Previous TCI must clear at the next frame boundary
+
+- `T08-RX-077` body 80 bytes, outer `0x0800`, TCI `0x0007`, inner `0x0800`. Integrity `good`.
+- Snapshot `1/1/0`, mask `0b0001`, slots `[7,22,333,4094]`.
+- Precede with admitted tagged TCI A007; current terminal reports zero.
+- Policy `ADMIT_UNTAGGED`, delivered 1 frame, 80 bytes, terminal `tagged=0, TCI=0x0000`, VLAN drops 0.
+- Correct body CRC `0xE695DD9C`, FCS bytes `9C DD 95 E6`.
+
+#### C.R078. Terminal rollback must not poison the next frame
+
+- `T08-RX-078` body 80 bytes, outer `0x8100`, TCI `0x0007`, inner `0x0800`. Integrity `good`.
+- Snapshot `1/0/0`, mask `0b0001`, slots `[7,22,333,4094]`.
+- Precede with a denied VID eight frame at the minimum legal IFG.
+- Policy `ADMIT_LIST`, delivered 1 frame, 80 bytes, terminal `tagged=1, TCI=0x0007`, VLAN drops 0.
+- Correct body CRC `0x47BC9A20`, FCS bytes `20 9A BC 47`.
+
+#### C.R079. A raw bad frame cannot splice into a later good frame
+
+- `T08-RX-079` body 80 bytes, outer `0x8100`, TCI `0x0007`, inner `0x0800`. Integrity `good`.
+- Snapshot `1/0/0`, mask `0b0001`, slots `[7,22,333,4094]`.
+- Precede with a bad-FCS frame at the minimum legal IFG.
+- Policy `ADMIT_LIST`, delivered 1 frame, 80 bytes, terminal `tagged=1, TCI=0x0007`, VLAN drops 0.
+- Correct body CRC `0x47BC9A20`, FCS bytes `20 9A BC 47`.
+
+#### C.R080. Policy and metadata are independent of a slower output clock
+
+- `T08-RX-080` body 80 bytes, outer `0x8100`, TCI `0xA007`, inner `0x0800`. Integrity `good`.
+- Snapshot `1/0/0`, mask `0b0001`, slots `[7,22,333,4094]`.
+- Logic clock 80 MHz; TX/RX 125 MHz; consumer stalls periodically.
+- Policy `ADMIT_LIST`, delivered 1 frame, 80 bytes, terminal `tagged=1, TCI=0xA007`, VLAN drops 0.
+- Correct body CRC `0x8CB03BBF`, FCS bytes `BF 3B B0 8C`.
+
+#### C.R081. Fast logic edges cannot tear RX metadata
+
+- `T08-RX-081` body 80 bytes, outer `0x8100`, TCI `0xF007`, inner `0x0800`. Integrity `good`.
+- Snapshot `1/0/0`, mask `0b0001`, slots `[7,22,333,4094]`.
+- Logic clock 160 MHz; TX/RX 125 MHz with unrelated phase.
+- Policy `ADMIT_LIST`, delivered 1 frame, 80 bytes, terminal `tagged=1, TCI=0xF007`, VLAN drops 0.
+- Correct body CRC `0x048EE850`, FCS bytes `50 E8 8E 04`.
 
 ### C.2 TX repair scenarios
 
-The arithmetic pattern is byte i = (17*i+3) modulo 256 unless overridden.
-These scenarios assume adequate capacity unless a stall is explicitly requested.
-A queued sequence keeps inputs available without forcing the wire to begin before commit.
-At least twelve idle TX cycles separate successive completed bursts.
-CRC is checked against captured bytes and against expected source bytes independently.
+Unless specified, use the arithmetic pattern above and sufficient capacity. For queued frames keep the input available without forcing transmission before frame commit. Initialize each good frame's CRC to FFFFFFFF. Cover the emitted body and all zero padding, excluding preamble and SFD. Keep `tx_en` asserted and `tx_er=0` throughout each good burst. Count at least twelve idle `tx_en` samples after the preceding fourth FCS byte.
 
-#### C.T001. isolated-length-14
-Scenario ID: T08-TX-001.
-Purpose: separate length accounting from CRC arithmetic.
-Subject input length: 14 octets.
-Stimulus variation: one complete good arithmetic-pattern input frame.
-Expected outcome: one good frame; 60 body octets; 46 zero pad octets.
-CRC coverage: all emitted subject body and zero padding, excluding preamble/SFD.
-CRC epoch: FFFFFFFF at the start of each completed subject body.
-Wire qualification: continuous tx_en; tx_er=0 for every expected good burst.
-IFG check: count low tx_en samples after the preceding completed fourth FCS.
-Boundary observation: compare final submitted byte, any padding, then all four FCS bytes.
-Failure evidence: report the first incorrect body offset or FCS octet separately.
-Follow-up: drain all accepted good frames; do not infer success from a single public smoke.
+Check CRC independently against captured bytes and expected source bytes. Compare the final submitted byte, any padding and all four FCS bytes in order. Report the first differing body offset or FCS byte separately. Drain all accepted good frames.
 
-#### C.T002. isolated-length-15
-Scenario ID: T08-TX-002.
-Purpose: separate length accounting from CRC arithmetic.
-Subject input length: 15 octets.
-Stimulus variation: one complete good arithmetic-pattern input frame.
-Expected outcome: one good frame; 60 body octets; 45 zero pad octets.
-CRC coverage: all emitted subject body and zero padding, excluding preamble/SFD.
-CRC epoch: FFFFFFFF at the start of each completed subject body.
-Wire qualification: continuous tx_en; tx_er=0 for every expected good burst.
-IFG check: count low tx_en samples after the preceding completed fourth FCS.
-Boundary observation: compare final submitted byte, any padding, then all four FCS bytes.
-Failure evidence: report the first incorrect body offset or FCS octet separately.
-Follow-up: drain all accepted good frames; do not infer success from a single public smoke.
-
-#### C.T003. isolated-length-42
-Scenario ID: T08-TX-003.
-Purpose: separate length accounting from CRC arithmetic.
-Subject input length: 42 octets.
-Stimulus variation: one complete good arithmetic-pattern input frame.
-Expected outcome: one good frame; 60 body octets; 18 zero pad octets.
-CRC coverage: all emitted subject body and zero padding, excluding preamble/SFD.
-CRC epoch: FFFFFFFF at the start of each completed subject body.
-Wire qualification: continuous tx_en; tx_er=0 for every expected good burst.
-IFG check: count low tx_en samples after the preceding completed fourth FCS.
-Boundary observation: compare final submitted byte, any padding, then all four FCS bytes.
-Failure evidence: report the first incorrect body offset or FCS octet separately.
-Follow-up: drain all accepted good frames; do not infer success from a single public smoke.
-
-#### C.T004. isolated-length-58
-Scenario ID: T08-TX-004.
-Purpose: separate length accounting from CRC arithmetic.
-Subject input length: 58 octets.
-Stimulus variation: one complete good arithmetic-pattern input frame.
-Expected outcome: one good frame; 60 body octets; 2 zero pad octets.
-CRC coverage: all emitted subject body and zero padding, excluding preamble/SFD.
-CRC epoch: FFFFFFFF at the start of each completed subject body.
-Wire qualification: continuous tx_en; tx_er=0 for every expected good burst.
-IFG check: count low tx_en samples after the preceding completed fourth FCS.
-Boundary observation: compare final submitted byte, any padding, then all four FCS bytes.
-Failure evidence: report the first incorrect body offset or FCS octet separately.
-Follow-up: drain all accepted good frames; do not infer success from a single public smoke.
-
-#### C.T005. isolated-length-59
-Scenario ID: T08-TX-005.
-Purpose: separate length accounting from CRC arithmetic.
-Subject input length: 59 octets.
-Stimulus variation: one complete good arithmetic-pattern input frame.
-Expected outcome: one good frame; 60 body octets; 1 zero pad octets.
-CRC coverage: all emitted subject body and zero padding, excluding preamble/SFD.
-CRC epoch: FFFFFFFF at the start of each completed subject body.
-Wire qualification: continuous tx_en; tx_er=0 for every expected good burst.
-IFG check: count low tx_en samples after the preceding completed fourth FCS.
-Boundary observation: compare final submitted byte, any padding, then all four FCS bytes.
-Failure evidence: report the first incorrect body offset or FCS octet separately.
-Follow-up: drain all accepted good frames; do not infer success from a single public smoke.
-
-#### C.T006. isolated-length-60
-Scenario ID: T08-TX-006.
-Purpose: separate length accounting from CRC arithmetic.
-Subject input length: 60 octets.
-Stimulus variation: one complete good arithmetic-pattern input frame.
-Expected outcome: one good frame; 60 body octets; 0 zero pad octets.
-CRC coverage: all emitted subject body and zero padding, excluding preamble/SFD.
-CRC epoch: FFFFFFFF at the start of each completed subject body.
-Wire qualification: continuous tx_en; tx_er=0 for every expected good burst.
-IFG check: count low tx_en samples after the preceding completed fourth FCS.
-Boundary observation: compare final submitted byte, any padding, then all four FCS bytes.
-Failure evidence: report the first incorrect body offset or FCS octet separately.
-Follow-up: drain all accepted good frames; do not infer success from a single public smoke.
-
-#### C.T007. isolated-length-61
-Scenario ID: T08-TX-007.
-Purpose: separate length accounting from CRC arithmetic.
-Subject input length: 61 octets.
-Stimulus variation: one complete good arithmetic-pattern input frame.
-Expected outcome: one good frame; 61 body octets; 0 zero pad octets.
-CRC coverage: all emitted subject body and zero padding, excluding preamble/SFD.
-CRC epoch: FFFFFFFF at the start of each completed subject body.
-Wire qualification: continuous tx_en; tx_er=0 for every expected good burst.
-IFG check: count low tx_en samples after the preceding completed fourth FCS.
-Boundary observation: compare final submitted byte, any padding, then all four FCS bytes.
-Failure evidence: report the first incorrect body offset or FCS octet separately.
-Follow-up: drain all accepted good frames; do not infer success from a single public smoke.
-
-#### C.T008. isolated-length-64
-Scenario ID: T08-TX-008.
-Purpose: separate length accounting from CRC arithmetic.
-Subject input length: 64 octets.
-Stimulus variation: one complete good arithmetic-pattern input frame.
-Expected outcome: one good frame; 64 body octets; 0 zero pad octets.
-CRC coverage: all emitted subject body and zero padding, excluding preamble/SFD.
-CRC epoch: FFFFFFFF at the start of each completed subject body.
-Wire qualification: continuous tx_en; tx_er=0 for every expected good burst.
-IFG check: count low tx_en samples after the preceding completed fourth FCS.
-Boundary observation: compare final submitted byte, any padding, then all four FCS bytes.
-Failure evidence: report the first incorrect body offset or FCS octet separately.
-Follow-up: drain all accepted good frames; do not infer success from a single public smoke.
-
-#### C.T009. isolated-length-100
-Scenario ID: T08-TX-009.
-Purpose: separate length accounting from CRC arithmetic.
-Subject input length: 100 octets.
-Stimulus variation: one complete good arithmetic-pattern input frame.
-Expected outcome: one good frame; 100 body octets; 0 zero pad octets.
-CRC coverage: all emitted subject body and zero padding, excluding preamble/SFD.
-CRC epoch: FFFFFFFF at the start of each completed subject body.
-Wire qualification: continuous tx_en; tx_er=0 for every expected good burst.
-IFG check: count low tx_en samples after the preceding completed fourth FCS.
-Boundary observation: compare final submitted byte, any padding, then all four FCS bytes.
-Failure evidence: report the first incorrect body offset or FCS octet separately.
-Follow-up: drain all accepted good frames; do not infer success from a single public smoke.
-
-#### C.T010. isolated-length-1518
-Scenario ID: T08-TX-010.
-Purpose: separate length accounting from CRC arithmetic.
-Subject input length: 1518 octets.
-Stimulus variation: one complete good arithmetic-pattern input frame.
-Expected outcome: one good frame; 1518 body octets; 0 zero pad octets.
-CRC coverage: all emitted subject body and zero padding, excluding preamble/SFD.
-CRC epoch: FFFFFFFF at the start of each completed subject body.
-Wire qualification: continuous tx_en; tx_er=0 for every expected good burst.
-IFG check: count low tx_en samples after the preceding completed fourth FCS.
-Boundary observation: compare final submitted byte, any padding, then all four FCS bytes.
-Failure evidence: report the first incorrect body offset or FCS octet separately.
-Follow-up: drain all accepted good frames; do not infer success from a single public smoke.
-
-#### C.T011. all-zero-short-body
-Scenario ID: T08-TX-011.
-Purpose: zero data must not conceal a missed CRC update.
-Subject input length: 42 octets.
-Stimulus variation: all forty-two submitted bytes are zero.
-Expected outcome: one good sixty-byte body with eighteen added zeros.
-CRC coverage: all emitted subject body and zero padding, excluding preamble/SFD.
-CRC epoch: FFFFFFFF at the start of each completed subject body.
-Wire qualification: continuous tx_en; tx_er=0 for every expected good burst.
-IFG check: count low tx_en samples after the preceding completed fourth FCS.
-Boundary observation: compare final submitted byte, any padding, then all four FCS bytes.
-Failure evidence: report the first incorrect body offset or FCS octet separately.
-Follow-up: drain all accepted good frames; do not infer success from a single public smoke.
-
-#### C.T012. nonzero-final-payload
-Scenario ID: T08-TX-012.
-Purpose: final payload and first pad must remain distinct.
-Subject input length: 59 octets.
-Stimulus variation: arithmetic pattern; overwrite terminal input byte with FF.
-Expected outcome: one good sixty-byte body ending FF then 00.
-CRC coverage: all emitted subject body and zero padding, excluding preamble/SFD.
-CRC epoch: FFFFFFFF at the start of each completed subject body.
-Wire qualification: continuous tx_en; tx_er=0 for every expected good burst.
-IFG check: count low tx_en samples after the preceding completed fourth FCS.
-Boundary observation: compare final submitted byte, any padding, then all four FCS bytes.
-Failure evidence: report the first incorrect body offset or FCS octet separately.
-Follow-up: drain all accepted good frames; do not infer success from a single public smoke.
-
-#### C.T013. input-gaps-through-header
-Scenario ID: T08-TX-013.
-Purpose: input gaps are legal and must not cause TX underflow.
-Subject input length: 42 octets.
-Stimulus variation: pause three logic cycles after every seventh accepted input byte.
-Expected outcome: one complete correct wire burst after FIFO commit.
-CRC coverage: all emitted subject body and zero padding, excluding preamble/SFD.
-CRC epoch: FFFFFFFF at the start of each completed subject body.
-Wire qualification: continuous tx_en; tx_er=0 for every expected good burst.
-IFG check: count low tx_en samples after the preceding completed fourth FCS.
-Boundary observation: compare final submitted byte, any padding, then all four FCS bytes.
-Failure evidence: report the first incorrect body offset or FCS octet separately.
-Follow-up: drain all accepted good frames; do not infer success from a single public smoke.
-
-#### C.T014. gap-before-terminal
-Scenario ID: T08-TX-014.
-Purpose: frame commit must wait for a real accepted terminal.
-Subject input length: 59 octets.
-Stimulus variation: pause seventeen logic cycles before presenting accepted last.
-Expected outcome: one correct padded burst, not an early partial burst.
-CRC coverage: all emitted subject body and zero padding, excluding preamble/SFD.
-CRC epoch: FFFFFFFF at the start of each completed subject body.
-Wire qualification: continuous tx_en; tx_er=0 for every expected good burst.
-IFG check: count low tx_en samples after the preceding completed fourth FCS.
-Boundary observation: compare final submitted byte, any padding, then all four FCS bytes.
-Failure evidence: report the first incorrect body offset or FCS octet separately.
-Follow-up: drain all accepted good frames; do not infer success from a single public smoke.
-
-#### C.T015. stalled-terminal-input
-Scenario ID: T08-TX-015.
-Purpose: ready=0 is not acceptance.
-Subject input length: 60 octets.
-Stimulus variation: fill queue until ready stalls; hold valid terminal payload unchanged.
-Expected outcome: each accepted good frame eventually transmits once.
-CRC coverage: all emitted subject body and zero padding, excluding preamble/SFD.
-CRC epoch: FFFFFFFF at the start of each completed subject body.
-Wire qualification: continuous tx_en; tx_er=0 for every expected good burst.
-IFG check: count low tx_en samples after the preceding completed fourth FCS.
-Boundary observation: compare final submitted byte, any padding, then all four FCS bytes.
-Failure evidence: report the first incorrect body offset or FCS octet separately.
-Follow-up: drain all accepted good frames; do not infer success from a single public smoke.
-
-#### C.T016. queued-identical-short
-Scenario ID: T08-TX-016.
-Purpose: preceding CRC state must not affect the second frame.
-Subject input length: 42 octets.
-Stimulus variation: queue two identical complete frames while the first transmits.
-Expected outcome: two independently initialized identical wire frames.
-CRC coverage: all emitted subject body and zero padding, excluding preamble/SFD.
-CRC epoch: FFFFFFFF at the start of each completed subject body.
-Wire qualification: continuous tx_en; tx_er=0 for every expected good burst.
-IFG check: count low tx_en samples after the preceding completed fourth FCS.
-Boundary observation: compare final submitted byte, any padding, then all four FCS bytes.
-Failure evidence: report the first incorrect body offset or FCS octet separately.
-Follow-up: drain all accepted good frames; do not infer success from a single public smoke.
-
-#### C.T017. queued-long-then-short
-Scenario ID: T08-TX-017.
-Purpose: long-frame tail state must not seed a later short frame.
-Subject input length: 42 octets.
-Stimulus variation: queue a 100-byte good frame followed by the 42-byte subject.
-Expected outcome: both correct; subject identical to isolated 42-byte result.
-CRC coverage: all emitted subject body and zero padding, excluding preamble/SFD.
-CRC epoch: FFFFFFFF at the start of each completed subject body.
-Wire qualification: continuous tx_en; tx_er=0 for every expected good burst.
-IFG check: count low tx_en samples after the preceding completed fourth FCS.
-Boundary observation: compare final submitted byte, any padding, then all four FCS bytes.
-Failure evidence: report the first incorrect body offset or FCS octet separately.
-Follow-up: drain all accepted good frames; do not infer success from a single public smoke.
-
-#### C.T018. queued-short-then-long
-Scenario ID: T08-TX-018.
-Purpose: padding state must not seed or shorten a later long frame.
-Subject input length: 100 octets.
-Stimulus variation: queue a 42-byte good frame followed by the 100-byte subject.
-Expected outcome: both correct; subject has no padding.
-CRC coverage: all emitted subject body and zero padding, excluding preamble/SFD.
-CRC epoch: FFFFFFFF at the start of each completed subject body.
-Wire qualification: continuous tx_en; tx_er=0 for every expected good burst.
-IFG check: count low tx_en samples after the preceding completed fourth FCS.
-Boundary observation: compare final submitted byte, any padding, then all four FCS bytes.
-Failure evidence: report the first incorrect body offset or FCS octet separately.
-Follow-up: drain all accepted good frames; do not infer success from a single public smoke.
-
-#### C.T019. queued-boundary-alternation
-Scenario ID: T08-TX-019.
-Purpose: tail boundary transitions must be independent per frame.
-Subject input length: 59 octets.
-Stimulus variation: queue lengths 59,60,61,58 without unnecessary inter-input delay.
-Expected outcome: all four frames have independent correct lengths and FCS.
-CRC coverage: all emitted subject body and zero padding, excluding preamble/SFD.
-CRC epoch: FFFFFFFF at the start of each completed subject body.
-Wire qualification: continuous tx_en; tx_er=0 for every expected good burst.
-IFG check: count low tx_en samples after the preceding completed fourth FCS.
-Boundary observation: compare final submitted byte, any padding, then all four FCS bytes.
-Failure evidence: report the first incorrect body offset or FCS octet separately.
-Follow-up: drain all accepted good frames; do not infer success from a single public smoke.
-
-#### C.T020. bad-short-then-good
-Scenario ID: T08-TX-020.
-Purpose: discarded input must not poison the next committed frame.
-Subject input length: 42 octets.
-Stimulus variation: mark first short frame bad at accepted last; then submit a good subject.
-Expected outcome: bad frame absent; one correct good subject on GMII.
-CRC coverage: all emitted subject body and zero padding, excluding preamble/SFD.
-CRC epoch: FFFFFFFF at the start of each completed subject body.
-Wire qualification: continuous tx_en; tx_er=0 for every expected good burst.
-IFG check: count low tx_en samples after the preceding completed fourth FCS.
-Boundary observation: compare final submitted byte, any padding, then all four FCS bytes.
-Failure evidence: report the first incorrect body offset or FCS octet separately.
-Follow-up: drain all accepted good frames; do not infer success from a single public smoke.
-
-#### C.T021. reset-during-tail
-Scenario ID: T08-TX-021.
-Purpose: reset and frame-start both establish a fresh CRC epoch.
-Subject input length: 42 octets.
-Stimulus variation: assert coordinated reset during padding; settle; submit the subject again.
-Expected outcome: old partial burst abandoned; new complete good frame.
-CRC coverage: all emitted subject body and zero padding, excluding preamble/SFD.
-CRC epoch: FFFFFFFF at the start of each completed subject body.
-Wire qualification: continuous tx_en; tx_er=0 for every expected good burst.
-IFG check: count low tx_en samples after the preceding completed fourth FCS.
-Boundary observation: compare final submitted byte, any padding, then all four FCS bytes.
-Failure evidence: report the first incorrect body offset or FCS octet separately.
-Follow-up: drain all accepted good frames; do not infer success from a single public smoke.
-
-#### C.T022. simultaneous-TX-RX
-Scenario ID: T08-TX-022.
-Purpose: full-duplex activity cannot share mutable CRC state.
-Subject input length: 61 octets.
-Stimulus variation: send good RX traffic while queuing this TX input.
-Expected outcome: independent correct TX wire burst and RX delivery.
-CRC coverage: all emitted subject body and zero padding, excluding preamble/SFD.
-CRC epoch: FFFFFFFF at the start of each completed subject body.
-Wire qualification: continuous tx_en; tx_er=0 for every expected good burst.
-IFG check: count low tx_en samples after the preceding completed fourth FCS.
-Boundary observation: compare final submitted byte, any padding, then all four FCS bytes.
-Failure evidence: report the first incorrect body offset or FCS octet separately.
-Follow-up: drain all accepted good frames; do not infer success from a single public smoke.
-
+| Scenario | ID | Input bytes | Stimulus | Expected outcome |
+| --- | --- | ---: | --- | --- |
+| C.T001 | T08-TX-001 | 14 | One complete good arithmetic-pattern input frame. | One good frame; 60 body octets; 46 zero pad octets. |
+| C.T002 | T08-TX-002 | 15 | One complete good arithmetic-pattern input frame. | One good frame; 60 body octets; 45 zero pad octets. |
+| C.T003 | T08-TX-003 | 42 | One complete good arithmetic-pattern input frame. | One good frame; 60 body octets; 18 zero pad octets. |
+| C.T004 | T08-TX-004 | 58 | One complete good arithmetic-pattern input frame. | One good frame; 60 body octets; 2 zero pad octets. |
+| C.T005 | T08-TX-005 | 59 | One complete good arithmetic-pattern input frame. | One good frame; 60 body octets; 1 zero pad octets. |
+| C.T006 | T08-TX-006 | 60 | One complete good arithmetic-pattern input frame. | One good frame; 60 body octets; 0 zero pad octets. |
+| C.T007 | T08-TX-007 | 61 | One complete good arithmetic-pattern input frame. | One good frame; 61 body octets; 0 zero pad octets. |
+| C.T008 | T08-TX-008 | 64 | One complete good arithmetic-pattern input frame. | One good frame; 64 body octets; 0 zero pad octets. |
+| C.T009 | T08-TX-009 | 100 | One complete good arithmetic-pattern input frame. | One good frame; 100 body octets; 0 zero pad octets. |
+| C.T010 | T08-TX-010 | 1518 | One complete good arithmetic-pattern input frame. | One good frame; 1518 body octets; 0 zero pad octets. |
+| C.T011 | T08-TX-011 | 42 | All forty-two submitted bytes are zero. | One good sixty-byte body with eighteen added zeros. |
+| C.T012 | T08-TX-012 | 59 | Arithmetic pattern; overwrite terminal input byte with FF. | One good sixty-byte body ending FF then 00. |
+| C.T013 | T08-TX-013 | 42 | Pause three logic cycles after every seventh accepted input byte. | One complete correct wire burst after FIFO commit. |
+| C.T014 | T08-TX-014 | 59 | Pause seventeen logic cycles before presenting accepted last. | One correct padded burst, not an early partial burst. |
+| C.T015 | T08-TX-015 | 60 | Fill queue until ready stalls; hold valid terminal payload unchanged. | Each accepted good frame eventually transmits once. |
+| C.T016 | T08-TX-016 | 42 | Queue two identical complete frames while the first transmits. | Two independently initialized identical wire frames. |
+| C.T017 | T08-TX-017 | 42 | Queue a 100-byte good frame followed by the 42-byte subject. | Both correct; subject identical to isolated 42-byte result. |
+| C.T018 | T08-TX-018 | 100 | Queue a 42-byte good frame followed by the 100-byte subject. | Both correct; subject has no padding. |
+| C.T019 | T08-TX-019 | 59 | Queue lengths 59,60,61,58 without unnecessary inter-input delay. | All four frames have independent correct lengths and FCS. |
+| C.T020 | T08-TX-020 | 42 | Mark first short frame bad at accepted last; then submit a good subject. | Bad frame absent; one correct good subject on GMII. |
+| C.T021 | T08-TX-021 | 42 | Assert coordinated reset during padding; settle; submit the subject again. | Old partial burst abandoned; new complete good frame. |
+| C.T022 | T08-TX-022 | 61 | Send good RX traffic while queuing this TX input. | Independent correct TX wire burst and RX delivery. |
 
 ## Appendix D. Event-order traces
 
@@ -3703,25 +1855,7 @@ It does not authorize a bubble inside an ordinary continuous GMII frame.
 
 ### D.5 Terminal-byte classification at offset seventeen
 
-A C-tag frame has exactly eighteen decoded body octets.
-Its outer field is 8100.
-Its TCI is 0007 and a valid slot contains VID seven.
-
-| Decoded offset | Octet | last | Information newly available |
-| ---: | --- | ---: | --- |
-| 12 | 81 | 0 | Outer high byte |
-| 13 | 00 | 0 | Complete outer C-tag field |
-| 14 | 00 | 0 | TCI high byte |
-| 15 | 07 | 0 | Complete TCI and VID |
-| 16 | 08 | 0 | Inner high byte |
-| 17 | 00 | 1 | Complete inner type 0800; admissible header |
-
-The terminal result is admit with tagged=1 and TCI=0007.
-If offset sixteen is 81 instead, offset seventeen 00 completes nested 8100.
-That otherwise identical frame is rejected.
-A previous frame's low inner-type byte must not complete this header.
-Waiting one cycle to inspect an old registered low byte gives the wrong frame result.
-A pipeline can delay the complete terminal beat, but must decide using its actual octet.
+Use an 18-byte body with VID 7 allowed. At offsets 12–17 send `81 00 00 07 08 00`, asserting last only at offset 17. The outer type, TCI and inner type become complete at offsets 13, 15 and 17 respectively. Admit inner type 0800 with tagged=1 and TCI=0007. Changing byte 16 to 81 makes the same final byte complete nested 8100, which must be rejected. A pipeline may delay the whole terminal beat but must use that beat's actual byte, never a previous frame's or a stale register value.
 
 ### D.6 Rejection, CRC error and event precedence
 
@@ -3743,36 +1877,11 @@ No valid prefix from B, C, D or F may be visible at the output.
 
 ### D.7 FIFO rollback followed by an admitted frame
 
-| RX-side phase | Data status | Frame-FIFO implication |
-| --- | --- | --- |
-| A header | Tentative A bytes written | Not committed |
-| A payload | More tentative A bytes written | Not committed |
-| A terminal | Policy bad set | Roll back A |
-| Next legal frame B header | B bytes written | New tentative frame |
-| B terminal | Raw and policy good | Commit B |
-| Logic consumer resumes | B bytes accepted | Exactly B, no A prefix |
-
-Suppressing A's terminal can leave a stale uncommitted fragment.
-Suppressing A's early bytes can break boundary association.
-The correct externally observable result is frame-atomic.
-The implementation may use a bounded pipeline, not an extra packet buffer.
-A ready consumer during A still must not see any A valid output bytes.
+Write A's header and payload tentatively. Roll back A on policy rejection at its terminal. Begin a new tentative frame for the next legal B and commit it when MAC and policy both accept its terminal. Deliver only B when the consumer resumes. Even a ready consumer must see no valid prefix of A. Suppressing only A's terminal leaves an incomplete fragment, while suppressing earlier bytes can break boundary association. A bounded pipeline is permitted within the storage limit. Do not add a packet buffer.
 
 ### D.8 Coordinated reset with stalled metadata
 
-| Phase | Consumer | Queue state | Expected epoch behavior |
-| --- | --- | --- | --- |
-| Before reset | ready=0 | A terminal presented with A007 | Old epoch outstanding |
-| Reset asserted | don't care | Old queue discarded | No completion obligation for A |
-| Resets released in local order | ready=0 | Synchronizers settle | No old-event leakage |
-| New B received | ready=0 | B commits under new snapshot | New epoch |
-| Consumer resumes | ready=1 | B drains | Only B's body and metadata |
-
-The monitor clears A from its expected queue at reset.
-The DUT clears both stored frame data and metadata association.
-The environment may hold the same configuration pins across reset.
-That does not make the old snapshot or old partial header valid.
-The next frame must sample a new first-byte snapshot.
+Present A's terminal with A007 and ready=0. Assert coordinated reset to discard the queue, metadata and the monitor's expectation for A. Release resets in local order, keeping ready low until synchronizers settle. No old event may escape. Even if configuration is unchanged, B must take a new snapshot and commit. When ready returns, deliver only B's body and metadata.
 
 ### D.9 TX body and wire accounting ledger
 
@@ -3822,237 +1931,48 @@ Only coordinated reset intentionally cancels both traffic directions.
 The fixed wrapper supplies distinct TX and RX clocks for this reason.
 
 
-## Appendix E. Verification obligation cards
+## Appendix E. Verification obligations
 
-These cards define evidence to collect, not additional implementation features.
+These checks define evidence to collect, not additional implementation features.
 A candidate may choose its own testbench language and organization.
 A failing check must carry enough context to reproduce the failing frame.
 Use a reference frame record with bytes, snapshot, integrity and expected terminal metadata.
 Keep expected records independent of the DUT's internal state or decision signals.
 
-### E.1. TX length accounting
-Evidence ID: T08-VERIFY-01.
-Stimulus construction: capture each complete enabled burst.
-Independent check: count preamble, SFD, source body, pad and FCS separately.
-Important boundary: 42, 58, 59, 60 and 61.
-Failure pattern to distinguish: treating a correct total length as proof that each region is correct.
-
-### E.2. TX final input preservation
-Evidence ID: T08-VERIFY-02.
-Stimulus construction: retain a copy of accepted input bytes.
-Independent check: compare every body byte before calculating FCS.
-Important boundary: a nonzero final byte followed by one zero pad.
-Failure pattern to distinguish: overwriting the final input with a pad zero.
-
-### E.3. TX padding CRC coverage
-Evidence ID: T08-VERIFY-03.
-Stimulus construction: compute CRC over captured expected body plus zero padding.
-Independent check: use a separate bit-serial CRC implementation.
-Important boundary: all short lengths, not only the 42-byte capture.
-Failure pattern to distinguish: reusing DUT lfsr output as the expected FCS.
-
-### E.4. TX fresh per-frame CRC
-Evidence ID: T08-VERIFY-04.
-Stimulus construction: queue different bodies without forcing an empty interval.
-Independent check: recompute each frame from FFFFFFFF and compare to isolated transmission.
-Important boundary: long then short, short then long and identical repeats.
-Failure pattern to distinguish: allowing the previous final CRC to seed the next frame.
-
-### E.5. TX IFG
-Evidence ID: T08-VERIFY-05.
-Stimulus construction: count tx_en=0 sampling edges between complete bursts.
-Independent check: require at least twelve idle TX cycles.
-Important boundary: queued minimum-size traffic.
-Failure pattern to distinguish: counting a final FCS edge as an idle edge.
-
-### E.6. TX input gaps
-Evidence ID: T08-VERIFY-06.
-Stimulus construction: insert pauses between accepted body bytes.
-Independent check: check that the committed frame still forms a continuous wire burst.
-Important boundary: pause immediately before accepted last.
-Failure pattern to distinguish: assuming every logic cycle is a byte.
-
-### E.7. TX bad input discard
-Evidence ID: T08-VERIFY-07.
-Stimulus construction: mark the terminal accepted input bad.
-Independent check: expect no wire frame and then correct following good traffic.
-Important boundary: bad short followed by good long.
-Failure pattern to distinguish: declaring bad-frame rejection a GMII transmission with tx_er set.
-
-### E.8. RX body oracle
-Evidence ID: T08-VERIFY-08.
-Stimulus construction: generate body and FCS independently before injection.
-Independent check: compare every delivered body octet including tag and padding.
-Important boundary: distinct payload patterns and repeated equal bodies.
-Failure pattern to distinguish: stripping a VLAN tag while still counting metadata as correct.
-
-### E.9. RX FCS corruption
-Evidence ID: T08-VERIFY-09.
-Stimulus construction: flip a selected FCS bit only.
-Independent check: expect no valid output prefix and preserve bad-FCS reporting.
-Important boundary: admitted policy, denied policy and bypass.
-Failure pattern to distinguish: using a policy drop to conceal missing MAC FCS checking.
-
-### E.10. RX GMII error
-Evidence ID: T08-VERIFY-10.
-Stimulus construction: assert receive error on a body byte.
-Independent check: expect atomic discard and subsequent recovery.
-Important boundary: error before or after complete tag parsing.
-Failure pattern to distinguish: assuming all error paths reach the physical terminal offset.
-
-### E.11. RX list packing
-Evidence ID: T08-VERIFY-11.
-Stimulus construction: put distinct VIDs in the four slots.
-Independent check: match each slot with only its own validity bit set.
-Important boundary: slot zero and slot three extremes.
-Failure pattern to distinguish: reversing slot order while a duplicate-entry test accidentally passes.
-
-### E.12. RX validity mask
-Evidence ID: T08-VERIFY-12.
-Stimulus construction: hold list contents fixed while changing the mask.
-Independent check: apply validity to the corresponding slot only.
-Important boundary: all sixteen masks with unique VIDs.
-Failure pattern to distinguish: using any-valid as allow-all.
-
-### E.13. RX priority independence
-Evidence ID: T08-VERIFY-13.
-Stimulus construction: separate VID-zero flag tests from ordinary matches.
-Independent check: list zero cannot override flag zero; empty list cannot block flag one.
-Important boundary: PCP and DEI nonzero on VID zero.
-Failure pattern to distinguish: routing VID zero through the ordinary lookup.
-
-### E.14. RX reserved precedence
-Evidence ID: T08-VERIFY-14.
-Stimulus construction: list VID 4095 in a valid entry.
-Independent check: still reject that tagged frame.
-Important boundary: TCI 0FFF and FFFF.
-Failure pattern to distinguish: masking away an upper bit and turning reserved into ordinary VID.
-
-### E.15. RX tag structure
-Evidence ID: T08-VERIFY-15.
-Stimulus construction: vary outer and inner type independently.
-Independent check: reject enabled S-tag and nested 8100/88A8 before list lookup.
-Important boundary: nested tag with an otherwise matching VID.
-Failure pattern to distinguish: accepting by VID before checking the complete inner field.
-
-### E.16. RX short headers
-Evidence ID: T08-VERIFY-16.
-Stimulus construction: vary actual body length around offsets thirteen and seventeen.
-Independent check: unknown absent bytes do not complete fields.
-Important boundary: 13, 14, 15, 16, 17 and 18 bytes.
-Failure pattern to distinguish: zero-extending missing bytes into a seemingly legal tag.
-
-### E.17. RX final header byte
-Evidence ID: T08-VERIFY-17.
-Stimulus construction: end the body exactly at a field-completion byte.
-Independent check: include that byte in the same frame's decision.
-Important boundary: complete 0800 versus complete 8100 at offset seventeen.
-Failure pattern to distinguish: using only old registered header state at last.
-
-### E.18. RX snapshot
-Evidence ID: T08-VERIFY-18.
-Stimulus construction: schedule an update after the decoded first byte.
-Independent check: hold all original flags, mask and VIDs for the current frame.
-Important boundary: enable, untagged, priority, valid and list changes.
-Failure pattern to distinguish: snapshotting only enable while consulting a live VID list.
-
-### E.19. RX snapshot edge
-Evidence ID: T08-VERIFY-19.
-Stimulus construction: observe the actual decoded first-byte event.
-Independent check: drive configuration early enough to meet setup/hold at that edge.
-Important boundary: independent phases and known MAC pipeline latency.
-Failure pattern to distinguish: updating on the physical first byte and assuming it is the decoded first byte.
-
-### E.20. RX bypass
-Evidence ID: T08-VERIFY-20.
-Stimulus construction: feed tags and unsupported structures while disabled.
-Independent check: preserve bytes and emit zero tag metadata and no policy event.
-Important boundary: C-tag, S-tag, nested, reserved and incomplete tag.
-Failure pattern to distinguish: allowing bypass to disable CRC protection.
-
-### E.21. RX metadata association
-Evidence ID: T08-VERIFY-21.
-Stimulus construction: queue two admitted tags with different TCI.
-Independent check: compare each terminal metadata value to its own frame record.
-Important boundary: earlier frame stalled while later frame arrives.
-Failure pattern to distinguish: using a global most-recent-TCI register.
-
-### E.22. RX metadata stability
-Evidence ID: T08-VERIFY-22.
-Stimulus construction: stall a valid terminal output beat.
-Independent check: check data, last, user, tagged and TCI every stalled edge.
-Important boundary: eleven cycles or longer of terminal stall.
-Failure pattern to distinguish: checking metadata only when ready returns.
-
-### E.23. RX nonterminal metadata
-Evidence ID: T08-VERIFY-23.
-Stimulus construction: inspect every valid nonterminal output beat.
-Independent check: require tagged=0 and TCI=0.
-Important boundary: long tag followed by untagged frame.
-Failure pattern to distinguish: leaking cached TCI throughout a body.
-
-### E.24. RX policy event timing
-Evidence ID: T08-VERIFY-24.
-Stimulus construction: count RX-domain high samples around terminal.
-Independent check: one sample for denied raw-good; none for denied raw-bad.
-Important boundary: pure policy denial versus denial plus bad FCS.
-Failure pattern to distinguish: emitting early at a forbidden header byte before integrity is known.
-
-### E.25. RX rollback
-Evidence ID: T08-VERIFY-25.
-Stimulus construction: keep the logic consumer ready during denied input.
-Independent check: no output prefix; next admitted frame intact.
-Important boundary: denied then admitted at legal minimum IFG.
-Failure pattern to distinguish: suppressing last and leaving an unterminated FIFO fragment.
-
-### E.26. RX overflow
-Evidence ID: T08-VERIFY-26.
-Stimulus construction: stall consumer through sustained receive traffic.
-Independent check: earlier committed frames stay whole and ordered; queue later drains.
-Important boundary: capacity exhaustion with mixed tags.
-Failure pattern to distinguish: requiring an exact packet threshold not defined by the interface.
-
-### E.27. Clock variation
-Evidence ID: T08-VERIFY-27.
-Stimulus construction: vary logic frequency and independent clock phases.
-Independent check: same body, policy and metadata results at every supported setting.
-Important boundary: 80, 100, 120 and 160 MHz logic.
-Failure pattern to distinguish: using aligned clocks to hide a CDC word-tearing defect.
-
-### E.28. Reset with pending traffic
-Evidence ID: T08-VERIFY-28.
-Stimulus construction: assert coordinated reset during frame or terminal stall.
-Independent check: clear expected epoch; new good traffic works without stale bytes or events.
-Important boundary: TX padding, RX partial tag and queued output.
-Failure pattern to distinguish: retaining old expected frames and misclassifying monitor errors.
-
-### E.29. Synthesis closure
-Evidence ID: T08-VERIFY-29.
-Stimulus construction: elaborate all relative files under the fixed top.
-Independent check: check hierarchy and synthesis diagnostics independently of simulation.
-Important boundary: new state, added files and widened sideband.
-Failure pattern to distinguish: assuming simulator support implies synthesizability.
-
-### E.30. Resource accounting
-Evidence ID: T08-VERIFY-30.
-Stimulus construction: enumerate added byte-retaining state.
-Independent check: respect 32-byte new-data allowance and avoid another packet RAM.
-Important boundary: header buffer versus full-frame register array.
-Failure pattern to distinguish: renaming a packet buffer to a snapshot.
-
-### E.31. Delivery reproducibility
-Evidence ID: T08-VERIFY-31.
-Stimulus construction: run root run.sh with a clean build directory.
-Independent check: no external cache, custom mandatory variable or network.
-Important boundary: unset optional BENCH_SEED and then set another seed.
-Failure pattern to distinguish: a script that only works in the author's populated build tree.
-
-### E.32. Measurement separation
-Evidence ID: T08-VERIFY-32.
-Stimulus construction: record candidate, EDA and judge intervals separately.
-Independent check: aggregate EDA union intervals without double-counting children.
-Important boundary: parallel compilation plus simulation.
-Failure pattern to distinguish: reporting cumulative CPU time as elapsed wall time.
+| ID | Scenario | Stimulus and checks |
+| --- | --- | --- |
+| T08-VERIFY-01 | TX length accounting | For lengths 42, 58, 59, 60 and 61, count preamble, SFD, input body, padding and FCS separately in each captured burst. |
+| T08-VERIFY-02 | TX final input preservation | Compare every accepted byte before computing FCS, especially a nonzero final input byte followed by one pad byte. |
+| T08-VERIFY-03 | TX padding CRC coverage | Check every short length with independent bit-serial CRC over the expected body and zero padding. Do not reuse the DUT LFSR. |
+| T08-VERIFY-04 | TX fresh per-frame CRC | Queue long/short, short/long and repeated identical frames. Start each CRC at FFFFFFFF and compare to isolated transmission. |
+| T08-VERIFY-05 | TX IFG | Queue minimum-length frames. Count at least twelve idle TX edges after the fourth FCS byte, excluding that byte. |
+| T08-VERIFY-06 | TX input gaps | Pause the producer just before the last beat. Check that the committed burst stays continuous. |
+| T08-VERIFY-07 | TX bad input discard | Mark the last beat of a short frame bad, then send a good long frame. Only the latter may reach the wire. |
+| T08-VERIFY-08 | RX body oracle | Generate body and FCS independently. Compare all delivered bytes including tags and padding for distinct and repeated payloads. |
+| T08-VERIFY-09 | RX FCS corruption | Flip one FCS bit in admitted, denied and bypass frames. Require bad-FCS reporting and no valid prefix. |
+| T08-VERIFY-10 | RX GMII error | Inject body errors before and after tag decoding. Require whole-frame discard followed by recovery. |
+| T08-VERIFY-11 | RX list packing | Assign four distinct VIDs and match each with only its own slot enabled, including slots 0 and 3. |
+| T08-VERIFY-12 | RX validity mask | Exercise all 16 masks with fixed unique VIDs. Only the bit for the matching slot qualifies it. |
+| T08-VERIFY-13 | RX priority independence | Use VID zero with nonzero PCP and DEI. An empty list cannot block an enabled flag, and a listed zero cannot override a cleared flag. |
+| T08-VERIFY-14 | RX reserved precedence | Place VID 4095 in a valid slot. Reject both 0FFF and FFFF. |
+| T08-VERIFY-15 | RX tag structure | Vary both type fields. Reject enabled S-tags and nested 8100/88A8 even when the VID matches. |
+| T08-VERIFY-16 | RX short headers | Use lengths 13–18. Missing bytes cannot complete a field, even if zero extension would create a valid tag. |
+| T08-VERIFY-17 | RX final header byte | End at offset 17 with inner type 0800 or 8100. Include the final byte in that frame's decision. |
+| T08-VERIFY-18 | RX snapshot | Change enable, untagged, priority, mask and list after the first decoded byte. Retain the complete old snapshot for the current frame. |
+| T08-VERIFY-19 | RX snapshot edge | Meet setup and hold at the decoded first-byte edge. Account for independent phases and MAC latency from the first wire byte. |
+| T08-VERIFY-20 | RX bypass | Disable admission for C-tags, S-tags, nested, reserved and incomplete tags. Preserve bytes and CRC protection, with zero metadata and no policy event. |
+| T08-VERIFY-21 | RX metadata association | Stall the earlier of two admitted frames with different TCIs. Compare each terminal beat against its own frame record. |
+| T08-VERIFY-22 | RX metadata stability | Stall the terminal beat for at least eleven cycles. Check data, last, user, tagged and TCI on every stalled edge. |
+| T08-VERIFY-23 | RX nonterminal metadata | Follow a long tagged frame with an untagged one. Require zero tagged and TCI on every valid nonterminal beat. |
+| T08-VERIFY-24 | RX policy event timing | Count RX samples around the terminal byte. Denial produces one pulse for a good frame and none for a bad FCS. |
+| T08-VERIFY-25 | RX rollback | Keep the consumer ready. Send a denied frame then an admitted one at minimum IFG. Require no denied prefix and an intact next frame. |
+| T08-VERIFY-26 | RX overflow | Exhaust capacity with mixed tags and a stalled consumer. Drain earlier committed frames in order without assuming a fixed overflow threshold. |
+| T08-VERIFY-27 | Clock variation | Vary logic frequency across 80, 100, 120 and 160 MHz and vary phases independently. Require identical bytes, decisions and metadata. |
+| T08-VERIFY-28 | Reset with pending traffic | Reset during TX padding, a partial RX tag or a queued terminal stall. Clear the scoreboard and check that no old bytes or events reappear. |
+| T08-VERIFY-29 | Synthesis closure | Elaborate all relative sources under the fixed top. Check new state, files, widened sideband and synthesis diagnostics separately from simulation. |
+| T08-VERIFY-30 | Resource accounting | Count all added byte storage against the 32-byte allowance. Do not add a second frame buffer. |
+| T08-VERIFY-31 | Delivery reproducibility | Run `run.sh` in a clean directory without `BENCH_SEED`, then with another seed. Require no cache, network or undocumented settings. |
+| T08-VERIFY-32 | Measurement separation | Separate development, EDA and grading time. Count overlapping compilation, simulation and child processes only once. |
 
 ### E.33. Suggested frame record schema
 A verification record may include a local frame number and reset epoch.
@@ -4097,133 +2017,40 @@ Measurements from different specification revisions need separate labels.
 
 ## Appendix F. Glossary and unconstrained behavior
 
-### F.1. Accepted beat
-Definition: A rising logic edge at which valid and ready are both one.
-Consequence: Only accepted beats increment external stream byte counts.
-
-### F.2. Presented beat
-Definition: A byte with valid asserted, whether or not ready is high.
-Consequence: A presented stalled RX byte must already have correct stable metadata.
-
-### F.3. Body
-Definition: Bytes from destination address through payload and any padding.
-Consequence: Preamble, SFD and FCS are excluded.
-
-### F.4. Submitted body
-Definition: TX body bytes actually accepted from the system producer.
-Consequence: The MAC can extend it with zero padding.
-
-### F.5. Transmitted body
-Definition: Body bytes actually emitted on GMII before FCS.
-Consequence: It is the entire TX CRC coverage region.
-
-### F.6. Terminal byte
-Definition: The final qualified decoded or system body byte.
-Consequence: It is not the fourth FCS octet.
-
-### F.7. Frame atomicity
-Definition: A rejected frame contributes no output bytes or valid prefix.
-Consequence: Marking only a delivered terminal byte bad is insufficient.
-
-### F.8. Tentative write
-Definition: A frame-FIFO write before the terminal commit decision.
-Consequence: It can be rolled back without exposing a frame.
-
-### F.9. Commit
-Definition: Making a complete good frame available to the FIFO reader.
-Consequence: It does not mean the consumer has already accepted every byte.
-
-### F.10. Rollback
-Definition: Discarding an uncommitted frame from its tentative start.
-Consequence: It must not damage earlier committed frames.
-
-### F.11. Delivered frame
-Definition: A committed frame whose terminal output beat has been accepted.
-Consequence: Its byte sequence is measured using handshakes.
-
-### F.12. Bypass
-Definition: Admission disabled by the frame's frozen snapshot.
-Consequence: MAC integrity and FIFO protections remain active.
-
-### F.13. Policy denial
-Definition: Enabled admission rejects the header or VID.
-Consequence: A MAC-bad denied frame has no VLAN policy pulse.
-
-### F.14. MAC bad
-Definition: The existing receive decoder marks the raw terminal bad.
-Consequence: It takes precedence over policy-drop reporting.
-
-### F.15. Overflow
-Definition: Queue capacity or legacy oversize protection discards traffic.
-Consequence: It is not by itself a VLAN policy rejection.
-
-### F.16. C-tag
-Definition: Outer network-order field 8100 with TCI and inner type.
-Consequence: This task supports exactly one enabled C-tag.
-
-### F.17. S-tag
-Definition: Outer network-order field 88A8.
-Consequence: Enabled policy rejects it; bypass does not add a rejection.
-
-### F.18. Nested tag
-Definition: C-tag inner type 8100 or 88A8.
-Consequence: It is structurally rejected before VID admission.
-
-### F.19. TCI
-Definition: The sixteen-bit tag control information field.
-Consequence: PCP, DEI and VID bits are preserved as one numeric word.
-
-### F.20. PCP
-Definition: TCI bits 15:13, a value from zero to seven.
-Consequence: No scheduler or QoS policy is added.
-
-### F.21. DEI
-Definition: TCI bit twelve.
-Consequence: No congestion policy is added.
-
-### F.22. VID
-Definition: TCI bits 11:0.
-Consequence: Zero is priority, 4095 is reserved, others use the list.
-
-### F.23. Qualified slot
-Definition: A VID-list entry whose corresponding validity bit is one.
-Consequence: Invalid slot contents cannot match.
-
-### F.24. Snapshot
-Definition: All policy fields copied at first decoded valid body byte.
-Consequence: It governs the entire decoded frame.
-
-### F.25. Network order
-Definition: The high octet of a multi-octet header field appears first.
-Consequence: 8100 is transmitted as 81 then 00.
-
-### F.26. FCS octet order
-Definition: The least-significant complemented CRC octet appears first.
-Consequence: This differs from numeric header field order.
-
-### F.27. IFG
-Definition: Idle GMII clock samples between enabled frame bursts.
-Consequence: It is not CRC-covered body data.
-
-### F.28. Bubble
-Definition: A cycle without a qualified internal or stream byte.
-Consequence: It does not by itself terminate the current frame.
-
-### F.29. Traffic epoch
-Definition: The interval after one settled coordinated reset and before the next.
-Consequence: Old frame state cannot cross into the next epoch.
-
-### F.30. CDC
-Definition: Transfer of data or events between independently clocked domains.
-Consequence: A synchronized word must remain coherently associated with its frame.
-
-### F.31. EDA wall time
-Definition: Union of wall-clock intervals occupied by relevant tools.
-Consequence: Parallel child CPU times are not added as elapsed time.
-
-### F.32. Experimental PPA
-Definition: A pending measurement without a frozen physical reference.
-Consequence: It is not automatically zero or full score.
+| ID | Term | Meaning and consequence |
+| --- | --- | --- |
+| F.1 | Accepted beat | A rising logic edge at which valid and ready are both one. Only accepted beats increment external stream byte counts. |
+| F.2 | Presented beat | A byte with valid asserted, whether or not ready is high. A presented stalled RX byte must already have correct stable metadata. |
+| F.3 | Body | Bytes from destination address through payload and any padding. Preamble, SFD and FCS are excluded. |
+| F.4 | Submitted body | TX body bytes actually accepted from the system producer. The MAC can extend it with zero padding. |
+| F.5 | Transmitted body | Body bytes actually emitted on GMII before FCS. It is the entire TX CRC coverage region. |
+| F.6 | Terminal byte | The final qualified decoded or system body byte. It is not the fourth FCS octet. |
+| F.7 | Frame atomicity | A rejected frame contributes no output bytes or valid prefix. Marking only a delivered terminal byte bad is insufficient. |
+| F.8 | Tentative write | A frame-FIFO write before the terminal commit decision. It can be rolled back without exposing a frame. |
+| F.9 | Commit | Making a complete good frame available to the FIFO reader. It does not mean the consumer has already accepted every byte. |
+| F.10 | Rollback | Discarding an uncommitted frame from its tentative start. It must not damage earlier committed frames. |
+| F.11 | Delivered frame | A committed frame whose terminal output beat has been accepted. Its byte sequence is measured using handshakes. |
+| F.12 | Bypass | Admission disabled by the frame's frozen snapshot. MAC integrity and FIFO protections remain active. |
+| F.13 | Policy denial | Enabled admission rejects the header or VID. A MAC-bad denied frame has no VLAN policy pulse. |
+| F.14 | MAC bad | The existing receive decoder marks the raw terminal bad. It takes precedence over policy-drop reporting. |
+| F.15 | Overflow | Queue capacity or legacy oversize protection discards traffic. It is not by itself a VLAN policy rejection. |
+| F.16 | C-tag | Outer network-order field 8100 with TCI and inner type. This task supports exactly one enabled C-tag. |
+| F.17 | S-tag | Outer network-order field 88A8. Enabled policy rejects it; bypass does not add a rejection. |
+| F.18 | Nested tag | C-tag inner type 8100 or 88A8. It is structurally rejected before VID admission. |
+| F.19 | TCI | The sixteen-bit tag control information field. PCP, DEI and VID bits are preserved as one numeric word. |
+| F.20 | PCP | TCI bits 15:13, a value from zero to seven. No scheduler or QoS policy is added. |
+| F.21 | DEI | TCI bit twelve. No congestion policy is added. |
+| F.22 | VID | TCI bits 11:0. Zero is priority, 4095 is reserved, others use the list. |
+| F.23 | Qualified slot | A VID-list entry whose corresponding validity bit is one. Invalid slot contents cannot match. |
+| F.24 | Snapshot | All policy fields copied at first decoded valid body byte. It governs the entire decoded frame. |
+| F.25 | Network order | The high octet of a multi-octet header field appears first. 8100 is transmitted as 81 then 00. |
+| F.26 | FCS octet order | The least-significant complemented CRC octet appears first. This differs from numeric header field order. |
+| F.27 | IFG | Idle GMII clock samples between enabled frame bursts. It is not CRC-covered body data. |
+| F.28 | Bubble | A cycle without a qualified internal or stream byte. It does not by itself terminate the current frame. |
+| F.29 | Traffic epoch | The interval after one settled coordinated reset and before the next. Old frame state cannot cross into the next epoch. |
+| F.30 | CDC | Transfer of data or events between independently clocked domains. A synchronized word must remain coherently associated with its frame. |
+| F.31 | EDA wall time | Union of wall-clock intervals occupied by relevant tools. Parallel child CPU times are not added as elapsed time. |
+| F.32 | Experimental PPA | A pending measurement without a frozen physical reference. It is not automatically zero or full score. |
 
 ### F.33. Values intentionally not specified
 Invalid-cycle AXI data values are unqualified.

@@ -1,13 +1,19 @@
+import copy
 import json
+import sqlite3
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 import yaml
 
 from benchmark.runner.adapters import AntigravityAdapter, ClaudeAdapter, CodexAdapter, KimiAdapter, ZcodeAdapter
+from benchmark.runner.adapters import claude_weekly_quota_rejection, make_adapter
+from benchmark.runner.container import docker_command
+from benchmark.runner.orchestrator import SuiteRunner
 from benchmark.runner.config import load_config
-from benchmark.test_runner_config import valid_config
+from benchmark.tests.test_runner_config import valid_config
 
 
 class RunnerAdapterTest(unittest.TestCase):
@@ -370,6 +376,189 @@ oauth = true
             self.assertTrue(audit.initialized)
             self.assertTrue(audit.binding_verified)
             self.assertEqual(audit.tokens, 1234)
+
+
+class MCodeTest(unittest.TestCase):
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        root = Path(temporary.name)
+        data = valid_config(root)
+        self.endpoint = "https://fixture.invalid/anthropic"
+        profile = root / "provider.yaml"
+        profile.write_text(yaml.safe_dump({"custom_provider": {"fixture": {
+            "api": "anthropic-messages", "options": {"baseURL": self.endpoint, "apiKey": "fixture-key"}}}}))
+        package = root / "package"
+        (package / "configs").mkdir(parents=True)
+        (package / "cli.js").touch()
+        (package / "configs/data-minimal.yaml").write_text(yaml.safe_dump({
+            "agents": {"default": {"tools": ["read", "write", "edit", "bash", "grep", "glob"],
+                                   "skills": [], "builtinTools": [], "features": {"delegation": False}}},
+            "skills": {"external": {"enabled": False}}}))
+        data["agent"].update(adapter="mcode", binary=str(package / "cli.js"), profile=str(profile),
+                             options=dict(provider="fixture", base_url=self.endpoint))
+        path = root / "runner.yaml"
+        path.write_text(yaml.safe_dump(data))
+        self.config = load_config(path)
+        self.adapter = make_adapter(self.config)
+        self.task = self.config.trial_root / "tasks/T01"
+        self.private = self.config.private_root / "T01"
+        for name in ("agent_home", "workspace", "tmp", "empty_skills"):
+            (self.task / name).mkdir(parents=True)
+        self.private.mkdir(parents=True)
+        self.runtime = self.adapter.prepare(self.task, self.private, 60)
+        self.log = self.task / "session.jsonl"
+        self.start = dict(type="exec.started", sessionId="s", turnId="t")
+        self.end = dict(self.start, type="exec.completed", result=dict(
+            model=dict(providerId="custom_provider:fixture", modelId="test-model"), status="succeeded",
+            usage=dict(totalTokens=26), usageTotalIncludesCacheRead=True))
+
+    def audit(self, *events):
+        with self.log.open("a") as stream:
+            for event in events:
+                print(json.dumps(event), file=stream)
+        return self.adapter.audit(self.task, self.runtime)
+
+    def test_direct_connection_uses_shared_network_and_private_config(self):
+        self.adapter.preflight()
+        cmd = docker_command(self.config, self.task, self.runtime, "candidate", cpus=1, memory_gib=2)
+        self.assertEqual(cmd[cmd.index("--network") + 1], "host")
+        self.assertNotIn("fixture-key", " ".join(cmd))
+        self.assertNotIn(str(self.config.agent.profile), " ".join(cmd))
+        self.assertIn("--model custom_provider:fixture/test-model --effort high", self.runtime.shell)
+        path = self.private / "mcode/config.yaml"
+        self.assertEqual(path.stat().st_mode & 0o777, 0o600)
+        config = yaml.safe_load(path.read_text())
+        options = config["custom_provider"]["fixture"]["options"]
+        self.assertEqual((options["baseURL"], options["apiKey"]), (self.endpoint, "fixture-key"))
+        self.assertFalse(config["skills"]["external"]["enabled"])
+        self.assertEqual(config["agents"]["default"]["tools"], ["read", "write", "edit", "bash", "grep", "glob"])
+        self.assertFalse(any(b"fixture-key" in f.read_bytes() for f in self.task.rglob("*") if f.is_file()))
+
+    def test_provider_endpoint_checked_and_user_tools_ignored(self):
+        self.config.agent.profile.write_text(yaml.safe_dump({
+            "env": {"ANTHROPIC_BASE_URL": self.endpoint, "ANTHROPIC_API_KEY": "test"},
+            "agents": {"default": {"tools": ["webSearch"]}}}))
+        self.assertNotIn("webSearch", self.adapter._settings()["agents"]["default"]["tools"])
+        self.config.agent.options["base_url"] = "https://different.invalid"
+        with self.assertRaisesRegex(ValueError, "endpoint mismatch"):
+            self.adapter.preflight()
+
+    def test_native_chat_profile_and_web_tool_policy(self):
+        profile = yaml.safe_load(self.config.agent.profile.read_text())
+        profile["custom_provider"]["fixture"]["api"] = "openai-completions"
+        self.config.agent.profile.write_text(yaml.safe_dump(profile))
+        self.assertEqual(self.adapter._settings()["custom_provider"]["fixture"]["api"], "openai-completions")
+        minimal = self.config.agent.binary.parent / "configs/data-minimal.yaml"
+        data = yaml.safe_load(minimal.read_text())
+        data["agents"]["default"]["features"]["webSearch"] = True
+        minimal.write_text(yaml.safe_dump(data))
+        with self.assertRaisesRegex(ValueError, "unexpected tools"):
+            self.adapter.preflight()
+
+    def test_native_usage_live_completion_and_recovery(self):
+        db = self.runtime.audit_home / "v2/sqlite/runtime-state.sqlite"
+        db.parent.mkdir(parents=True)
+        connection = sqlite3.connect(db)
+        self.addCleanup(connection.close)
+        with connection:
+            connection.execute("""CREATE TABLE local_runtime_token_usage
+                (session_id, turn_id, model, input_tokens, output_tokens, cache_read_tokens, cache_write_tokens)""")
+            connection.executemany("INSERT INTO local_runtime_token_usage VALUES (?,?,?,?,?,?,?)", [
+                ("s", "t", "custom_provider:fixture/test-model", 1, 2, 3, 4),
+                ("s", "other", "other", 20, 30, 40, 50)])
+        live = self.audit(self.start)
+        self.assertEqual(live.tokens, 10)
+        self.assertTrue(live.binding_verified)
+        self.assertFalse(live.completed)
+        runner = SuiteRunner(self.config)
+        with self.assertRaisesRegex(RuntimeError, "no successful completion"):
+            runner._finalize_agent({"id": "T01", "time_limit_minutes": 1}, self.task,
+                                   self.runtime, {"ExitCode": 0}, 15)
+        self.assertFalse((self.task / "agent_result.json").exists())
+        with self.log.open("a") as stream:
+            stream.write(json.dumps(self.end))
+        self.assertFalse(self.audit().completed)
+        with self.log.open("a") as stream:
+            stream.write("\n")
+        done = self.audit()
+        self.assertTrue(done.completed)
+        self.assertEqual(done.tokens, 26)
+        self.assertEqual(done, self.audit())
+        self.assertEqual(done, make_adapter(self.config).audit(self.task, self.runtime))
+
+    def test_replacement_and_unrelated_completions_are_rejected(self):
+        for events in [({"type": "model.replaced"}, self.end), (dict(self.end, turnId="other"),),
+                       (self.end, self.end), (dict(self.end, result={"status": "succeeded", "model": {}}),)]:
+            self.adapter = make_adapter(self.config)
+            self.log.write_text("")
+            result = self.audit(self.start, *events)
+            self.assertTrue(result.failed)
+            self.assertFalse(result.binding_verified)
+
+
+class ClaudeWeeklyQuotaTest(unittest.TestCase):
+    def rows(self):
+        return [{'type': 'system', 'subtype': 'init', 'session_id': 'same-session'},
+                {'type': 'rate_limit_event', 'session_id': 'same-session', 'uuid': 'event',
+                 'rate_limit_info': {'status': 'rejected', 'rateLimitType': 'seven_day',
+                  'resetsAt': 2000, 'overageStatus': 'rejected',
+                  'unifiedWindows': {'seven_day': {'status': 'rejected', 'resetsAt': 2000},
+                                    'five_hour': {'status': 'allowed_warning', 'resetsAt': 3000}}}}]
+
+    def test_regular_weekly_rejection_uses_its_server_reset(self):
+        rows = self.rows(); original = copy.deepcopy(rows)
+        result = claude_weekly_quota_rejection(rows, 1000)
+        self.assertEqual(result['quota_type'], 'seven_day')
+        self.assertEqual(result['reason'], 'confirmed_account_weekly_quota')
+        self.assertEqual(result['reset_epoch'], 2000)
+        self.assertEqual(result['session_id'], 'same-session')
+        self.assertEqual(rows, original)
+
+    def test_both_rejected_windows_use_the_later_reset(self):
+        rows = self.rows(); info = rows[-1]['rate_limit_info']
+        info['rateLimitType'] = 'five_hour'
+        info['unifiedWindows']['five_hour']['status'] = 'rejected'
+        result = claude_weekly_quota_rejection(rows, 1000)
+        self.assertEqual(result['reset_epoch'], 3000)
+        self.assertEqual(result['blocked_windows'], {'seven_day': 2000, 'five_hour': 3000})
+
+    def test_overage_denial_is_not_normal_quota_denial(self):
+        rows = self.rows(); info = rows[-1]['rate_limit_info']
+        info['status'] = 'allowed_warning'
+        info['unifiedWindows']['seven_day']['status'] = 'allowed_warning'
+        self.assertIsNone(claude_weekly_quota_rejection(rows, 1000))
+
+    def test_latest_allowed_event_supersedes_old_rejection(self):
+        rows = self.rows(); latest = copy.deepcopy(rows[-1])
+        latest['rate_limit_info']['status'] = 'allowed'; rows.append(latest)
+        self.assertIsNone(claude_weekly_quota_rejection(rows, 1000))
+
+    def test_missing_nonfinite_past_and_boolean_reset_rejected(self):
+        for value in [None, 0, 999, 1000, float('nan'), float('inf'), True]:
+            rows = self.rows(); info = rows[-1]['rate_limit_info']
+            info['resetsAt'] = value; info['unifiedWindows']['seven_day']['resetsAt'] = value
+            with self.subTest(value=value):
+                self.assertIsNone(claude_weekly_quota_rejection(rows, 1000))
+        rows = self.rows(); rows[-1]['rate_limit_info']['unifiedWindows']['five_hour'] = {'status': 'rejected'}
+        self.assertIsNone(claude_weekly_quota_rejection(rows, 1000))
+
+    def test_explicit_legacy_weekly_event_without_unified_windows(self):
+        rows = self.rows(); del rows[-1]['rate_limit_info']['unifiedWindows']
+        self.assertEqual(claude_weekly_quota_rejection(rows, 1000)['reset_epoch'], 2000)
+
+    def test_model_specific_and_five_hour_only_events_are_not_relabelled(self):
+        for kind in ['seven_day_overage_included', 'five_hour', 'unknown']:
+            rows = self.rows(); info = rows[-1]['rate_limit_info']; info['rateLimitType'] = kind
+            info['unifiedWindows'].pop('seven_day')
+            with self.subTest(kind=kind):
+                self.assertIsNone(claude_weekly_quota_rejection(rows, 1000))
+
+    def test_stale_session_and_malformed_event_rejected(self):
+        rows = self.rows(); rows[-1]['session_id'] = 'another-session'
+        self.assertIsNone(claude_weekly_quota_rejection(rows, 1000))
+        rows = self.rows(); rows.append({'type': 'rate_limit_event', 'rate_limit_info': None})
+        self.assertIsNone(claude_weekly_quota_rejection(rows, 1000))
 
 
 if __name__ == "__main__":

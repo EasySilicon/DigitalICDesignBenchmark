@@ -7,9 +7,9 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from benchmark.prepare_trial import prepare
-from benchmark.prepare_trial import copy_public_task_materials
-from benchmark import prepare_trial
+from benchmark.runner.prepare_trial import prepare
+from benchmark.runner.prepare_trial import copy_public_task_materials
+from benchmark.runner import prepare_trial
 
 
 class PrepareTrialIsolationTest(unittest.TestCase):
@@ -79,7 +79,7 @@ class PrepareTrialIsolationTest(unittest.TestCase):
                 self.assertEqual((directory / "task.md").read_text(), english)
                 self.assertEqual([p.name for p in directory.glob("*.md")],
                                  ["task.md"])
-                self.assertFalse((destination / "benchmark/npu-validation.md").exists())
+                self.assertFalse((destination / "evaluator/npu-validation.md").exists())
                 self.assertEqual((directory / "public/tb.sv").read_bytes(),
                                  (prepare_trial.ROOT / "benchmark/tasks" / task / "public/tb.sv").read_bytes())
                 self.assertFalse((destination / "evaluator/public").exists())
@@ -151,9 +151,9 @@ class PrepareTrialIsolationTest(unittest.TestCase):
         self.assertTrue((destination / "evaluator/public_check.py").is_file())
         self.assertFalse((destination / "benchmark/manifest.yaml").exists())
         self.assertFalse((destination / "benchmark/ppa-baselines.json").exists())
-        self.assertFalse((destination / "benchmark/prepare_trial.py").exists())
+        self.assertFalse((destination / "benchmark/runner/prepare_trial.py").exists())
         self.assertFalse((destination / "evaluator/README.md").exists())
-        self.assertFalse((destination / "benchmark/report.schema.json").exists())
+        self.assertFalse((destination / "benchmark/scoring-policy.md").exists())
         rules = (destination / "benchmark/README.md").read_text()
         self.assertNotIn("tasks/T", rules)
         for name in ("rv32i_five_stage_cpu", "npu_systolic_matmul_16x16",
@@ -166,7 +166,7 @@ class PrepareTrialIsolationTest(unittest.TestCase):
         destination = self.prepare("T03")
         self.assert_common_isolation(destination, "T03")
         self.assertFalse((destination / "benchmark/cpu").exists())
-        self.assertFalse((destination / "benchmark/npu-validation.md").exists())
+        self.assertFalse((destination / "evaluator/npu-validation.md").exists())
 
     def test_t09_keeps_only_required_cpu_public_artifacts(self) -> None:
         destination = self.prepare("T09")
@@ -193,7 +193,11 @@ class PrepareTrialIsolationTest(unittest.TestCase):
         directory = destination / "benchmark/tasks/T10"
         self.assertEqual({f.name for f in (directory / "public").iterdir()}, {"tb.sv", "matmul_oracle.py"})
         self.assertEqual({f.name for f in directory.glob("*.json")}, {"ppa-policy-v16.json"})
-        self.assertTrue((destination / "benchmark/npu-validation.md").is_file())
+        self.assertFalse((destination / "evaluator/npu-validation.md").exists())
+        self.assertEqual([p.name for p in directory.glob("*.md")], ["task.md"])
+        spec = (directory / "task.md").read_text()
+        self.assertIn("ST-BP/RST", spec)
+        self.assertIn("D_setup", spec)
 
     def test_t08_initializes_only_buggy_public_starter(self) -> None:
         destination = self.prepare("T08")
@@ -205,7 +209,7 @@ class PrepareTrialIsolationTest(unittest.TestCase):
         self.assertFalse((destination / "evaluator/t08_mutation_check.py").exists())
         self.assertFalse((destination / "evaluator/test_t08_mutation_check.py").exists())
         self.assertFalse((destination / "evaluator/fixtures").exists())
-        self.assertFalse((destination / "benchmark/test_t08_spec.py").exists())
+        self.assertFalse((destination / "benchmark/tests/test_t08_spec.py").exists())
         self.assertFalse((destination / "evaluator/t08_validation.json").exists())
         self.assertFalse((destination / "benchmark/tasks/T08/SPEC_CHANGELOG.md").exists())
         self.assertFalse((destination / "benchmark/tasks/T08/AUTHOR_GUIDE.md").exists())

@@ -253,7 +253,7 @@ def ppa_provenance_valid(task: str, measurement: dict, reference: dict) -> bool:
                for record in (measurement, reference))
 
 
-def score_run(payload: dict, rules: dict | None = None) -> dict:
+def functional_result(payload: dict, rules: dict | None = None) -> dict:
     rules = rules or load_rules()
     task = payload["task_id"]
     results = payload["groups"]
@@ -271,17 +271,6 @@ def score_run(payload: dict, rules: dict | None = None) -> dict:
             results["MM-SYSTOLIC"] = systolic
     basic, edge, items = score_functional(task, results, rules)
     functional = basic + edge
-    duration = payload["elapsed_seconds"]
-    limit = payload["time_limit_seconds"]
-    if not all(isinstance(value, (int, float)) and math.isfinite(value)
-               for value in (duration, limit)) or duration < 0 or limit <= 0:
-        raise ValueError("invalid elapsed/time-limit values")
-    delivery = payload["delivery_qualified"]
-    if not isinstance(delivery, bool):
-        raise ValueError("delivery_qualified must be boolean")
-    candidate_errors = payload.get("candidate_delivery_error_count", 0)
-    if type(candidate_errors) is not int or candidate_errors < 0:
-        raise ValueError("candidate_delivery_error_count must be a nonnegative integer")
     full = math.isclose(functional, rules["functional_total"],
                         rel_tol=0.0, abs_tol=1e-9)
     if full:
@@ -293,6 +282,25 @@ def score_run(payload: dict, rules: dict | None = None) -> dict:
         edge = sum(item["points"] for item in rules["tasks"][task]
                    if item["layer"] == "P") * scale
         functional = float(rules["functional_total"])
+    return dict(task_id=task, functional_basic=basic, functional_edges=edge,
+                functional_total=functional, full_functional_pass=full, score_items=items)
+
+
+def score_run(payload: dict, rules: dict | None = None) -> dict:
+    rules = rules or load_rules()
+    outcome = functional_result(payload, rules)
+    task, functional, full = outcome["task_id"], outcome["functional_total"], outcome["full_functional_pass"]
+    duration = payload["elapsed_seconds"]
+    limit = payload["time_limit_seconds"]
+    if not all(isinstance(value, (int, float)) and math.isfinite(value)
+               for value in (duration, limit)) or duration < 0 or limit <= 0:
+        raise ValueError("invalid elapsed/time-limit values")
+    delivery = payload["delivery_qualified"]
+    if not isinstance(delivery, bool):
+        raise ValueError("delivery_qualified must be boolean")
+    candidate_errors = payload.get("candidate_delivery_error_count", 0)
+    if type(candidate_errors) is not int or candidate_errors < 0:
+        raise ValueError("candidate_delivery_error_count must be a nonnegative integer")
     baselines = json.loads(BASELINES_PATH.read_text())
     official_reference = baselines.get("tasks", {}).get(task)
     baseline_ready = baselines.get("status") in {"partial_1ghz_qualified", "qualified_1ghz"} and \
@@ -321,16 +329,13 @@ def score_run(payload: dict, rules: dict | None = None) -> dict:
     # candidate-caused delivery defects have the same capped deduction.
     candidate_penalty = min(10, candidate_errors * rules["candidate_delivery_error_penalty"])
     display_score = max(0.0, score_before_penalty - candidate_penalty)
-    return {"task_id": task, "functional_basic": basic, "functional_edges": edge,
-            "functional_total": functional, "full_functional_pass": full,
-            "delivery_qualified": delivery, "ppa_eligible": bool(eligible),
+    return {**outcome, "delivery_qualified": delivery, "ppa_eligible": bool(eligible),
             "ppa_score": ppa, "ppa_rank_bucket": bucket,
             "time_score": time,
             "candidate_delivery_error_count": candidate_errors,
             "candidate_delivery_penalty": candidate_penalty,
             "display_score_before_candidate_penalty": score_before_penalty,
             "display_score": display_score,
-            "score_items": items,
             "rank_key": [functional, bucket, -duration if ppa_valid else 0]}
 
 

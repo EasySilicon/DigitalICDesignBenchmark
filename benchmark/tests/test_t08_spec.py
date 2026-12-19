@@ -11,7 +11,7 @@ import zlib
 import yaml
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parents[2]
 TASK = ROOT / "benchmark/tasks/T08"
 SPEC = (TASK / "task.md").read_text()
 ZH = (TASK / "task.zh-CN.md").read_text()
@@ -28,94 +28,74 @@ def crc_bits(body: bytes) -> int:
     return state ^ 0xFFFFFFFF
 
 
-def number(pattern: str, text: str, base: int = 10) -> int:
-    match = re.search(pattern, text)
-    if not match:
-        raise AssertionError(f"Missing specification field: {pattern}")
-    return int(match[1], base)
+def rows(doc, prefix):
+    return [line[2:-2].split(" | ") for line in doc.splitlines() if line.startswith("| " + prefix)]
 
 
 class T08SpecTest(unittest.TestCase):
-    def test_long_form_is_substantive_and_ids_are_unique(self):
-        lines = SPEC.splitlines()
-        self.assertGreaterEqual(len(lines), 3000)
-        self.assertGreaterEqual(sum(bool(line.strip()) for line in lines), 3000)
-        ids = re.findall(r"(?:Port|Scenario|Evidence) ID: (T08-[A-Z]+-\d+)\.", SPEC)
-        self.assertEqual(len(ids), len(set(ids)))
-        self.assertEqual(len(ids), 39 + 81 + 22 + 32)
+    def test_appendix_inventory_and_order(self):
+        ids = [f"T08-{kind}-{i:0{width}d}" for kind, count, width in
+               (("PORT", 39, 2), ("RX", 81, 3), ("TX", 22, 3), ("VERIFY", 32, 2))
+               for i in range(1, count + 1)]
+        for doc in (SPEC, ZH):
+            self.assertEqual(re.findall(r"T08-[A-Z]+-\d+", doc), ids)
+            self.assertEqual(re.findall(r"^## (?:Appendix|附录) ([A-G])\.", doc, re.M), list("ABCDEFG"))
+            self.assertEqual([r[0] for r in rows(doc, "F.")], [f"F.{i}" for i in range(1, 33)])
+            self.assertEqual(len(rows(doc, "T08-VERIFY-")), 32)
+            self.assertIn("3.0-frame-transactions", doc)
         self.assertIn("no token hard limit", SPEC)
-        self.assertIn("3.0-frame-transactions", SPEC)
-        self.assertIn("## Appendix G. Frame-transaction stress obligations", SPEC)
+        for prefix in ("T08-VERIFY-", "F.", "T08-PORT-", "C.T"):
+            for doc in (SPEC, ZH):
+                for row in rows(doc, prefix):
+                    self.assertTrue(all(field.strip() for field in row), row)
+        self.assertEqual([r[:3] for r in rows(SPEC, "C.T")], [r[:3] for r in rows(ZH, "C.T")])
+        self.assertEqual(len(rows(SPEC, "C.T")), 22)
 
-    def test_chinese_appendices_preserve_ids_and_tx_lengths(self):
-        self.assertEqual(re.findall(r"T08-[A-Z]+-\d+", ZH), re.findall(r"T08-[A-Z]+-\d+", SPEC))
-        tx = re.findall(r"Scenario ID: (T08-TX-\d+)\.\nPurpose: .+\nSubject input length: (\d+)", SPEC)
-        self.assertEqual(len(tx), 22)
-        self.assertEqual(re.findall(r"\| (T08-TX-\d+) \| (\d+) \|", ZH), tx)
-
-    def test_all_port_names_and_widths_match_frozen_top(self):
-        source = (TASK / "starter/rtl/mac_1g_repair.sv").read_text()
-        source = re.sub(r"//[^\n]*", "", source)
-        header = source.split("module mac_1g_repair (", 1)[1].split(");", 1)[0]
-        rtl_ports = {}
-        direction, width = None, None
-        for declaration in header.split(","):
-            declaration = declaration.strip()
-            explicit = re.fullmatch(r"(input|output) wire(?:\s+\[(\d+):0\])?\s+(\w+)", declaration)
-            if explicit:
-                direction = explicit[1]
-                width = int(explicit[2]) + 1 if explicit[2] else 1
-                name = explicit[3]
-            else:
-                self.assertRegex(declaration, r"^\w+$")
-                name = declaration
-            rtl_ports[name] = (direction, width)
-        sections = re.findall(r"### A\.\d+\. (\w+)\n(.*?)(?=\n### A\.|\n## Appendix B)", SPEC, re.S)
-        spec_ports = {}
-        for name, text in sections:
-            direction = re.search(r"Direction: (input|output)\.", text)[1]
-            width = number(r"Width: (\d+) bits?\.", text)
-            spec_ports[name] = (direction, width)
-        self.assertEqual(spec_ports, rtl_ports)
-        self.assertEqual(len(rtl_ports), 39)
-        event = dict(sections)["rx_vlan_drop"]
-        self.assertIn("Owning domain: RX.", event)
-        for name in ("rx_fifo_overflow", "rx_fifo_bad_frame", "rx_fifo_good_frame"):
-            self.assertIn("Owning domain: system.", dict(sections)[name])
+    def test_port_appendix_matches_the_interface_table(self):
+        # test_task_cards checks both interface tables directly against the starter RTL.
+        for doc in (SPEC, ZH):
+            interface = re.findall(r"^\| (`\w+`) \| [IO] \|", doc, re.M)
+            self.assertEqual(len(interface), 39)
+            self.assertEqual([r[1] for r in rows(doc, "T08-PORT-")], interface)
 
     def test_crc_vectors_match_two_independent_oracles(self):
-        vectors = re.findall(r"#### B\.7\.\d+\. (\S+)\n(.*?)(?=\n#### B\.7\.|\nA checker)", SPEC, re.S)
+        vectors = rows(SPEC, "B.7.")
         self.assertEqual(len(vectors), 12)
-        rows = [line.split(" | ") for line in ZH.splitlines() if line.startswith("| B.7.")]
-        self.assertEqual(len(rows), len(vectors))
-        for (name, text), row in zip(vectors, rows):
+        self.assertEqual(vectors, rows(ZH.replace("不适用", "N/A"), "B.7."))
+        for index, row in enumerate(vectors, 1):
+            label, name, length, padding, covered, crc, fcs, wire, first, last = row
             with self.subTest(vector=name):
-                length = number(r"Submitted octets: (\d+)\.", text)
-                padding = number(r"Padding octets: (\d+)\.", text)
-                covered = number(r"CRC-covered octets: (\d+)\.", text)
-                body = b"123456789" if name.startswith("ASCII") else bytes((17*i+3) & 255 for i in range(length))
-                body += bytes(padding)
-                self.assertEqual(len(body), covered)
-                expected = number(r"Numeric CRC/FCS: 0x([0-9A-F]+)\.", text, 16)
+                self.assertEqual(label, f"B.7.{index}")
+                length = int(length)
+                ascii_vector = name == "ASCII-123456789"
+                data = b"123456789" if ascii_vector else bytes((17*i+3) & 255 for i in range(length))
+                self.assertEqual(len(data), length)
+                self.assertEqual(int(padding), 0 if ascii_vector else max(0, 60 - length))
+                body = data + bytes(int(padding))
+                self.assertEqual(len(body), int(covered))
+                self.assertEqual(wire, "N/A" if ascii_vector else str(len(body) + 12))
+                self.assertEqual(bytes.fromhex(first), data[:8])
+                self.assertEqual(int(last, 16), data[-1])
+                expected = int(crc, 16)
                 self.assertEqual(expected, crc_bits(body))
                 self.assertEqual(expected, zlib.crc32(body))
-                fcs = bytes.fromhex(re.search(r"Serialized FCS: ([0-9A-F ]+)\.", text)[1])
-                self.assertEqual(fcs, expected.to_bytes(4, "little"))
-                self.assertEqual(row[1:7], [name, str(length), str(padding), str(covered),
-                                            f"0x{expected:08X}", fcs.hex(" ").upper()])
+                self.assertEqual(bytes.fromhex(fcs), expected.to_bytes(4, "little"))
 
     def test_rx_scenario_decisions_metadata_and_checksums(self):
-        cards = re.findall(r"### C\.R\d+\. ([^\n]+)\n(.*?)(?=\n### C\.R|\n### C\.2)", SPEC, re.S)
-        self.assertEqual(len(cards), 81)
-        for name, text in cards:
-            with self.subTest(scenario=name):
-                length = number(r"Body length: (\d+) octets\.", text)
-                outer = number(r"Outer field: 0x([0-9A-F]+)", text, 16)
-                tci = number(r"TCI: 0x([0-9A-F]+)", text, 16)
-                inner = number(r"inner field: 0x([0-9A-F]+)", text, 16)
-                enable, untagged, priority = map(int, re.search(r"Snapshot enable/untagged/priority: (\d)/(\d)/(\d)\.", text).groups())
-                mask = number(r"Snapshot valid mask: 0b([01]+)", text, 2)
-                slots = list(map(int, re.search(r"Snapshot slots \[0,1,2,3\]: \[([^]]+)\]", text)[1].split(",")))
+        for i in range(1, 82):
+            code = f"T08-RX-{i:03d}"
+            with self.subTest(scenario=code):
+                text, translated = [doc.split(f"`{code}`", 1)[1].split("\n\n", 1)[0] for doc in (SPEC, ZH)]
+                length = int(re.match(r" body (\d+) bytes", text)[1])
+                values = re.findall(r"`([^`]+)`", text)
+                self.assertEqual(values, re.findall(r"`([^`]+)`", translated.replace("无输出", "no terminal output beat")))
+                outer, tci, inner = [int(x, 16) for x in values[:3]]
+                integrity, flags, mask, slots, decision, terminal, crc, serialized = values[3:]
+                self.assertIn(integrity, ("good", "bad_fcs", "gmii_error"))
+                enable, untagged, priority = map(int, flags.split("/"))
+                mask = int(mask, 2)
+                slots = json.loads(slots)
+                self.assertEqual(len(slots), 4)
                 if not enable:
                     policy = "BYPASS"
                 elif length < 14:
@@ -135,45 +115,33 @@ class T08SpecTest(unittest.TestCase):
                 else:
                     matched = any(mask & (1 << i) and slot == (tci & 4095) for i, slot in enumerate(slots))
                     policy = "ADMIT_LIST" if matched else "DENY_LIST"
-                self.assertIn(f"Policy result before MAC precedence: {policy}.", text)
-                integrity = re.search(r"Raw integrity stimulus: (\w+)\.", text)[1]
+                self.assertEqual(decision, policy)
                 denied = policy.startswith("DENY")
                 delivered = int(integrity == "good" and not denied)
                 drops = int(integrity == "good" and denied)
-                self.assertEqual(number(r"Delivered complete frames: (\d+)", text), delivered)
-                self.assertEqual(number(r"delivered body bytes: (\d+)", text), delivered * length)
-                self.assertEqual(number(r"VLAN-drop samples for this frame: (\d+)", text), drops)
-                if delivered:
-                    tagged = int(enable and outer == 0x8100)
-                    self.assertIn(f"tagged={tagged}, TCI=0x{tci if tagged else 0:04X}", text)
+                self.assertIn(f"delivered {delivered} frame{'s' if not delivered else ''}, {delivered * length} bytes", text)
+                self.assertIn(f"VLAN drops {drops}.", text)
+                self.assertIn(f"帧体 {length} 字节", translated)
+                self.assertIn(f"交付 {delivered} 帧、{delivered * length} 字节", translated)
+                self.assertIn(f"VLAN 丢弃脉冲 {drops} 次", translated)
+                tagged = int(enable and outer == 0x8100)
+                metadata = f"tagged={tagged}, TCI=0x{tci if tagged else 0:04X}"
+                self.assertEqual(terminal, metadata if delivered else "no terminal output beat")
                 body = bytearray((17*i+3) & 255 for i in range(length))
                 writes = [(12, outer >> 8), (13, outer & 255)]
                 if outer == 0x8100:
                     writes += [(14, tci >> 8), (15, tci & 255), (16, inner >> 8), (17, inner & 255)]
-                if name == "address-looks-like-tag":
+                if code == "T08-RX-074":
                     writes += [(0, 0x81), (1, 0)]
-                if name == "payload-looks-like-tag":
+                if code == "T08-RX-075":
                     writes += [(64, 0x81), (65, 0), (66, 0x88), (67, 0xA8)]
                 for index, value in writes:
                     if index < length:
                         body[index] = value
-                expected_crc = number(r"Independent correct-body CRC: 0x([0-9A-F]+)", text, 16)
+                expected_crc = int(crc, 16)
                 self.assertEqual(expected_crc, zlib.crc32(body))
                 self.assertEqual(expected_crc, crc_bits(body))
-                fcs = bytes.fromhex(re.search(r"FCS octets: ([0-9A-F ]+)\.", text)[1])
-                self.assertEqual(fcs, expected_crc.to_bytes(4, "little"))
-
-                code = re.search(r"Scenario ID: (T08-RX-\d+)", text)[1]
-                translated = ZH.split(f"`{code}`", 1)[1].split("\n\n", 1)[0]
-                metadata = f"tagged={tagged}, TCI=0x{tci if tagged else 0:04X}" if delivered else "无输出"
-                self.assertEqual(re.findall(r"`([^`]+)`", translated), [
-                    f"0x{outer:04X}", f"0x{tci:04X}", f"0x{inner:04X}", integrity,
-                    f"{enable}/{untagged}/{priority}", f"0b{mask:04b}", str(slots).replace(" ", ""),
-                    policy, metadata, f"0x{expected_crc:08X}", fcs.hex(" ").upper(),
-                ])
-                self.assertIn(f"帧体 {length} 字节", translated)
-                self.assertIn(f"交付 {delivered} 帧、{delivered * length} 字节", translated)
-                self.assertIn(f"VLAN 丢弃脉冲 {drops} 次", translated)
+                self.assertEqual(bytes.fromhex(serialized), expected_crc.to_bytes(4, "little"))
 
     def test_starter_checksums_and_budget_metadata(self):
         for line in (TASK / "starter.sha256").read_text().splitlines():

@@ -1,8 +1,23 @@
-# Public executable examples for independent port-level checking
+# Acceptance and grading
 
-Current physical evaluations use a **60-minute wall-clock limit per seed for T01–T09 and 120 minutes for T10**. A timeout retains artifacts and does not discard other completed seeds. Score valid completed measurements; with none available, PPA and time points are zero. See the [physical runtime policy](../benchmark/physical-runtime-policy.md).
+The [runner](../benchmark/runner/README.en.md) calls [grade.py](grade.py) after submission. [grading.py](grading.py) handles delivery replay, functional acceptance, PPA eligibility and scoring. The [task registry](task_registry.py) selects each judge, workload and physical flow. T01–T09 share routing and power measurement, with SRAM mapping checks for T08. T10 requires strict arithmetic and sustained streaming. It measures whole-design area and energy and uses PE-internal timing.
+
+Current physical evaluations use a **60-minute wall-clock limit per seed for T01–T09 and 120 minutes for T10**. A timeout retains artifacts and does not discard other completed seeds. Score valid completed measurements; with none available, PPA and time points are zero. See the [physical runtime policy](../benchmark/scoring-policy.md#物理评估时限与超时判分).
 
 [中文](README.md)
+
+## Independent grading
+
+Run from the repository root. Point `--submission` at an answer containing `rtl/files.f`, such as an earlier trial's `tasks/T01/submission`. The current checkout supplies the judges and rules. No original trial configuration, frozen snapshot or model account is required. Give each run a new or empty output directory outside both the repository and the answer.
+
+```bash
+python3 evaluator/grade.py --task T01 --submission /data/answer \
+  --functional-only --output /scratch/t01-functional
+python3 evaluator/grade.py --task T01 --submission /data/answer \
+  --environment /data/tools.yaml --elapsed-seconds 900 --output /scratch/t01-full
+```
+
+The first command runs functional acceptance only. The second replays delivery in an offline container and runs PPA for eligible designs. Full grading requires Docker and host EDA tools. Supply `--orfs-root` and a shared `--lock` directly or use a tools YAML with the relevant fields from the [example](../benchmark/runner/runner.example.yaml) (`orfs_root`, `image`, `tool_path`, `readonly_mounts`, `grader.lock`, `grader.t10_compiler_root`). Supply `--elapsed-seconds` only if the development time was recorded. Otherwise `report.json` reports the post-deduction subtotal in `score_without_time` and leaves time points and the leaderboard score unset.
 
 ## T08 SRAM physical qualification
 
@@ -33,7 +48,7 @@ The four snapshot points remain equally divided across six case entries.
 
 ```sh
 python3 -m evaluator.t08_mutation_check --baseline /path/to/correct/submission --output-dir /tmp/t08-qualification --jobs 3
-python3 -m unittest evaluator.test_t08_mutation_check benchmark.test_t08_spec benchmark.test_prepare_trial
+python3 -m unittest evaluator.test_t08_mutation_check benchmark.tests.test_t08_spec benchmark.tests.test_prepare_trial
 ```
 
 Qualification first requires a fully passing baseline, then checks fourteen
@@ -66,7 +81,7 @@ Compilation and simulation run in an isolated temporary directory. Failures retu
 
 Raw functional weights are normally F=60/P=15. T09 uses F=48/P=27, including a separate ten-point normalized cycle group; T10 uses F=50/P=25, placing protocol and numerical-boundary checks in F and sustained throughput, latency, and systolic structure in P. Scaling by `50/75` yields 50 functional points. PPA contributes 70 and completion time 5, for a maximum display score of 125. Fixed task weights are T01/T02 3% each, T03–T05 6% each, T06/T07 10% each, T08 11%, T09 20%, and T10 25%. Missing components do not rescale the remaining weights.
 
-PPA requires full functionality and valid measurement provenance; time points additionally require a positive PPA score. Current scoring uses `score_with_power_budget.py` and the checker's `delivery_assessment`. Delivery deductions are capped at ten points per task: one missing deliverable or one candidate-caused execution error costs five points; two or more missing deliverables, or two distinct delivery errors, cost ten. Repeated occurrences of one root cause count once; tool/evaluator faults do not count. Deductions preserve verified component scores. See the [delivery policy](../benchmark/delivery-policy.md#delivery-contract-deductions); `score_run.py` retains historical rules for replay. Full scoring details are in the [benchmark README](../benchmark/README.en.md#evaluation-and-ranking).
+PPA requires full functionality and valid measurement provenance; time points additionally require a positive PPA score. Current scoring uses `score_with_power_budget.py` and the checker's `delivery_assessment`. Delivery deductions are capped at ten points per task: one missing deliverable or one candidate-caused execution error costs five points; two or more missing deliverables, or two distinct delivery errors, cost ten. Repeated occurrences of one root cause count once; tool/evaluator faults do not count. Deductions preserve verified component scores. See the [delivery policy](../benchmark/scoring-policy.md#delivery-contract-deductions); `score_run.py` retains historical rules for replay. Full scoring details are in the [benchmark README](../benchmark/README.en.md#evaluation-and-ranking).
 
 After routing, a setup miss is represented by the measured critical-path delay and additionally multiplies the score by `(T_target/D_worst)^4`, where `D_worst=T_target+max(0,-setup_slack)` uses the worst routed seed. Lower achieved frequency therefore produces a stronger but continuous penalty. Negative hold slack remains added to the effective delay. DRC is a separate physical-validity penalty: any routed seed with a DRC violation halves the final PPA score. A reference baseline must still pass setup, hold, and DRC; PPA is zero only when legal routing, a constrained timing path, or valid activity-based power is unavailable.
 
@@ -80,7 +95,7 @@ builds, linking, and SAIF runtime builds share that budget. Expiry kills the
 compiler process group, sets PPA/time points to zero, and retains functional
 points, logs, and any existing delivery penalty. Simulation and physical design
 are outside this compile budget; missing tools and ordinary build errors are
-not classified as timeouts. See the [common policy](../benchmark/power-compile-policy.md).
+not classified as timeouts. See the [common policy](../benchmark/scoring-policy.md#所有题目的功耗仿真编译时限).
 
 Current candidates use `route_with_slang.py` for physical evaluation,
 `power_probe_with_budget.py` for power collection, `aggregate_with_power_budget.py`

@@ -315,8 +315,9 @@ def parse_output(log: str, cases: list[Case], structure: dict,
             passed = passed and timing and structure["passed"]
         if passed:
             counts[case.group]["cases_passed"] += 1
-        elif len(failures) < 50 and not (case.group == "MM-SYSTOLIC" and
-                                         structure.get("status") == "pending"):
+        elif not (case.group == "MM-SYSTOLIC" and structure.get("status") == "pending"):
+            # Systolic scoring reconciles every failed case against the group
+            # counts. Limit diagnostic strings per case only.
             failures.append({"case": index, "case_id": case.case_id,
                              "group": case.group, "mode": case.mode,
                              "protocol": protocol, "timing": timing, "output": output,

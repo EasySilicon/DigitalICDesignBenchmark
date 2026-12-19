@@ -67,7 +67,7 @@
 
 | 要改什么 | 先检查哪些代码与依赖 |
 | --- | --- |
-| 题面或参赛输入包 | `benchmark/tasks/` → `benchmark/prepare_trial.py` → 准备器及中英文题面测试。核对生成后的实际工作区，不只检查仓库原文。 |
+| 题面或参赛输入包 | `benchmark/tasks/` → `benchmark/runner/prepare_trial.py` → 准备器及中英文题面测试。核对生成后的实际工作区，不只检查仓库原文。 |
 | CLI 行为、认证或事件解析 | `benchmark/runner/adapters.py` 及对应适配器测试；不要把单个 CLI 的特殊处理散落到所有调度路径。 |
 | 队列、恢复或计时 | `benchmark/runner/orchestrator.py`、`config.py`、`container.py` 及 runner 测试；检查状态落盘、异常分支和恢复路径。 |
 | 功能或结构漏检、误判 | 对应任务执行器、向量生成器、oracle、日志解析器；T10 另查 `runner_t10*.py`、`t10_structure_check.py` 和 Slang 适配层。 |

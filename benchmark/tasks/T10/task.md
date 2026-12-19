@@ -53,18 +53,18 @@ Top module `npu_systolic_matmul_16x16`. I denotes an input and O an output.
 
 Let element width be `w`, elements per row/column per cycle `L=64/w`, and input cycles per block `64/L=w`.
 
-| mode | Format | w | L | Encoding |
-| ---: | --- | ---: | ---: | --- |
-| 0 | INT8 | 8 | 8 | signed two's complement |
-| 1 | INT16 | 16 | 4 | signed two's complement |
-| 2 | FP16 | 16 | 4 | IEEE binary16 |
-| 3 | BF16 | 16 | 4 | bfloat16, the high 16 bits of binary32 encoding |
-| 4 | FP8 E4M3 | 8 | 8 | OCP OFP8 E4M3 |
-| 5 | FP8 E5M2 | 8 | 8 | OCP OFP8 E5M2 |
-| 6 | FP4 E2M1 | 4 | 16 | OCP MX E2M1 element, unit scale |
-| 7 | MXFP8 E4M3 | 8 | 8 | OCP MX, groups of 32, E8M0 scale |
-| 8 | MXFP8 E5M2 | 8 | 8 | OCP MX, groups of 32, E8M0 scale |
-| 9 | MXFP4 E2M1 | 4 | 16 | OCP MX, groups of 32, E8M0 scale |
+| mode | Format | w | L | Input cycles per block | Encoding |
+| ---: | --- | ---: | ---: | ---: | --- |
+| 0 | INT8 | 8 | 8 | 8 | signed two's complement |
+| 1 | INT16 | 16 | 4 | 16 | signed two's complement |
+| 2 | FP16 | 16 | 4 | 16 | IEEE binary16 |
+| 3 | BF16 | 16 | 4 | 16 | bfloat16, the high 16 bits of binary32 encoding |
+| 4 | FP8 E4M3 | 8 | 8 | 8 | OCP OFP8 E4M3 |
+| 5 | FP8 E5M2 | 8 | 8 | 8 | OCP OFP8 E5M2 |
+| 6 | FP4 E2M1 | 4 | 16 | 4 | OCP MX E2M1 element, unit scale |
+| 7 | MXFP8 E4M3 | 8 | 8 | 8 | OCP MX, groups of 32, E8M0 scale |
+| 8 | MXFP8 E5M2 | 8 | 8 | 8 | OCP MX, groups of 32, E8M0 scale |
+| 9 | MXFP4 E2M1 | 4 | 16 | 4 | OCP MX, groups of 32, E8M0 scale |
 
 Only the listed 4/8/16-bit input formats are required; FP32 and INT32 are not input modes. Binary32 and INT64 below describe output encoding and accuracy.
 
@@ -128,11 +128,11 @@ The independent acceptance plan includes the following fixed minimum stimuli. Th
 
 The steady window starts at the 64th rising edge **after** the edge sampling the first beat and runs through the edge sampling the final input beat. Storing a complete block and waiting for all its outputs before accepting the next does not satisfy continuous throughput. Each failed case records the group, seed, block ID, mode, input/output cycle, row/column, expected and actual values, and port handshakes. All 256 results per block are compared.
 
-Numerical coverage includes at least 64 blocks each for INT8/INT16, FP16/BF16 and the two FP8 formats; at least 64 FP4 blocks; at least 64 blocks for each MXFP8 format; and at least 96 MXFP4 blocks. FP4/MXFP4 exercise all 16 element encodings, including `k=0,31,32,63` and the highest input nibble. MX tests exercise scale bytes `0,126,127,128,254,255`, independent row/column scales, the `k=31/32` boundary, cancellation of individually out-of-binary32-range positive and negative terms to a finite final value, and finite/infinity boundaries. FP16/BF16 and FP8 random stimuli sample their full encoding spaces. The corner group also checks a true negative infinity combined with an overflowing positive finite partial sum.
+Numerical coverage includes at least 64 blocks each for INT8/INT16, FP16/BF16 and the two FP8 formats; at least 64 FP4 blocks; at least 64 blocks for each MXFP8 format; and at least 96 MXFP4 blocks. FP4/MXFP4 exercise all 16 element encodings, including `k=0,31,32,63` and the highest input nibble. MX tests exercise scale bytes `0,126,127,128,254,255`, independent row/column scales, the `k=31/32` boundary, cancellation of individually out-of-binary32-range positive and negative terms to a finite final value, and finite/infinity boundaries. FP16/BF16 and FP8 random stimuli sample their full encoding spaces. The corner group also checks a true negative infinity combined with an overflowing positive finite partial sum. The strict V1 checks include 64 directed cancellation cases and 82 range and cancellation probes in MM-F16, MM-MX8 and MM-MX4. The seed-11 continuous stream covers 2,898 blocks, with additional reset tests.
 
 ### PPA contract: whole-design cost and PE-internal timing (v16)
 
-Reference v16 incorporates recent frontier AI capabilities to improve PPA evaluation accuracy. Strict V1 `exact-dot-v1` numerical precision and all full-DUT functional, structural, throughput, reset and backpressure requirements remain unchanged. The evaluator discovers the 16-tile/256-PE hierarchy by instance counts, interfaces and connectivity, not fixed names.
+Reference v16 incorporates recent frontier AI capabilities to improve PPA evaluation accuracy. Strict V1 `exact-dot-v1` numerical precision and all full-DUT functional, structural, throughput, reset and backpressure requirements remain unchanged. The evaluator discovers the 16-tile/256-PE hierarchy by instance counts, interfaces and connectivity, not fixed names. The mapped design must have no functional black boxes, unexpected latches or unconstrained paths and must pass representative tests in all ten modes.
 
 **Area** includes all mapped peripheral standard cells plus the leaf standard-cell area of 256 routed PEs. Include actual clock and repair cells; recursively count each internal-macro instance once. Exclude filler and floorplan/macro whitespace. The periphery is not physically optimized, so this is a mapped whole-design cost estimate, not whole-chip post-route area.
 
@@ -160,7 +160,7 @@ R(x)    = min(2, max(0, x))
 D_eff   = D + max(0, -H)
 D_setup = T + max(0, -S)
 P_base  = min(70, 35 × R(A_ref/A)^0.35 × R(D_ref/D_eff)^0.35 × R(E_ref/E)^0.30)
-PPA     = P_base × (T/D_setup)^4 × (0.5 if any DRC, otherwise 1)
+PPA     = P_base × (T/D_setup)^4 × (0.5 if DRC > 0 else 1)
 ```
 
 The reference scores 35/70. Negative hold slack increases effective delay; negative setup slack additionally incurs the fourth-power frequency penalty. Any DRC halves the score once, not once per violation. Time points require full functional credit and strictly positive PPA: `max(0, min(5, 5 × (1 − t/14400)))`, where `t` is development wall-clock seconds. Post-submission evaluation and queue time are excluded. The display score is `max(0, functional + PPA + time − delivery deduction)`, up to 125.
@@ -181,4 +181,4 @@ Development time is **240 minutes**. Each task has 16 vCPU, 40 GiB RAM and 20 GB
 
 Reasoning, coding, compilation, simulation and local EDA count toward the development budget. Host preparation, queueing and independent grading are excluded. Token usage is recorded without a token budget.
 
-Each physical seed has a cumulative 7,200-second implementation limit (120 minutes) and 40 GiB memory limit. Power-simulation compilation has a separate cumulative 2,400-second limit (40 minutes), including planning, code generation, C++ compilation, linking and SAIF runtime construction. The evaluator retains completed measurements on timeout. Without valid measurements, PPA and time score zero. These limits do not extend the development deadline.
+Each physical seed has a cumulative 7,200-second implementation limit (120 minutes) and 40 GiB memory limit. Power-simulation compilation has a separate cumulative 2,400-second limit (40 minutes), including planning, code generation, C++ compilation, linking and SAIF runtime construction. The evaluator retains completed measurements on physical implementation timeout. Without valid measurements, PPA and time score zero. These limits do not extend the development deadline.

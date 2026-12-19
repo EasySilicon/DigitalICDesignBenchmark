@@ -19,7 +19,24 @@ else:
     import physical_budget
 
 
+def without_time(result):
+    """Keep the post-deduction subtotal separate from timed leaderboard scores."""
+    return dict(result, score_without_time=result["display_score"], time_score=None,
+                display_score=None, display_score_before_candidate_penalty=None, rank_key=None)
+
+
 def score_run(payload, rules=None):
+    if payload.get("timing_source") == "unavailable":
+        if payload["elapsed_seconds"] is not None:
+            raise ValueError("untimed grading cannot include an elapsed time")
+        # At the time limit the bonus is identically zero for both full and
+        # retained-seed scoring. Never assign this bound to the candidate clock.
+        bounded = dict(payload, elapsed_seconds=payload["time_limit_seconds"])
+        return without_time(_score(bounded, rules))
+    return _score(payload, rules)
+
+
+def _score(payload, rules):
     task=payload['task_id']
     measurement=payload.get('ppa_measurement')
     records=payload.get('power_compile_records',(measurement or {}).get('power_compile_records',[]))

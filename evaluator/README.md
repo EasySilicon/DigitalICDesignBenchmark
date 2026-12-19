@@ -1,8 +1,23 @@
-# 独立端口验收器的公开可执行样例
+# 验收与评分
 
-当前 T01–T09 物理评估每种子共用 **60 分钟墙钟时限**，T10 每种子为 **120 分钟**；超时保留结果并继续其余种子。有效已完成种子仍可计分；没有完整有效测量时 PPA 和时间分计零。详见[物理评估时限与超时判分](../benchmark/physical-runtime-policy.md)。
+[Runner](../benchmark/runner/README.md#主机评分) 交卷后调用 [grade.py](grade.py)。[grading.py](grading.py) 统一执行交付复验、功能验收、PPA 资格判定和计分。[任务注册表](task_registry.py) 指定各题的验收器、激励及物理测量方式。T01–T09 共用布线和功耗流程，T08 先验证 SRAM 映射。T10 使用严格数值和持续流验收，面积与能耗覆盖全设计，时序取 PE 内部路径。
+
+当前 T01–T09 物理评估每种子共用 **60 分钟墙钟时限**，T10 每种子为 **120 分钟**；超时保留结果并继续其余种子。有效已完成种子仍可计分；没有完整有效测量时 PPA 和时间分计零。详见[物理评估时限与超时判分](../benchmark/scoring-policy.md#物理评估时限与超时判分)。
 
 [English](README.en.md)
+
+## 独立评分
+
+在仓库根目录运行。将 `--submission` 指向包含 `rtl/files.f` 的答卷根目录，例如旧场次的 `tasks/T01/submission`。评分使用当前检出的验收器和规则，无需原场次配置、快照或模型账号。每次指定一个位于仓库和答卷之外的新目录或空目录。
+
+```bash
+python3 evaluator/grade.py --task T01 --submission /data/answer \
+  --functional-only --output /scratch/t01-functional
+python3 evaluator/grade.py --task T01 --submission /data/answer \
+  --environment /data/tools.yaml --elapsed-seconds 900 --output /scratch/t01-full
+```
+
+第一条只跑功能验收。第二条在断网容器中复验交付，功能通过并具备资格后测量 PPA。完整评分需要 Docker 和主机上的 EDA 工具。可直接传入 `--orfs-root` 和全机共享的 `--lock`，也可用 [示例配置](../benchmark/runner/runner.example.yaml) 中的 `orfs_root`、`image`、`tool_path`、`readonly_mounts`、`grader.lock` 和 `grader.t10_compiler_root` 组成工具配置。仅在有真实答题用时记录时传入 `--elapsed-seconds`。省略时 `report.json` 给出扣分后的小计 `score_without_time`，时间分与榜单总分留空。
 
 ## T08 SRAM 物理资格流程
 
@@ -30,7 +45,7 @@ SRAM 映射要求与模型限制见 [T08 规格第 1.5 节](../benchmark/tasks/T
 
 ```sh
 python3 -m evaluator.t08_mutation_check --baseline /path/to/correct/submission --output-dir /tmp/t08-qualification --jobs 3
-python3 -m unittest evaluator.test_t08_mutation_check benchmark.test_t08_spec benchmark.test_prepare_trial
+python3 -m unittest evaluator.test_t08_mutation_check benchmark.tests.test_t08_spec benchmark.tests.test_prepare_trial
 ```
 
 负向回归先要求正例完整通过，再编译 14 个临时错误版本；编译失败、锚点
@@ -81,7 +96,7 @@ python3 evaluator/check_act4_sail.py \
 
 统一正式评分入口还运行总线等待、运行中复位、取指至退休延时与自动时序组合门禁；参考 CPU 的原始功能成绩为 75/75，归一化功能分为 50/50。当前 T09 参考的功能、周期与三种子 1 GHz PPA 资格已重新冻结；套题正式发布仍需统一工具镜像与整套证据审核。
 
-`score_rules.json` 将默认 F=60/P=15 原始权重逐一映射到验收组；T09 单独采用 F=48/P=27，为周期组保留归一化 10 分；T10 采用 F=50/P=25，其中协议和数值边界归入 F，持续吞吐、分块时延和真实脉动阵列结构归入 P。各题再按 `50/75` 归一为 50 分功能分；PPA 为 70 分，时间为 5 分，显示总分上限为 125。套题显示分按难度权重作非归一化加权：T01/T02 各 0.03，T03--T05 各 0.06，T06/T07 各 0.10，T08 为 0.11，T09 为 0.20，T10 为 0.25；缺失分量不计入且不重新放大其余权重。`score_run.py` 将评测方生成的组内通过数、严重安全缺陷、PPA 三元组和完成时间转成分层分数。它**不调用**公开冒烟测试来制造正式分数。输入须包含 `task_id`、`groups`、`delivery_qualified`、`elapsed_seconds`、`time_limit_seconds`，可含 `ppa_measurement`、`ppa_reference` 和由评测方裁定的 `candidate_delivery_error_count`。当前候选使用 `score_with_power_budget.py`：交付扣分每题最多 10 分，单项缺件或一处运行错误扣 5 分，缺少两项及以上或两个不同交付错误扣 10 分；同一根因重复失败只计一次，基础设施故障不扣分，已验证的功能、PPA 和时间分保留。交付检查输出完整的 `delivery_assessment`，运行错误须完成归因再扣分。详见[交付扣分规则](../benchmark/delivery-policy.md)。`score_run.py` 保留历史规则，供旧成绩复现。每个验收组必须有 `cases_passed`、`cases_total`，安全缺陷另标 `safety_violation`。缺少应有验收组直接报错，不推断为通过；所有组全过得子项满分，无安全缺陷且各组通过比例的等权平均至少一半得半分，其余得零分。T10 的九项按各自用例比例计分：数值、协议和角例不因脉动吞吐失败被抹除；吞吐或结构失败仍使 `MM-SYSTOLIC` 为零，并取消 PPA 和时间分。正式分组执行器随仓库公开，但从参赛工作区隔离；T10 参考已通过功能回归及单 PE 三种子物理与活动功耗资格验证。
+`score_rules.json` 将默认 F=60/P=15 原始权重逐一映射到验收组；T09 单独采用 F=48/P=27，为周期组保留归一化 10 分；T10 采用 F=50/P=25，其中协议和数值边界归入 F，持续吞吐、分块时延和真实脉动阵列结构归入 P。各题再按 `50/75` 归一为 50 分功能分；PPA 为 70 分，时间为 5 分，显示总分上限为 125。套题显示分按难度权重作非归一化加权：T01/T02 各 0.03，T03--T05 各 0.06，T06/T07 各 0.10，T08 为 0.11，T09 为 0.20，T10 为 0.25；缺失分量不计入且不重新放大其余权重。`score_run.py` 将评测方生成的组内通过数、严重安全缺陷、PPA 三元组和完成时间转成分层分数。它**不调用**公开冒烟测试来制造正式分数。输入须包含 `task_id`、`groups`、`delivery_qualified`、`elapsed_seconds`、`time_limit_seconds`，可含 `ppa_measurement`、`ppa_reference` 和由评测方裁定的 `candidate_delivery_error_count`。当前候选使用 `score_with_power_budget.py`：交付扣分每题最多 10 分，单项缺件或一处运行错误扣 5 分，缺少两项及以上或两个不同交付错误扣 10 分；同一根因重复失败只计一次，基础设施故障不扣分，已验证的功能、PPA 和时间分保留。交付检查输出完整的 `delivery_assessment`，运行错误须完成归因再扣分。详见[交付扣分规则](../benchmark/scoring-policy.md#交付契约扣分规则)。`score_run.py` 保留历史规则，供旧成绩复现。每个验收组必须有 `cases_passed`、`cases_total`，安全缺陷另标 `safety_violation`。缺少应有验收组直接报错，不推断为通过；所有组全过得子项满分，无安全缺陷且各组通过比例的等权平均至少一半得半分，其余得零分。T10 的九项按各自用例比例计分：数值、协议和角例不因脉动吞吐失败被抹除；吞吐或结构失败仍使 `MM-SYSTOLIC` 为零，并取消 PPA 和时间分。正式分组执行器随仓库公开，但从参赛工作区隔离；T10 参考已通过功能回归及单 PE 三种子物理与活动功耗资格验证。
 
 候选完成布线后，setup 违例除进入实测关键路径延迟外，再按最差 seed 的 `D_worst=T_target+max(0,-setup_slack)` 乘 `(T_target/D_worst)^4`，使实际最高频率越偏离目标，得分越快但连续地下降；负 hold slack 的绝对值仍加入评分用等效延迟。DRC 不把 PPA 直接清零：任一布线种子存在 DRC 时，最终 PPA 分统一乘 0.5。参考基线自身仍必须满足 setup/hold 且 DRC 为零；无法完成合法布线、缺少受约束路径或缺少有效活动功耗时才记 PPA=0。
 
@@ -93,7 +108,7 @@ python3 evaluator/check_act4_sail.py \
 链接和 SAIF 运行库构建；任一种子超时则该题 PPA/耗时加分为 0，功能分保留。
 超时会终止进程树并保留日志和 `power_compile.json`；普通编译错误、工具缺失及
 无效证据仍需归因，不自动判超时。独立功能测试的时限不变。
-详见[统一规则与入口参数](../benchmark/power-compile-policy.md)。旧冻结脚本仅用于
+详见[统一规则与入口参数](../benchmark/scoring-policy.md#所有题目的功耗仿真编译时限)。旧冻结脚本仅用于
 复现历史基线，其字节、工作负载哈希和历史成绩不因新增时限而改写。
 T09 功能验收与 PPA 一并计分时使用 `check_t09_with_power_budget.py`，另通过可重复的
 `--power-compile-record` 传入编译记录。T10 串行候选调度器会在超时后跳过
