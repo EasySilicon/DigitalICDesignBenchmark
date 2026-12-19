@@ -89,7 +89,7 @@ def freeze(submission: Path, aggregate_file: Path, destination: Path) -> dict:
     sram = ppa["parameter_set"].get("sram_contract")
     mapped = None
     if sram:
-        from t11_sram import validated_mapping
+        from t08_sram import validated_mapping
         first_route = json.loads(pairs[0][0].read_text())
         mapped = Path(first_route["mapping_receipt"]).parent
         validated_mapping(submission, mapped)
@@ -114,7 +114,7 @@ def freeze(submission: Path, aggregate_file: Path, destination: Path) -> dict:
     shutil.copytree(checks, destination / "qualification")
     if mapped:
         shutil.copytree(mapped, destination / "mapped_reference")
-        from t11_sram import VENDOR
+        from t08_sram import VENDOR
         shutil.copytree(VENDOR, destination / "vendor/lambdapdk_fakeram7")
     # Archive the actual host evaluator/workload used, not just mutable paths.
     shutil.copytree(ROOT, destination / "frozen_evaluator", ignore=shutil.ignore_patterns("__pycache__"))

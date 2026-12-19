@@ -118,7 +118,7 @@ def qualify(baseline: Path, output: Path, *, jobs: int = 2) -> dict:
             for p in sorted((baseline / "rtl").rglob("*")) if p.is_file()},
         "judge_sha256": {str(p.relative_to(ROOT)): hashlib.sha256(p.read_bytes()).hexdigest()
             for p in (ROOT / "evaluator/t08_check.py", ROOT / "benchmark/tasks/T08/public/tb.sv",
-                      ROOT / "evaluator/fixtures/t11_mac/tb_acceptance.sv")},
+                      ROOT / "evaluator/hidden/T08/tb_acceptance.sv")},
         "starter_fifo_sha256": hashlib.sha256(starter.read_bytes()).hexdigest(),
         "coalescing_positive_control": control,
         "variant_count": len(records),

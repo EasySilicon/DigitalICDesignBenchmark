@@ -83,7 +83,7 @@ def prepare_t08_eda(trial: Path, orfs: Path) -> None:
     for name in ("asap7", "lambdapdk_fakeram7"):
         shutil.copytree(ROOT / "vendor" / name, kit / name)
     for name in ("sram_libmap.txt", "sram_map.v", "sram_stub.v"):
-        shutil.copy2(ROOT / "evaluator/fixtures/t11_mac" / name, kit / name)
+        shutil.copy2(ROOT / "evaluator/physical/T08" / name, kit / name)
     shutil.copy2(ROOT / "benchmark/runner/t08_candidate_ppa.py", kit / "ppa.py")
     if any(kit.rglob("SKILL.md")) or any((kit / "flow" / name).exists()
             for name in ("designs", "logs", "results", "reports")):

@@ -47,7 +47,7 @@ def evaluate(submission: Path, output: Path) -> dict:
         cmd = ["verilator", "--binary", "--timing", "--assert", "-Wno-fatal",
                "-j", "4", "--top-module", "tb_t08_acceptance", "--Mdir", temp,
                *map(str, sources), str(ROOT.parent / "benchmark/tasks/T08/public/tb.sv"),
-               str(ROOT/"fixtures/t11_mac/tb_acceptance.sv")]
+               str(ROOT/"hidden/T08/tb_acceptance.sv")]
         compiled = subprocess.run(cmd, capture_output=True, text=True, timeout=300)
         output.with_suffix(".compile.log").write_text(compiled.stdout+compiled.stderr)
         for case in sorted({case for _, _, cases in GROUPS for case in cases}):

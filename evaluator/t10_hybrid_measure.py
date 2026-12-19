@@ -26,7 +26,7 @@ from t10_candidate_power import brace, validate_paths
 from grade_t10_candidate_ppa import drc_count
 from public_check import sources_from_filelist
 
-BACKEND = REPO / 'evaluator/t10_backend/hybrid'
+BACKEND = REPO / 'evaluator/physical/T10'
 
 
 def native(script, output, *, env=None, timeout=900):
@@ -71,7 +71,7 @@ def map_periphery(model, source, out, orfs, seed=11):
     config = out / 'peripheral_mapping.mk'
     fields = dict(PLATFORM='asap7', DESIGN_NAME='npu_systolic_matmul_16x16',
                   VERILOG_FILES=' '.join(map(str, sources_from_filelist(model / 'submission'))),
-                  SDC_FILE=str(REPO / 'evaluator/t10_backend/v1/power_gate.sdc'),
+                  SDC_FILE=str(REPO / 'evaluator/physical/T10/power_gate.sdc'),
                   CORE_UTILIZATION=24, PLACE_DENSITY=.24, SYNTH_USE_SYN=0,
                   SYNTH_HIERARCHICAL=0, CORNER='WC', SYNTH_BLACKBOXES=pe, ABC_AREA=1,
                   SYNTH_HDL_FRONTEND='slang', SYNTH_MEMORY_MAX_BITS=MAX_NON_PE_STATE_BITS)

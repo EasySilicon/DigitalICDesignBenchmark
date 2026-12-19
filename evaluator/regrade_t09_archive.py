@@ -202,7 +202,7 @@ def run(plan: Path, results: Path, write: bool, evidence_root: Path | None = Non
         updated["t09_regrade"].update(date=stamp, report=str(evidence/"functional.json"),
                                      report_sha256=sha(Path(entry["report"])),
                                      checker_sha256={name: sha(ROOT/'evaluator'/name) for name in (
-                                         "t09_check.py", "t09_timing_check.py", "t09_timing_tb.sv",
+                                         "t09_check.py", "t09_timing_check.py", "hidden/T09/t09_timing_tb.sv",
                                          "score_run.py", "score_rules.json", "regrade_t09_archive.py")})
         if final_format:
             refreshed = final_summary(refreshed,{'T09':updated})

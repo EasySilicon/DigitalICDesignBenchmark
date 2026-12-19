@@ -73,7 +73,7 @@ def aggregate(task: str, submission: Path,
                     route.get("source_sha256") != current_sources:
                 raise ValueError("T08 clock policy or routed source provenance mismatch")
             if revision == "2.0-lambdapdk-tdp-1ghz":
-                from t11_sram import contract, validated_mapping
+                from t08_sram import contract, validated_mapping
                 current = contract()
                 receipt = validated_mapping(submission, Path(route["mapping_receipt"]).parent)
                 if route.get("sram_contract") != current or power.get("sram_contract") != current or \

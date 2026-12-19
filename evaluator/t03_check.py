@@ -23,7 +23,7 @@ def run(submission: Path, seed: int) -> dict:
         executable = Path(temporary) / "sim.vvp"
         compiled = subprocess.run(
             ["iverilog", "-g2012", "-s", "tb_hidden_T03", "-o", str(executable),
-             *map(str, sources), str(ROOT / "t03_hidden_tb.sv")],
+             *map(str, sources), str(ROOT / "hidden/T03/t03_hidden_tb.sv")],
             text=True, capture_output=True, timeout=120, check=False,
         )
         if compiled.returncode:

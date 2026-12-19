@@ -43,7 +43,7 @@ def evaluate(submission: Path, output: Path, *, cases=tuple(CASES), seeds=SEEDS,
     sources = sources_from_filelist(submission)
     output.parent.mkdir(parents=True, exist_ok=True)
     runs = []
-    fixtures = (ROOT.parent / "benchmark/tasks/T08/public/tb.sv", ROOT / "fixtures/t11_mac/tb_stress.sv")
+    fixtures = (ROOT.parent / "benchmark/tasks/T08/public/tb.sv", ROOT / "hidden/T08/tb_stress.sv")
     with tempfile.TemporaryDirectory(prefix="t08_stress_", dir=output.parent) as temp:
         cmd = ["verilator", "--binary", "--timing", "--assert", "-Wno-fatal", "-j", "4",
                "--top-module", "tb_t08_stress", "--Mdir", temp,

@@ -7,7 +7,7 @@ from t10_candidate_power import brace
 
 def input_caps(binding):
     d=json.loads(Path(binding).read_text());folder=Path(binding).parent;out=folder/'input_capacitance_r3';out.mkdir(exist_ok=False)
-    text=make_header(d,out)+f'read_db {brace(folder/"TT_power/unplaced.odb")}\nset_cmd_units -time ps -capacitance fF\nsource {brace(REPO/"evaluator/t10_backend/v1/power_gate.sdc")}\n'
+    text=make_header(d,out)+f'read_db {brace(folder/"TT_power/unplaced.odb")}\nset_cmd_units -time ps -capacitance fF\nsource {brace(REPO/"evaluator/physical/T10/power_gate.sdc")}\n'
     text+=f'set f [open {brace(out/"nets.tsv")} w]\n'
     text+='''set seen [dict create]
 set data_inputs [all_inputs -no_clocks]

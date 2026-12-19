@@ -188,7 +188,7 @@ def expected_ppa_parameters(task: str) -> dict:
         expected["asynchronous_clock_groups"] = [["wr_clk", "rd_clk"]]
     if task == "T08":
         sys.path.insert(0, str(Path(__file__).resolve().parent))
-        from t11_sram import contract
+        from t08_sram import contract
         policy = contract()
         expected.update(corner="mixed_WC_standard_cells_TT_SRAM",
                         clock_periods_ps={clock:1000 for clock in ("logic_clk","tx_clk","rx_clk")},

@@ -114,7 +114,7 @@ def file_inventory(task: str, root: Path = ROOT) -> list[str]:
     paths: set[Path] = set()
     directories = [f"benchmark/tasks/{task}", f"evaluator/reference/{task}", "vendor/asap7"]
     if task == "T08":
-        directories += ["evaluator/fixtures/t11_mac", "vendor/lambdapdk_fakeram7"]
+        directories += ["evaluator/hidden/T08", "evaluator/physical/T08", "evaluator/fixtures/T08", "vendor/lambdapdk_fakeram7"]
     else:
         directories += ["evaluator/t09_data", "evaluator/act4_elfs", "benchmark/cpu/act4"]
     for directory in directories:
@@ -141,12 +141,12 @@ def file_inventory(task: str, root: Path = ROOT) -> list[str]:
                   "evaluator/t08_stress_check.py", "evaluator/t08_mutation_check.py",
                   "evaluator/t08_repair_qualification.py", "evaluator/t08_stress_qualification.py",
                   "evaluator/t08_power_probe.py", "evaluator/t08_reference_freeze.py",
-                  "evaluator/run_t08_sram_ppa.py", "evaluator/t11_sram.py",
+                  "evaluator/run_t08_sram_ppa.py", "evaluator/t08_sram.py",
                   "evaluator/grade_t08_candidate_ppa.py", "evaluator/t08_qualification.json"]
     else:
         names += [str(p.relative_to(root)) for p in (root / "evaluator").glob("t09_*.py")]
         names += ["benchmark/runner/candidate_ppa.py", "benchmark/tasks/T09/public/tb.sv", "benchmark/tasks/T09/public/tb_cpu_elf.sv",
-                  "evaluator/t09_timing_tb.sv", "evaluator/t09_qualification.json",
+                  "evaluator/hidden/T09/t09_timing_tb.sv", "evaluator/t09_qualification.json",
                   "evaluator/t09_timing_qualification.json", "evaluator/cpu_elf_check.py",
                   "evaluator/check_t09_with_power_budget.py", "evaluator/cpu_latency_check.py",
                   "evaluator/elf_image.py", "evaluator/sail_commit.py",

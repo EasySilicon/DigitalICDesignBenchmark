@@ -108,7 +108,7 @@ def constraint_text(top: str, clocks: tuple[str, ...], period: int,
 
 def write_config(path: Path, top: str, source_files: list[Path], sdc: Path,
                  parameters: str, utilization: int, density: float,
-                 corner: str, *, t11_sram: bool = False) -> None:
+                 corner: str, *, t08_sram: bool = False) -> None:
     fields = [
         ("PLATFORM", "asap7"), ("DESIGN_NAME", top),
         ("VERILOG_FILES", " ".join(str(p) for p in source_files)),
@@ -125,8 +125,8 @@ def write_config(path: Path, top: str, source_files: list[Path], sdc: Path,
         # qualification; never shrink memories to get misleading PPA numbers.
         fields.extend((("SYNTH_MEMORY_MAX_BITS", "262144"),
                        ("SYNTH_MOCK_LARGE_MEMORIES", "0")))
-        if t11_sram:
-            from t11_sram import MACRO_LEF, MACRO_LIB
+        if t08_sram:
+            from t08_sram import MACRO_LEF, MACRO_LIB
             fields.extend((("ADDITIONAL_LEFS", str(MACRO_LEF)),
                            ("ADDITIONAL_LIBS", str(MACRO_LIB)),
                            ("SYNTH_HDL_FRONTEND", "")))
@@ -202,7 +202,7 @@ def main() -> int:
     original_source_files = list(source_files)
     sram_receipt = None
     if args.t08_sram_mapping:
-        from t11_sram import validated_mapping
+        from t08_sram import validated_mapping
         sram_receipt = validated_mapping(args.submission, args.t08_sram_mapping.resolve())
         source_files = [args.t08_sram_mapping.resolve() / "rtl/mapped.v"]
     top, parameters, clocks = DESIGNS[args.task]
@@ -215,7 +215,7 @@ def main() -> int:
     write_if_changed(sdc, constraint_text(top, clocks, args.period_ps,
                                           args.io_delay_ratio, clock_periods))
     write_config(config, top, source_files, sdc, parameters,
-                 args.utilization, args.density, args.corner, t11_sram=bool(sram_receipt))
+                 args.utilization, args.density, args.corner, t08_sram=bool(sram_receipt))
     digest = hashlib.sha256()
     digest.update(config.read_bytes())
     digest.update(sdc.read_bytes())
@@ -263,7 +263,7 @@ def main() -> int:
             "constraint_sha256": hashlib.sha256(sdc.read_bytes()).hexdigest(),
         })
         if sram_receipt:
-            from t11_sram import REVISION
+            from t08_sram import REVISION
             result.update(ppa_policy_revision=REVISION, memory_mapping="lambdapdk_tdp_4096x32",
                           sram_contract=sram_receipt["policy"],
                           mapped_netlist_sha256=sram_receipt["mapped_netlist_sha256"],
@@ -271,7 +271,7 @@ def main() -> int:
     if outcome.returncode == 0 and report.is_file():
         result.update(report_fields(report, metrics, args.period_ps))
         if sram_receipt:
-            from t11_sram import geometry_audit
+            from t08_sram import geometry_audit
             result.update(geometry_audit(flow / "results/asap7" / top / variant,
                                         output, sram_receipt["macro_count"]))
             result["standard_cell_area_um2"] = result["cell_area_um2"]

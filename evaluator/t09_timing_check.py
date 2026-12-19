@@ -234,7 +234,7 @@ def run(submission: Path) -> dict:
     provenance = {"rtl_sha256": {str(path.relative_to(submission/'rtl')):
                                hashlib.sha256(path.read_bytes()).hexdigest() for path in sources},
                   "checker_sha256": {path.name: hashlib.sha256(path.read_bytes()).hexdigest()
-                                     for path in (Path(__file__), HERE/"t09_timing_tb.sv")}}
+                                     for path in (Path(__file__), HERE/"hidden/T09/t09_timing_tb.sv")}}
     outcomes, probes = [], []
     with tempfile.TemporaryDirectory(prefix="ic_bcmk_t09_timing_") as directory:
         work = Path(directory)
@@ -242,7 +242,7 @@ def run(submission: Path) -> dict:
         compiled = subprocess.run(
             ["verilator", "--binary", "--timing", "--assert", "-Wno-fatal", "-j", "4",
              "--top-module", "tb_t09_timing", "--Mdir", str(build), f"-I{ROOT}",
-             f"-I{(submission/'rtl').resolve()}", *map(str, sources), str(HERE/"t09_timing_tb.sv")],
+             f"-I{(submission/'rtl').resolve()}", *map(str, sources), str(HERE/"hidden/T09/t09_timing_tb.sv")],
             text=True, capture_output=True, timeout=180)
         if compiled.returncode:
             return {"phase": "compile", "cases_total": 22, "cases_passed": 0,

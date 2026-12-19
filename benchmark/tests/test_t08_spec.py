@@ -210,7 +210,7 @@ class T08SpecTest(unittest.TestCase):
         self.assertIn("Feature ticket: implement single-C-tag RX admission", SPEC)
 
     def test_frame_repair_evidence_is_for_the_current_starter_and_judge(self):
-        evidence = json.loads((ROOT / "evaluator/fixtures/t11_mac/repair_mutation_qualification_v31.json").read_text())
+        evidence = json.loads((ROOT / "evaluator/fixtures/T08/repair_mutation_qualification_v31.json").read_text())
         self.assertTrue(evidence["passed"])
         self.assertEqual(evidence["baseline_run_count"], 111)
         self.assertEqual(evidence["variant_count"], 5)
@@ -223,7 +223,7 @@ class T08SpecTest(unittest.TestCase):
 
     def test_feature_evidence_is_for_current_boundary_judge(self):
         from evaluator.t08_check import JUDGE_REVISION
-        evidence = json.loads((ROOT / "evaluator/fixtures/t11_mac/feature_mutation_qualification_v31.json").read_text())
+        evidence = json.loads((ROOT / "evaluator/fixtures/T08/feature_mutation_qualification_v31.json").read_text())
         self.assertTrue(evidence["passed"])
         self.assertEqual(evidence["judge_revision"], JUDGE_REVISION)
         self.assertEqual(evidence["baseline_run_count"], 111)

@@ -2,7 +2,7 @@
 import json, re, sys, time
 from pathlib import Path
 from t10_hybrid_ppa import REPO, artifact, check
-sys.path.insert(0,str(REPO/'evaluator/t10_backend/v1'))
+sys.path.insert(0,str(REPO/'evaluator/physical/T10'))
 from merge_pe_saif import STAT
 
 def normal(name):return name.replace('\\','').replace('/','.')

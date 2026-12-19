@@ -23,7 +23,7 @@
   },
   "frozen_at_utc": "2026-10-08T10:40:21.622906+00:00",
   "original_freeze_manifest_sha256": "5455e2dfa5ab99830e08a423a8a074036d658107585d784887570ad72c24a74b",
-  "ppa_baseline_sha256": "1a173f7baf960028ccd967a266cd533358b94cd2de5e6e90c4adab31d397a954",
+  "ppa_baseline_sha256": "0d0cbf814e7a3c8a449433996d1095b8a22ef7d7b84e1fda3256f6d94855a090",
   "scoring_baseline": "benchmark/ppa-baselines.json#tasks.T08",
   "provenance_note": "Original T11 reports retain historical labels/status; no new physical run. Current task is T08.",
   "evidence_storage": "external"

@@ -14,6 +14,7 @@ from pathlib import Path
 from public_check import ROOT, sources_from_filelist
 
 
+REFERENCE = ROOT / "reference/T01"
 COMMA_P = 0b0011111010
 COMMA_N = 0b1100000101
 COMMAs = {COMMA_P, COMMA_N}
@@ -212,7 +213,7 @@ def cases_for(group: str, seed: int) -> list[list[int]]:
 def compile_sources(sources: list[Path], build: Path) -> Path:
     command = ["verilator", "--binary", "--timing", "--assert", "-Wno-fatal",
                "-j", "4", "--top-module", "t01_hidden_tb", "--Mdir", str(build),
-               *map(str, sources), str(ROOT / "t01_hidden_tb.sv")]
+               *map(str, sources), str(ROOT / "hidden/T01/t01_hidden_tb.sv")]
     outcome = subprocess.run(command, text=True, capture_output=True, timeout=180)
     if outcome.returncode:
         raise RuntimeError("compile failed:\n" + (outcome.stdout + outcome.stderr)[-8000:])
@@ -223,8 +224,7 @@ def run(submission: Path | None, seed: int) -> dict:
     results = {}
     with tempfile.TemporaryDirectory(prefix="ic_bcmk_T01_hidden_") as temporary:
         temporary_path = Path(temporary)
-        sources = (sources_from_filelist(submission) if submission is not None else
-                   [ROOT / "reference/T01/serdes_rx_comma_aligner.sv"])
+        sources = sources_from_filelist(REFERENCE if submission is None else submission)
         binary = compile_sources(sources, temporary_path / "build")
         for group in ("AC-05", "AC-06", "AC-07", "AC-08A", "AC-08B"):
             passed = 0

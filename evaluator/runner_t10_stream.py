@@ -116,8 +116,19 @@ def run(submission: Path, seed: int = 20260925,
         mixed_backpressure: bool = False,
         first_latency_limit: int = 64,
         last_latency_limit: int = 80) -> dict:
+    return run_stream(submission, seed, output_dir, *stream_cases(seed),
+                      run_reset_probe=run_reset_probe, mixed_backpressure=mixed_backpressure,
+                      first_latency_limit=first_latency_limit, last_latency_limit=last_latency_limit)
+
+
+def run_stream(submission: Path, seed: int, output_dir: Path | None,
+               cases: list[Case], phases: list[int], *,
+               run_reset_probe: bool = True, mixed_backpressure: bool = False,
+               first_latency_limit: int = 64, last_latency_limit: int = 80,
+               verilator_config: Path | None = None) -> dict:
     submission = submission.resolve(strict=True)
-    cases, phases = stream_cases(seed)
+    if not cases or len(cases) != len(phases):
+        raise ValueError("expected one stream phase per case")
     if len(cases) > 4096:
         raise ValueError("stream testbench MAX_CASES exceeded")
     structure = inspect_structure(submission)
@@ -134,10 +145,16 @@ def run(submission: Path, seed: int = 20260925,
                 for name in ("a", "b", "as", "bs", "mode", "phase")}, indent=2) + "\n")
         build = root / "build"
         from runner_t10 import sources_from_filelist
+        inputs = [str(source) for source in sources_from_filelist(submission)]
+        # Verilator 5.051 emits independent make targets for mm_pe.sv and
+        # Vmm_pe.mk. Parallel make can launch two writers for the same C++.
+        jobs = "4" if verilator_config is None else "1"
+        if verilator_config is not None:
+            inputs.insert(0, str(verilator_config.resolve(strict=True)))
         command = ["verilator", "--binary", "--hierarchical", "--timing", "--assert", "-Wno-fatal",
-                   "-j", "4", "--top-module", "tb_hidden_T10_stream", "--Mdir", str(build),
-                   *map(str, sources_from_filelist(submission)),
-                   str(EVALUATOR_ROOT / "hidden/tb_hidden_T10_stream.sv")]
+                   "-j", jobs, "--top-module", "tb_hidden_T10_stream", "--Mdir", str(build),
+                   *inputs,
+                   str(EVALUATOR_ROOT / "hidden/T10/tb_hidden_T10_stream.sv")]
         compiled, build, compile_output = compile_hierarchical(command, build)
         if output_dir is not None:
             (output_dir / "compile.log").write_text(compile_output)
@@ -166,10 +183,10 @@ def run(submission: Path, seed: int = 20260925,
         if run_reset_probe:
             reset_build = root / "reset_build"
             reset_command = ["verilator", "--binary", "--hierarchical", "--timing", "--assert", "-Wno-fatal",
-                             "-j", "4", "--top-module", "tb_hidden_T10_reset",
+                             "-j", jobs, "--top-module", "tb_hidden_T10_reset",
                              "--Mdir", str(reset_build),
-                             *map(str, sources_from_filelist(submission)),
-                             str(EVALUATOR_ROOT / "hidden/tb_hidden_T10_reset.sv")]
+                             *inputs,
+                             str(EVALUATOR_ROOT / "hidden/T10/tb_hidden_T10_reset.sv")]
             reset_compile, reset_build, reset_compile_output = \
                 compile_hierarchical(reset_command, reset_build)
             if output_dir is not None:
@@ -190,14 +207,17 @@ def run(submission: Path, seed: int = 20260925,
             else:
                 failures.append({"group": "MM-PROTO", "case": "stream_reset_probe",
                                  "error": "reset probe failed to compile or pass"})
+        base_count = phases.count(0)
+        supplemental = sum(phase == 0 and case.case_id is not None
+                           for case, phase in zip(cases, phases))
         return {"task_id": "T10", "phase": "run" if executed.returncode == 0
                 else "simulation-failed", "status": "streaming_pre_release",
-                "seed": seed, "cases": len(cases), "legacy_cases": sum(LEGACY_GROUP_COUNTS.values()),
-                "supplemental_cases": sum(GROUP_COUNTS.values()) - sum(LEGACY_GROUP_COUNTS.values()),
+                "seed": seed, "cases": len(cases),
+                "legacy_cases": base_count - supplemental, "supplemental_cases": supplemental,
                 "mixed_backpressure": mixed_backpressure,
                 "first_latency_limit": first_latency_limit,
                 "last_latency_limit": last_latency_limit,
-                "continuous_train_cases": len(cases) - sum(GROUP_COUNTS.values()),
+                "continuous_train_cases": len(cases) - base_count,
                 "groups": groups, "structure": structure, "stream_line": stream_line,
                 "reset_probe_passed": reset_ok,
                 "failures": failures,

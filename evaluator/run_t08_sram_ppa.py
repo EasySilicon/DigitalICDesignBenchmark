@@ -16,7 +16,7 @@ import time
 from pathlib import Path
 
 from ppa_aggregate import aggregate, expected_result_dir, source_hash
-from t11_sram import contract, prepare, sha256, validated_mapping, MACRO_SIM
+from t08_sram import contract, prepare, sha256, validated_mapping, MACRO_SIM
 
 ROOT = Path(__file__).resolve().parent
 
@@ -103,16 +103,16 @@ def run(submission: Path, output: Path, orfs: Path, prepared: Path | None = None
         mapped = prepared.resolve() if prepared else output / "mapped"
         if resume:
             receipt = validated_mapping(submission, mapped)
-            if "T11_SRAM_MODEL_PASS" not in (output / "macro_model_selftest.log").read_text():
+            if "T08_SRAM_MODEL_PASS" not in (output / "macro_model_selftest.log").read_text():
                 raise ValueError("cannot resume without passing macro-model self-test")
             update("reusing_qualified_mapping")
         else:
             model_build = output / "macro_model_build"
             execute("macro_model_compile", ["verilator", "--binary", "--timing", "--assert",
-                "-Wno-fatal", "-Wno-SPECIFYIGN", "-j", "4", "--top-module", "tb_t11_sram",
-                "--Mdir", str(model_build), str(ROOT / "fixtures/t11_mac/tb_sram.sv"), str(MACRO_SIM)])
-            execute("macro_model_selftest", [str(model_build / "Vtb_t11_sram")])
-            if "T11_SRAM_MODEL_PASS" not in (output / "macro_model_selftest.log").read_text():
+                "-Wno-fatal", "-Wno-SPECIFYIGN", "-j", "4", "--top-module", "tb_t08_sram",
+                "--Mdir", str(model_build), str(ROOT / "hidden/T08/tb_sram.sv"), str(MACRO_SIM)])
+            execute("macro_model_selftest", [str(model_build / "Vtb_t08_sram")])
+            if "T08_SRAM_MODEL_PASS" not in (output / "macro_model_selftest.log").read_text():
                 raise ValueError("macro model did not complete self-test")
             update("memory_mapping")
             mapped = prepared.resolve() if prepared else output / "mapped"

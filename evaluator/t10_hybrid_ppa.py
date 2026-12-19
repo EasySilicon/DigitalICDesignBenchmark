@@ -125,7 +125,7 @@ def aggregate(source, rows, physical_records=None):
 
 
 def reference_qualified(reference):
-    frozen = json.loads((REPO / 'evaluator/reference/T10_v16/reference.json').read_text())
+    frozen = json.loads((REPO / 'evaluator/reference/T10/reference.json').read_text())
     return (reference.get('source_sha256') == frozen['source_sha256']
             and reference.get('policy_id') == policy()['policy_id']
             and reference.get('measurement_status') == 'three_seed_hybrid'

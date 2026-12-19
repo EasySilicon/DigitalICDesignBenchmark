@@ -19,7 +19,7 @@ def main():
         original_config(path, *args, **kwargs)
         # The SRAM path reads an already generated Verilog netlist rather than
         # the candidate SystemVerilog; retain its explicit Verilog reader.
-        if not kwargs.get('t11_sram'):
+        if not kwargs.get('t08_sram'):
             path.write_text(path.read_text() + 'export SYNTH_HDL_FRONTEND = slang\n')
 
     def which(name, *args, **kwargs):

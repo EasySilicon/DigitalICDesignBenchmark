@@ -176,7 +176,7 @@ class PrepareTrialIsolationTest(unittest.TestCase):
         self.assertTrue((destination / "benchmark/tasks/T09/public/tb_cpu_elf.sv").is_file())
         self.assertTrue((destination / "evaluator/act4_elfs/MANIFEST.json").is_file())
         self.assertFalse((destination / "evaluator/t09_timing_check.py").exists())
-        self.assertFalse((destination / "evaluator/t09_timing_tb.sv").exists())
+        self.assertFalse((destination / "evaluator/hidden/T09/t09_timing_tb.sv").exists())
         self.assertFalse((destination / "evaluator/t09_timing_qualification.json").exists())
         self.assertFalse((destination / "evaluator/reference").exists())
         self.assertFalse((destination / "benchmark/tasks/T09/FREEZE.json").exists())
@@ -230,7 +230,7 @@ class PrepareTrialIsolationTest(unittest.TestCase):
         self.assertIn("Generic synthesizable", prompt)
         self.assertIn("manual macro instantiation or library downloads", prompt)
         self.assertIn("2.0-lambdapdk-tdp-1ghz", spec)
-        self.assertFalse((destination / "evaluator/t11_sram.py").exists())
+        self.assertFalse((destination / "evaluator/t08_sram.py").exists())
         self.assertFalse((destination / "evaluator/run_t08_sram_ppa.py").exists())
         self.assertFalse((destination / "vendor").exists())
 

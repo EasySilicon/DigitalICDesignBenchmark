@@ -30,7 +30,7 @@ def run(submission: Path, seed: int) -> dict:
                        "-j", "4", "--top-module", "tb_hidden_T02",
                        "--Mdir", str(build), f"-GWIDTH={width}", f"-GDEPTH={depth}",
                        f"-I{(submission / 'rtl').resolve()}", *map(str, sources),
-                       str(ROOT / "t02_hidden_tb.sv")]
+                       str(ROOT / "hidden/T02/t02_hidden_tb.sv")]
             compiled = subprocess.run(command, text=True, capture_output=True,
                                       timeout=180, check=False)
             if compiled.returncode:

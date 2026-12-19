@@ -344,7 +344,7 @@ def run(submission: Path, seed: int = 20260925,
         command = ["verilator", "--binary", "--timing", "--assert", "-Wno-fatal",
                    "-j", "4", "--top-module", "tb_hidden_T10", "--Mdir", str(build),
                    *map(str, sources_from_filelist(submission)),
-                   str(EVALUATOR_ROOT / "hidden/tb_hidden_T10.sv")]
+                   str(EVALUATOR_ROOT / "hidden/T10/tb_hidden_T10.sv")]
         compiled = subprocess.run(command, text=True, capture_output=True,
                                   timeout=1200, check=False)
         if output_dir is not None:

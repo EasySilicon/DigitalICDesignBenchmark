@@ -23,14 +23,13 @@ from ppa_power_probe import instrument_testbench, check_t10_workload, useful_ope
 from make_t10_power_vectors import create
 from power_compile_budget import CompileBudget, PowerCompileTimeout, TIMEOUT_EXIT_CODE
 
-BACKEND=REPO/'evaluator/t10_backend/v1'
+BACKEND=REPO/'evaluator/physical/T10'
 sys.path.insert(0,str(BACKEND))
-from run_gate_activity import hierblock, primitive_trace_off, shell_trace_off
+from gate_helpers import brace, hierblock, primitive_trace_off, shell_trace_off
 from staged_gate_build import build as staged_build
 from saif_window import build as window_build
 from merge_pe_saif import instances, normalized, merge
 from saif_activity import export_scope, TCL as ACTIVITY_TCL
-from measure_power import brace
 
 
 def run(command,log,cwd):
@@ -192,7 +191,7 @@ def measure(model_dir,seed,orfs,*,trace_periphery=False,mapped_shell=None,parent
         target=out/(label+'.v');target.write_text(hierblock(source));sources.append(target)
     vectors=model_dir/'workload'
     if not (vectors/'manifest.json').exists():create(vectors)
-    top=instrument_testbench('T10',REPO/'evaluator/hidden/tb_hidden_T10_stream.sv',out/'tb_power.sv')
+    top=instrument_testbench('T10',REPO/'evaluator/hidden/T10/tb_hidden_T10_stream.sv',out/'tb_power.sv')
     cells=sorted(p for p in (REPO/'vendor/asap7/verilog/stdcell').glob('asap7sc7p5t_*RVT_TT_*.v') if '_SEQ_' not in p.name)
     libraries=[]
     for source in [REPO/'env/asap7_seq_sim.v',*cells]:

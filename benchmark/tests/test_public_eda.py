@@ -56,11 +56,11 @@ class PublicEdaTests(unittest.TestCase):
             source, orfs = root / 'repo', root / 'orfs'
             for name in ['benchmark/runner/candidate_ppa.py', 'benchmark/runner/t08_candidate_ppa.py',
                          'vendor/lambdapdk_fakeram7/model.v',
-                         'evaluator/fixtures/t11_mac/sram_libmap.txt',
-                         'evaluator/fixtures/t11_mac/sram_map.v',
-                         'evaluator/fixtures/t11_mac/sram_stub.v', 'evaluator/slang_frontend.py',
+                         'evaluator/physical/T08/sram_libmap.txt',
+                         'evaluator/physical/T08/sram_map.v',
+                         'evaluator/physical/T08/sram_stub.v', 'evaluator/slang_frontend.py',
                          'evaluator/yosys_slang.py', 'vendor/asap7/allowed.lib',
-                         'evaluator/reference/T09/answer.sv', 'evaluator/t09_hidden_tb.sv']:
+                         'evaluator/reference/T09/answer.sv', 'evaluator/hidden/T09/t09_timing_tb.sv']:
                 path = source / name
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_text('public' if 'reference' not in name else 'answer')

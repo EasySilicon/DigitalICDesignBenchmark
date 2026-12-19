@@ -10,8 +10,8 @@ python3 evaluator/runner_t10_stream.py /path/to/submission \
   --seed 11 --output-dir /path/to/scratch/T10_functional
 
 PYTHONPATH=evaluator python3 -m unittest \
-  evaluator.test_runner_t10_generation evaluator.test_t10_structure_check \
-  evaluator.test_ppa_power_t10
+  evaluator.tests.test_runner_t10_generation evaluator.tests.test_t10_structure_check \
+  evaluator.tests.test_ppa_power_t10
 ```
 
 `runner_t10_stream.py` 使用独立流式 testbench 和复位探针，覆盖完整矩阵结果、
@@ -22,7 +22,23 @@ PYTHONPATH=evaluator python3 -m unittest \
 `runner_t10.py` 提供公共向量生成和结果解析；`t10_fast_oracle.py` 使用精确
 二进制数值计算，包含 MX scale 极值、溢出和抵消。`hidden/` 中的评测方
 输入与 testbench 随完整仓库发布，由准备器隔离在候选工作区之外。
-`t10_mutation_regression.py` 用于校准验收器的缺陷检出能力。
+
+### 变异测试
+
+功能验收、PPA 和变异测试共用 [v16 参考 RTL](reference/T10/README.md)。
+生成器核对冻结哈希，按 `rtl/files.f` 复制四份源码，在顶层或 PE 的一个位置
+注入故障。14 个变异体覆盖握手、四行输出、块与行标记、数据和尺度传递、
+数值编码、复位及首拍元数据。
+
+```bash
+python3 evaluator/t10_mutation_regression.py --work-root /path/to/new-scratch --focused
+```
+
+`--focused` 从正式向量中选取 108 块，覆盖十种格式、稳态四行输出和背压。
+省略该选项可运行全部 2,898 块。原版和复位变异体另跑复位探针。
+可用 `--only` 选择单个故障，或用 `--jobs` 并行验证多份独立 RTL。
+原版须通过全部所选检查，每个变异体须触发对应的数值错误、协议违例或复位断言。
+编译失败、工具异常及无关的结构检查失败均不计入检出数。
 
 ## v16 重评：全设计成本与 PE 内部时序
 
@@ -34,7 +50,7 @@ PYTHONPATH=evaluator python3 -m unittest \
 ```bash
 python3 evaluator/t10_hybrid_measure.py --campaign /path/to/campaign.json
 
-PYTHONPATH=evaluator python3 -m unittest evaluator.test_t10_hybrid_ppa
+PYTHONPATH=evaluator python3 -m unittest evaluator.tests.test_t10_hybrid_ppa
 ```
 
 campaign 指定仓库外的 `output`、共享 `grade_lock`、`orfs`、可选
@@ -64,28 +80,12 @@ PE 的 SS/TT Liberty 模型提取受上述 worker watchdog 保护，不再另设
 起止时间。该处理不改变物理实现和功耗编译预算，也不改变计分范围。
 
 ```bash
-PYTHONPATH=evaluator python3 -m unittest evaluator.test_t10_hybrid_scheduler
+PYTHONPATH=evaluator python3 -m unittest evaluator.tests.test_t10_hybrid_scheduler
 ```
 
 已有全局布线检查点的 PE 可通过 `t10_route_resume.py` 在新实现目录继续详细
 布线；续跑核对源码、种子、工具和检查点身份，保留此前累计物理时间。
 降低布线线程数时记录实际并发，原资源上限不变，不能覆盖原失败现场。
-
-## 历史单 PE 物理与功耗评估
-
-[v1 参考后端](t10_backend/v1/README.md)用于复现冻结基线。候选流程由
-`t10_candidate_physical.py`、`t10_power_with_slang.py` 和
-`grade_t10_candidate_ppa.py` 完成；单 PE 测量的具体范围和约束见
-[PPA 契约](../benchmark/tasks/T10/ppa.md)。
-
-候选调度和发布使用显式 `--trial LABEL=TRIAL_DIR`，可重复指定多个候选。
-`LABEL` 是安全的目录标签；trial 目录包含 `workspaces/T10/` 的原始交付、
-开发计时文件，以及 `grading/T10/functional.json` 和 `delivery.json`。
-该接口用于保留上述交付结构的 trial，不内置模型名单或本机历史目录。
-
-这些工具保留用于复核匹配的历史冻结版本；当前检出的基线已改为 v16，
-旧单 PE 入口会在执行测量前提示使用上面的 v16 campaign，避免按新参考
-误算旧口径。历史原始报告及候选源码保持冻结。
 
 ## 参考资格
 

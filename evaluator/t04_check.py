@@ -32,7 +32,7 @@ def run(submission: Path, seed: int) -> dict:
                  "--x-initial", "unique", "--x-assign", "unique", "-j", "4",
                  "--top-module", "tb_hidden_T04", f"-GN={n_inputs}", f"-GWIDTH={width}",
                  "--Mdir", str(build), *map(str, sources),
-                 str(ROOT / "t04_hidden_tb.sv")],
+                 str(ROOT / "hidden/T04/t04_hidden_tb.sv")],
                 text=True, capture_output=True, timeout=120, check=False,
             )
             compile_log = compiled.stdout + compiled.stderr

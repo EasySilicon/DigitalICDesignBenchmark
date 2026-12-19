@@ -25,7 +25,7 @@ def run(submission: Path, seed: int) -> dict:
             ["verilator", "--binary", "--timing", "--assert", "-Wno-fatal",
              "-j", "4", "--top-module", "tb_hidden_T07", "--Mdir", str(build),
              f"-I{(submission / 'rtl').resolve()}", *map(str, sources),
-             str(ROOT / "t07_hidden_tb.sv")],
+             str(ROOT / "hidden/T07/t07_hidden_tb.sv")],
             text=True, capture_output=True, timeout=180, check=False,
         )
         if compiled.returncode:

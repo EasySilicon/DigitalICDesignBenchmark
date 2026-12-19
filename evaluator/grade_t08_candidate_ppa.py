@@ -22,7 +22,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from ppa_aggregate import expected_result_dir, source_hash
 from aggregate_with_power_budget import aggregate
-from t11_sram import prepare, contract, sha256, validated_mapping
+from t08_sram import prepare, contract, sha256, validated_mapping
 from score_run import weighted_suite_score, load_rules
 from result_publication import final_summary
 from score_with_power_budget import score_run
@@ -209,7 +209,9 @@ def run(trial: Path, orfs: Path, repo: Path, runner_config=None):
             pairs = []
             physical_records = []
             update('waiting_for_grading_lock')
-            with Path('/mnt/ubu_3T/ic_bcmk_trials/grade.lock').open('a') as lock:
+            lock_path = runner_config.grader.lock
+            lock_path.parent.mkdir(parents=True, exist_ok=True)
+            with lock_path.open('a') as lock:
                 fcntl.flock(lock, fcntl.LOCK_EX)
                 for seed in (11, 29, 47):
                     while int(next(line.split()[1] for line in Path('/proc/meminfo').read_text().splitlines()

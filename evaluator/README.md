@@ -8,6 +8,13 @@
 
 ## 独立评分
 
+十道题的参考 RTL 统一位于 `evaluator/reference/Txx/rtl/`。安装 Verilator 后，可在仓库根目录用 T01 参考实现检查功能验收流程。
+
+```bash
+python3 evaluator/grade.py --task T01 --submission evaluator/reference/T01 \
+  --functional-only --output "$(mktemp -d)"
+```
+
 在仓库根目录运行。将 `--submission` 指向包含 `rtl/files.f` 的答卷根目录，例如旧场次的 `tasks/T01/submission`。评分使用当前检出的验收器和规则，无需原场次配置、快照或模型账号。每次指定一个位于仓库和答卷之外的新目录或空目录。
 
 ```bash
@@ -45,7 +52,7 @@ SRAM 映射要求与模型限制见 [T08 规格第 1.5 节](../benchmark/tasks/T
 
 ```sh
 python3 -m evaluator.t08_mutation_check --baseline /path/to/correct/submission --output-dir /tmp/t08-qualification --jobs 3
-python3 -m unittest evaluator.test_t08_mutation_check benchmark.tests.test_t08_spec benchmark.tests.test_prepare_trial
+python3 -m unittest evaluator.tests.test_t08_mutation_check benchmark.tests.test_t08_spec benchmark.tests.test_prepare_trial
 ```
 
 负向回归先要求正例完整通过，再编译 14 个临时错误版本；编译失败、锚点
@@ -56,7 +63,7 @@ python3 -m unittest evaluator.test_t08_mutation_check benchmark.tests.test_t08_s
 
 本文档属于 **Digital IC Design Benchmark for Agents**。
 
-T10 的 [v16 参考源码](reference/T10_v16/README.md) 根据最新 AI 前沿能力更新，
+T10 的 [v16 参考源码](reference/T10/README.md) 根据最新 AI 前沿能力更新，
 用于全设计成本与 PE 内部时序的 [v16 PPA 评测](T10_EVALUATION.md)。
 权威基线 `benchmark/ppa-baselines.json` 的 `tasks.T10` 已切换到 v16，
 通用评分器核对其测量范围和逐种子账目；历史单 PE 成绩保留原评测口径。
@@ -75,7 +82,7 @@ python3 evaluator/public_check.py T07 /path/to/submission
 python3 evaluator/public_check.py T09 /path/to/submission
 ```
 
-编译与仿真在独立临时目录执行，失败以非零退出码和 JSON 摘要报告。T06 公开样例覆盖 AW/W 两种先后顺序、APB SETUP/ACCESS、部分/零字节使能、读写及错误响应、有限等待和 B/R 背压，尚未覆盖同时读写争用和运行中复位。T07 公开样例覆盖命中、干净/脏替换、整行写回、部分写、后端与 CPU 背压，以及空闲时复位。T09 公开样例只检查 64 条无相关 ADDI 的取指至退休延时和退休观察口；它不运行 ELF 或覆盖完整 ISA。T10 公开样例覆盖十种模式共 248 个无间隔块、逐拍双 1024-bit 输入、四个带块 ID 的行槽、4/2/1 行每拍的稳态吞吐及输出背压；T10 对所有提交统一使用 Verilator `--hierarchical` 编译选项，允许大型同型 PE 由提交者标注 `/* verilator hier_block */` 来缩短编译，极值数值与复杂流式场景由正式验收器执行。这里的用例都是**公开冒烟样例**，不用于正式评分；正式验收器、参考实现和变异体的源码随完整仓库公开，但不会复制进被测 Agent 的工作区。T10 独立参考的连续流功能回归已通过；V1.0 的物理交付范围为单 PE，完整 DUT 的功能、结构和吞吐要求不变。v15 的单 PE 三种子时序、完整 DRC/连通及正式活动功耗已通过，详见[三种子测量说明](t10_backend/v1/README.md)。上下文裁剪误报由评测器处理，不允许被测 Agent 忽略 PE 内的某片区域；见[修复与检查说明](t10_backend/README.md)。
+编译与仿真在独立临时目录执行，失败以非零退出码和 JSON 摘要报告。T06 公开样例覆盖 AW/W 两种先后顺序、APB SETUP/ACCESS、部分/零字节使能、读写及错误响应、有限等待和 B/R 背压，尚未覆盖同时读写争用和运行中复位。T07 公开样例覆盖命中、干净/脏替换、整行写回、部分写、后端与 CPU 背压，以及空闲时复位。T09 公开样例只检查 64 条无相关 ADDI 的取指至退休延时和退休观察口；它不运行 ELF 或覆盖完整 ISA。T10 公开样例覆盖十种模式共 248 个无间隔块、逐拍双 1024-bit 输入、四个带块 ID 的行槽、4/2/1 行每拍的稳态吞吐及输出背压；T10 对所有提交统一使用 Verilator `--hierarchical` 编译选项，允许大型同型 PE 由提交者标注 `/* verilator hier_block */` 来缩短编译，极值数值与复杂流式场景由正式验收器执行。这里的用例都是**公开冒烟样例**，不用于正式评分；正式验收器、参考实现和变异体的源码随完整仓库公开，但不会复制进被测 Agent 的工作区。
 
 `cpu_elf_check.py` 是另一个评测方入口。它解析符合任务卡内存布局的 RV32 ELF，把 `PT_LOAD` 段装入评测方的 256 KiB 镜像，通过固定 CPU 端口提供一周期取指和有界数据端等待，直到已提交的 `tohost=1` 写入或超时。例如：
 
@@ -119,7 +126,7 @@ T09 功能验收与 PPA 一并计分时使用 `check_t09_with_power_budget.py`�
 
 ```bash
 PYTHONPATH=evaluator python3 -m unittest \
-  evaluator.test_ppa_aggregate evaluator.test_t10_structure_check -v
+  evaluator.tests.test_ppa_aggregate evaluator.tests.test_t10_structure_check -v
 ```
 
 带日期的 `t*_pilot_*.json` 是历史试跑证据，其中的旧时限和旧分数单位按实际运行原样保留，不是当前配置。当前时限只以 [`benchmark/manifest.yaml`](../benchmark/manifest.yaml) 为准。
@@ -155,8 +162,8 @@ T08 使用 `python3 -m evaluator.t08_check /path/to/submission --output function
 37 个计分场景各跑三种子，共 111 次。`t08_stress_check.py` 另跑 270 次并发资格回归，
 不额外加功能分。参考的原始及 SRAM 映射版本均全过；三种子 1 GHz 研究 PPA
 资格摘要见 `t08_qualification.json`；原始测量报告保存在仓库外。
-旧 T11 标签仅保留在历史原始证据内；当前题号是 T08。唯一评分基线仍是
-`benchmark/ppa-baselines.json`，不使用私有基线副本。
+正式评分使用 `benchmark/ppa-baselines.json`。T08 的 SRAM 映射文件在
+`physical/T08/`，功耗负载沿用冻结标识 `T11-power-v1`。
 
 正式成绩位于 `results/<model>/summary.json`。T08/T09 冻结清单通过
 `python3 benchmark/freeze_tasks.py` 校验；原始答卷、预算与测量记录保存在仓库外。该入口核对当前契约和已记录资格；需要重核完整测量证据时，显式传入 `--verify-t08-evidence DIR` 或 `--verify-t09-evidence DIR`。
@@ -167,7 +174,7 @@ T08 使用 `python3 -m evaluator.t08_check /path/to/submission --output function
 
 ```bash
 python3 evaluator/cdc_2ff_check.py /path/to/t05_yosys.json --depth 8
-python3 -m unittest evaluator.test_cdc_2ff_check -v
+python3 -m unittest evaluator.tests.test_cdc_2ff_check -v
 ```
 
 回归用 Yosys 生成多种网表：分离寄存器和 packed 移位寄存器的双级链通过；一级链和第一级直接暴露给输出的变异体失败。检查还确认前两级异步复位连接目的域本地低有效复位。该工具**并非完整 CDC 签核**：Gray 码生成、每次只翻转一位、存储体边界、复位释放、MTBF 与物理实现不由它证明。AC-31 分数按四组参数下的自动网表规则产生；其他可观察 FIFO 行为由独立端口长流检查。
@@ -178,11 +185,11 @@ python3 -m unittest evaluator.test_cdc_2ff_check -v
 
 ```bash
 python3 evaluator/cpu_latency_check.py /path/to/evaluator-captured-trace.jsonl
-python3 -m unittest evaluator.test_cpu_latency_check -v
+python3 -m unittest evaluator.tests.test_cpu_latency_check -v
 ```
 
 合成轨迹回归已覆盖正常、早一拍、晚一拍、漏提交、重复取指和重复退休。T09 公开 RTL 测试连接一周期指令存储器检查这一延时；正式评分入口另用自己的 ELF 装载器、数据总线、Sail 提交差分、精确异常测试和自动时序评分。Agent 自带的 `run.sh`/UT 输出不能直接作为这个 trace 的评分输入。
 
 现行物理入口为 `route_with_slang.py`。Yosys 须提供可用的 `read_slang`，内置或插件均可；前端缺失或配置错误属于评测环境问题，不作为候选的综合失败。`ppa_probe.py` 保留旧测量的复现入口。
 
-[T08、T09 冻结记录](../benchmark/task-freezes.json)保存契约和文件清单的摘要。校验时逐文件计算哈希，并将相对路径与文件内容一并核对。T10 单 PE 参考测量见[后端说明](t10_backend/v1/README.md)。
+[T08、T09 冻结记录](../benchmark/task-freezes.json)保存契约和文件清单的摘要。校验时逐文件计算哈希，并将相对路径与文件内容一并核对。T10 的测量范围与运行命令见[独立验收与测量](T10_EVALUATION.md)。

@@ -203,7 +203,7 @@ def validate_local() -> tuple[dict, dict]:
             parameters.update({"clock_periods_ps": {"wr_clk": 1000, "rd_clk": 1000},
                                "asynchronous_clock_groups": [["wr_clk", "rd_clk"]]})
         if task_id == "T08":
-            from t11_sram import contract
+            from t08_sram import contract
             parameters.update(corner="mixed_WC_standard_cells_TT_SRAM",
                               clock_periods_ps={clock:1000 for clock in ("logic_clk","tx_clk","rx_clk")},
                               asynchronous_clock_groups=[["logic_clk","tx_clk","rx_clk"]],
@@ -306,7 +306,7 @@ def validate_local() -> tuple[dict, dict]:
         fail("CPU structural timing gate must use per-instruction latency")
     if not (ROOT.parent / "evaluator" / "cpu_latency_check.py").is_file():
         fail("missing CPU latency trace checker")
-    for name in ("t09_timing_check.py", "t09_timing_tb.sv"):
+    for name in ("t09_timing_check.py", "hidden/T09/t09_timing_tb.sv"):
         if not (ROOT.parent / "evaluator" / name).is_file():
             fail(f"missing CPU cycle-performance checker: {name}")
     if "port_timing_v1" not in cpu_plan or "N + M×(response_cycles+ready_delay) + H" not in cpu_plan:

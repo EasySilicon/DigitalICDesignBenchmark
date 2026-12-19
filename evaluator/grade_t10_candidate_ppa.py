@@ -22,7 +22,7 @@ from result_publication import load_task
 import physical_budget
 from score_with_power_budget import score_run as budget_score_run
 
-BACKEND=REPO/'evaluator/t10_backend/v1'
+BACKEND=REPO/'evaluator/physical/T10'
 
 
 def functional_score(functional):

@@ -85,7 +85,7 @@ def verify_workload(path, expected):
 
 
 def rtl_workload(trial, params):
-    probe = trial.repo / "evaluator" / f"{trial.task.lower()}_hidden_tb.sv"
+    probe = trial.repo / "evaluator/hidden" / trial.task / f"{trial.task.lower()}_hidden_tb.sv"
     args = ["--seed", str(params["seed"]), "--testbench", probe]
     if "power_goal" in params:
         args.extend(["--power-goal", str(params["power_goal"])])

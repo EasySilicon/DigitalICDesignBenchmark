@@ -14,7 +14,7 @@ from pathlib import Path
 from ppa_power_probe import LIBERTY, SEQUENTIAL, STDCELL, tcl_brace, vcd_stats
 
 ROOT = Path(__file__).resolve().parent
-WORKLOAD = ROOT / "fixtures/t11_mac/tb_power.sv"
+WORKLOAD = ROOT / "hidden/T08/tb_power.sv"
 CLOCKS = ("logic_clk", "tx_clk", "rx_clk")
 EXPECTED_OPS = 4296
 
@@ -116,7 +116,7 @@ def run(result_dir: Path, output: Path, seed: int, *, sram_route: Path | None = 
     route = None
     macro_files = []
     if sram_route is not None:
-        from t11_sram import contract, MACRO_SIM, MACRO_LIB
+        from t08_sram import contract, MACRO_SIM, MACRO_LIB
         route = json.loads(sram_route.read_text())
         if route.get("sram_contract") != contract() or route.get("exit_code") != 0:
             raise ValueError("SRAM route/model provenance mismatch")

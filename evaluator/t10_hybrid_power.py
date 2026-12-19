@@ -41,7 +41,7 @@ def main(binding,reuse=False,contract_io=False):
     for key in ['shell','TT_model']:check(d[key])
     header=make_header(d,out)
     script=header+f'read_verilog {brace(d["shell"]["path"])}\nlink_design npu_systolic_matmul_16x16\n'
-    area_helper=REPO/'evaluator/t10_backend/hybrid/cell_area.tcl'
+    area_helper=REPO/'evaluator/physical/T10/cell_area.tcl'
     script+=f'source {brace(area_helper)}\nset areas [t10_cell_area [ord::get_db_block] {brace(d["pe_master"])}]\nputs "T10_HYBRID_LEF_AREA [dict get $areas area_um2] [dict get $areas macro_count]"\n'
     script+=f'set f [open {brace(out/"native_nets.txt")} w]\nforeach net [get_nets -hierarchical *] {{puts $f [string map {{\\\\ ""}} [get_full_name $net]]}}\nclose $f\n'
     script+=f'write_db {brace(out/"unplaced.odb")}\nputs T10_HYBRID_COMPLETE\nexit\n'
@@ -76,11 +76,11 @@ def main(binding,reuse=False,contract_io=False):
     else:(out/'wire.lib').write_text(wl)
     script=header+f'read_liberty {brace(out/"wire.lib")}\nread_db {brace(out/"unplaced.odb")}\n'
     if contract_io:
-        script+='set_cmd_units -time ps -capacitance fF\nsource '+brace(REPO/'evaluator/t10_backend/v1/power_gate.sdc')+'\n'
+        script+='set_cmd_units -time ps -capacitance fF\nsource '+brace(REPO/'evaluator/physical/T10/power_gate.sdc')+'\n'
     else:
         script+='set_cmd_units -time ps -capacitance fF\ncreate_clock -name clk_clock -period 1000 [get_ports clk]\nset_input_delay 200 -clock clk_clock [all_inputs -no_clocks]\nset_output_delay 200 -clock clk_clock [all_outputs]\nset_false_path -from [get_ports rst_n]\nset_input_transition 20 [all_inputs]\nset_load 1 [all_outputs]\n'
     sweep=out/('contract_sweep_v1' if contract_io else 'fresh_sweep_v1');sweep.mkdir(exist_ok=False)
-    script+=f'set ::env(T10_ACTIVITY_NETS) {brace(directory/"activity_nets.tsv")}\nsource {brace(REPO/"evaluator/t10_backend/v1/import_saif_activity.tcl")}\n'
+    script+=f'set ::env(T10_ACTIVITY_NETS) {brace(directory/"activity_nets.tsv")}\nsource {brace(REPO/"evaluator/physical/T10/import_saif_activity.tcl")}\n'
     reports=[]
     for length in lengths:
         point=script+f'set_wire_load_model -name L{length} -library pilot_wire\n'
@@ -123,7 +123,7 @@ def main(binding,reuse=False,contract_io=False):
         'sequential_pins_annotated':int(sequential[1]),'sequential_pins_total':int(sequential[2])},
       matrix_blocks=200,duration_seconds=duration,sensitivities=sensitivities,
       assumptions=dict(output_load_ff=0 if contract_io else 1,input_transition_ps=0 if contract_io else 20,
-        ideal_top_clock=True,wire_length_calibrated=False,io_contract=artifact(REPO/'evaluator/t10_backend/v1/power_gate.sdc') if contract_io else None),
+        ideal_top_clock=True,wire_length_calibrated=False,io_contract=artifact(REPO/'evaluator/physical/T10/power_gate.sdc') if contract_io else None),
       limitations=d['limitations']+['full clock distribution energy and delay-induced glitches not measured',
         'PE internal power is reused at its original characterization loads; changed external loads add switching only'],
       elapsed_seconds=time.monotonic()-started,script=artifact(__file__),

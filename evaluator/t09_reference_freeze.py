@@ -212,7 +212,7 @@ def freeze(measurement: Path, evidence: Path) -> dict:
         "power_workload_id": ppa["workload_id"], "power_workload_parameters": ppa["workload_parameters"],
         "evidence_storage": "external",
         "checker_sha256": {name: sha(HERE/name) for name in (
-            "t09_check.py", "t09_timing_check.py", "t09_timing_tb.sv", "t09_mutation_check.py",
+            "t09_check.py", "t09_timing_check.py", "hidden/T09/t09_timing_tb.sv", "t09_mutation_check.py",
             "t09_oracle_check.py", "t09_wait_check.py", "t09_reset_check.py", "t09_spec_check.py",
             "cpu_latency_check.py", "sail_commit.py", "public_check.py", "score_run.py",
             "t09_reference_freeze.py", "ppa_aggregate.py", "ppa_probe.py", "ppa_power_probe.py",

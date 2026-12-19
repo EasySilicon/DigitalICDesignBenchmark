@@ -8,7 +8,8 @@ import json
 import tempfile
 from pathlib import Path
 
-from t01_check import ROOT, run
+from public_check import sources_from_filelist
+from t01_check import REFERENCE, run
 
 
 MUTATIONS = {
@@ -59,7 +60,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--seed", type=int, default=20260927)
     args = parser.parse_args()
-    reference_path = ROOT / "reference/T01/serdes_rx_comma_aligner.sv"
+    (reference_path,) = sources_from_filelist(REFERENCE)
     reference = reference_path.read_text()
     matrix = {}
     with tempfile.TemporaryDirectory(prefix="ic_bcmk_T01_mutants_") as temporary:

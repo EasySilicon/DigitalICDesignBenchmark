@@ -1,0 +1,63 @@
+{
+  "task": "T08",
+  "stress_revision": "1.0-concurrency-progress",
+  "completed_utc": "2026-10-07T15:32:39+00:00",
+  "baseline_passed": true,
+  "baseline_run_count": 270,
+  "baseline_rtl_sha256": {
+    "lfsr.v": "5502c8203b0dfc7246c1a2de93e60c199ded3c1d7840b106350d714f72a9a079",
+    "axis_adapter.v": "4b9b6649f12e374c24d36f2d42680ecf1f38cca8ae4fda7fd68dbf722b6c8140",
+    "axis_async_fifo.v": "339734a7984d7d540451c92f0831495837c451d170ba60dfbd59f851b28f4250",
+    "axis_async_fifo_adapter.v": "9dc661b88d459a318e40722df277720fe64ef4309230462e8538b1a44da1d57c",
+    "axis_gmii_rx.v": "70d8e8c8ebfd22b8b1ffed7c077864c1944217a3e844f79cd3807cc41cf449d7",
+    "axis_gmii_tx.v": "e7bae1eeefc9043463b5d5b0c125b19835ea44abdb46416759075a538384db5c",
+    "eth_mac_1g.v": "caacd61ad484d96ff14991100009aa67f16aa66a85d9bd245ed2869926da652c",
+    "rx_vlan_admission.sv": "368937f46086c91f06e6937cc842732ea508f267e2c54b1cdce7954e14319d37",
+    "eth_mac_1g_fifo.v": "1c51f77283e10eabdc4ba7c0542a25c3e4c416a348e68592de3a2c7d8b5c0c30",
+    "mac_1g_repair.sv": "b4358e99461f034ef42a7a53a95b2b518bc303f0a960f2327f30396deda5d984"
+  },
+  "checker_sha256": {
+    "benchmark/tasks/T08/public/tb.sv": "5cd85d3d1330c045fe3902b880864733cc3cba5e7b552acffd16168f5bb5abcc",
+    "evaluator/hidden/T08/tb_stress.sv": "3f9f043468bf307b1d5f9b740b651d81c4460123b7ea0a8244f8c5b1254e1fff",
+    "evaluator/t08_stress_check.py": "7cd3c183793cc9de4cf01f5fa4dea43b38aff07c4e2a421f74d7a9b04b4c8af2"
+  },
+  "qualification_sha256": "1f2bcbf5db65d104f6acb39374700f022a1b30f4792c0a2fa2caf2ba97d0e541",
+  "coalescing_positive_control": {
+    "compiled": true,
+    "passed": true,
+    "run_count": 270
+  },
+  "variants": {
+    "rx_overflow_resurrection": {
+      "compiled": true,
+      "run_count": 45,
+      "failed_count": 45,
+      "assertion_witness_count": 45,
+      "detected": true
+    },
+    "tx_full_stuck": {
+      "compiled": true,
+      "run_count": 9,
+      "failed_count": 9,
+      "assertion_witness_count": 9,
+      "detected": true
+    },
+    "cross_channel_wire_gate": {
+      "compiled": true,
+      "run_count": 45,
+      "failed_count": 45,
+      "assertion_witness_count": 45,
+      "detected": true
+    },
+    "reset_wire_ghost": {
+      "compiled": true,
+      "run_count": 45,
+      "failed_count": 45,
+      "assertion_witness_count": 45,
+      "detected": true
+    }
+  },
+  "variant_count": 4,
+  "detected_count": 4,
+  "passed": true
+}

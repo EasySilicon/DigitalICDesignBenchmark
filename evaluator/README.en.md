@@ -8,6 +8,13 @@ Current physical evaluations use a **60-minute wall-clock limit per seed for T01
 
 ## Independent grading
 
+All ten tasks provide reference RTL in `evaluator/reference/Txx/rtl/`. With Verilator installed, run the T01 functional check from the repository root.
+
+```bash
+python3 evaluator/grade.py --task T01 --submission evaluator/reference/T01 \
+  --functional-only --output "$(mktemp -d)"
+```
+
 Run from the repository root. Point `--submission` at an answer containing `rtl/files.f`, such as an earlier trial's `tasks/T01/submission`. The current checkout supplies the judges and rules. No original trial configuration, frozen snapshot or model account is required. Give each run a new or empty output directory outside both the repository and the answer.
 
 ```bash
@@ -48,7 +55,7 @@ The four snapshot points remain equally divided across six case entries.
 
 ```sh
 python3 -m evaluator.t08_mutation_check --baseline /path/to/correct/submission --output-dir /tmp/t08-qualification --jobs 3
-python3 -m unittest evaluator.test_t08_mutation_check benchmark.tests.test_t08_spec benchmark.tests.test_prepare_trial
+python3 -m unittest evaluator.tests.test_t08_mutation_check benchmark.tests.test_t08_spec benchmark.tests.test_prepare_trial
 ```
 
 Qualification first requires a fully passing baseline, then checks fourteen
@@ -87,7 +94,7 @@ After routing, a setup miss is represented by the measured critical-path delay a
 
 `ppa_aggregate.py` is the public three-seed PPA-record aggregator. It verifies that route and power records describe the same routed result, fixed flow parameters, activity annotation, workload identity and hash, and layout seeds `{11,29,47}`. It preserves setup, hold, and DRC measurements for continuous scoring by `score_run.py`. [`benchmark/ppa-baselines.json`](../benchmark/ppa-baselines.json) is the repository's sole authoritative reference baseline; evaluator scripts must not keep duplicate baseline copies.
 
-T10 uses the qualified [v16 reference](reference/T10_v16/README.md): whole-design area and energy, with extracted PE-internal register-to-register timing. Its current entry point is `t10_hybrid_measure.py`; the common scorer validates v16 scopes and per-seed cost accounting. Peripheral power uses actual gate activity and pin capacitance with zero wire length and an ideal top clock. The reference is recorded in `tasks.T10` of the authoritative baseline and scores 35/70 against itself. Historical single-PE measurements retain their original evaluation scope.
+T10 uses the qualified [v16 reference](reference/T10/README.md): whole-design area and energy, with extracted PE-internal register-to-register timing. Its current entry point is `t10_hybrid_measure.py`; the common scorer validates v16 scopes and per-seed cost accounting. Peripheral power uses actual gate activity and pin capacitance with zero wire length and an ideal top clock. The reference is recorded in `tasks.T10` of the authoritative baseline and scores 35/70 against itself. Historical single-PE measurements retain their original evaluation scope.
 
 For new candidates, power-simulation compilation has one cumulative wall-clock
 budget per layout seed: 1,200 seconds for T01–T09 and 2,400 seconds for T10. Code generation, all module
@@ -114,7 +121,7 @@ T10 grading/publication requires current receipts by default; only explicit
 
 ```bash
 PYTHONPATH=evaluator python3 -m unittest \
-  evaluator.test_ppa_aggregate evaluator.test_t10_structure_check -v
+  evaluator.tests.test_ppa_aggregate evaluator.tests.test_t10_structure_check -v
 ```
 
 Dated `t*_pilot_*.json` files are historical run evidence. Their original time
@@ -143,4 +150,4 @@ T09's independent functional entry point is `python3 evaluator/check_t09_with_po
 
 Re-freeze with `python3 evaluator/t09_reference_freeze.py --measurement /path/to/three_seed_measurement.json --evidence-dir /path/to/external/NEW_T09_EVIDENCE`. It reaggregates all three seeds, verifies the actual RTL, unchanged 1 GHz SDC, finish reports and frozen power workload, then reruns full functional, 22 cycle and 21 mutation checks. Every reference seed must pass setup, hold and DRC. A new evidence directory is required; the authoritative baseline is published last with an atomic replacement. Historical contestant scores are not automatically regraded.
 
-The [T08 and T09 freeze records](../benchmark/task-freezes.json) bind the contracts and a sorted inventory of paths and file hashes. Verify current contracts and recorded qualifications with `python3 benchmark/freeze_tasks.py`. To audit full external reports, explicitly pass `--verify-t08-evidence DIR` or `--verify-t09-evidence DIR`. See the [T10 backend guide](t10_backend/v1/README.md) for the single-PE reference measurements.
+The [T08 and T09 freeze records](../benchmark/task-freezes.json) bind the contracts and a sorted inventory of paths and file hashes. Verify current contracts and recorded qualifications with `python3 benchmark/freeze_tasks.py`. To audit full external reports, explicitly pass `--verify-t08-evidence DIR` or `--verify-t09-evidence DIR`. See the [T10 measurement guide](T10_EVALUATION.md) for the current workflow.
