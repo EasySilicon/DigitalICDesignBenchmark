@@ -38,17 +38,13 @@
 - **全开源、自包含**：基于 Verilator、Yosys、OpenROAD、ORFS 与仓库内置的 [ASAP7](vendor/asap7/) 工艺库，**无需商用 EDA 许可**。
 - **支持受控 Harness 实验**：可在相同题目与受控条件下对比 Skill、多 Agent 编排和质量门禁的收益与成本（token 仅记录、不设上限）。
 
-## 已测模型与结果
+## 历史试测结果
 
 [![模型加权总分榜单](results/model-score-leaderboard.svg)](https://dicd.easysilicon.top)
 
-已测 22 个模型，图中展示其中 21 个的 T01–T10 加权显示总分（满分 125，已计入交付扣分；T10 采用严格 V1 数值精度与 v16 全设计面积/能耗 + PE 内部时序口径）。
+共试测 22 个模型，图中展示其中 21 个，按加权显示分排序。[GPT-6.3-Astra](results/gpt-6.3-astra/summary.json) 以 **93.15/125** 获得最高分。
 
-GPT-6.3-Astra（`high`，Codex CLI 0.177.3）以 **93.15/125** 位列当前榜单第一。[逐题成绩](results/gpt-6.3-astra/summary.json)
-
-[DS V4.1 Flash 1214](results/deepseek-v4.1-flash-1214/summary.json)（`max`，DSH CLI 0.2.2）加权总分为 **78.46/125**，T01–T09 均获功能满分。
-
-详细数据：[在线交互榜单](https://dicd.easysilicon.top) · [逐题对比与失分分析](results/model-score-comparison.md) · [Token 用量统计](results/token-usage.md) · [结果归档与开发耗时](results/README.md) · [PPA 公式审计](results/ppa-formula-audit-20261021.json)
+[全部成绩与开发用时](results/README.md) · [逐题对比与失分分析](results/model-score-comparison.md) · [Token 用量](results/token-usage.md)
 
 ## 题目总览
 
@@ -72,52 +68,58 @@ GPT-6.3-Astra（`high`，Codex CLI 0.177.3）以 **93.15/125** 位列当前榜�
 | 指标 | 上限 | 核心规则 |
 | --- | ---: | --- |
 | 功能正确性 | 50 | 评测方独立端口验收与自动结构检查（如 T05 CDC、T10 256-PE 网格）；未满 50 分保留已得功能分 |
-| PPA | 70 | **仅功能满 50 分后启用**；ASAP7 1 GHz 三种子实测面积/延迟/能耗，相对参考归一（参考为 35 分），含时序与 DRC 连续惩罚 |
-| 完成时间 | 5 | 功能满 50 分且 PPA > 0 时启用；`5 × (1 − t / T_max)` |
+| PPA | 70 | 功能满分且通过必要的结构与综合检查后，按面积、延迟、能耗相对参考实现计分。参考为 35 分，时序违例和 DRC 错误会扣分 |
+| 完成时间 | 5 | 功能满分且 PPA > 0 时，按开发时限的剩余比例计分，最低 0 分 |
 
-交付物不满足提交契约时额外扣分，**每题最多扣 10 分**；单题显示分 `max(0, 功能 + PPA + 时间 − 交付扣分)`（满分 125），套题按上表权重加权求和。正式排序依次比较功能分、PPA 分档和完成时间。
+**显示分**按 `max(0, 功能 + PPA + 时间 − 交付扣分)` 计算，每题交付扣分上限为 10 分。套题显示分按上表权重加权求和，满分 125 分。
 
-完整规范与政策：[评测与评分方法](benchmark/README.md#评测与评分方法) · [验证与交付契约](benchmark/README.md#验证与交付契约) · [PPA 测量与公式](benchmark/README.md#ppa-测量与评分) · [权威参考基线](benchmark/ppa-baselines.json) · [交付扣分规则](benchmark/scoring-policy.md#交付契约扣分规则) · [物理评估时限](benchmark/scoring-policy.md#物理评估时限与超时判分) · [功耗编译时限](benchmark/scoring-policy.md#所有题目的功耗仿真编译时限)
+**套题排名**先比较功能满分题数，再比较功能总分。仍相同时，依次比较功能满分题的 PPA 档号总和与归一化用时之和，用时越短越优。
+
+T10 采用 V1 严格数值精度。v16 基线的面积和能耗覆盖整个设计，时序只考察 PE 内部，外围功耗按零线长估算。
+
+[评分与排名](benchmark/README.md#分层评分与排名) · [PPA 测量与公式](benchmark/README.md#ppa-测量与评分) · [交付扣分与评估时限](benchmark/scoring-policy.md)
 
 ## 快速开始
+
+以下命令在仓库根目录执行，使用支持 `venv` 的 Python 3.12。Ubuntu 用户可安装 `python3-venv`。
 
 ### 1. 环境准备与规范校验
 
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
-pip install -r env/requirements-spec.txt
+python3 -m pip install -r env/requirements-spec.txt
 python3 env/check_env.py --profile spec
 python3 benchmark/tasks/validate_spec.py
 ```
 
-完整 EDA 工具链安装、锁定版本与环境自检（`--profile functional` / `--profile ppa`）见 [env/README.md](env/README.md)。
+### 2. 用参考实现验证评分流程
 
-### 2. 验收已有 RTL 提交
+本例需要 [Verilator 和 C++ 编译工具](env/README.md)。公开冒烟测试应通过，独立功能验收应得到 **50/50**。
 
 ```bash
-python3 evaluator/public_check.py T03 /path/to/submission     # 公开端口冒烟
-python3 evaluator/tasks/T03/check.py /path/to/submission            # 独立功能验收（可用 --reference 校验环境）
-python3 evaluator/common/delivery_check.py T03 /path/to/submission   # 自检入口与交付检查
+python3 evaluator/public_check.py T01 evaluator/reference/T01
+out=$(mktemp -d)
+python3 evaluator/grade.py --task T01 --submission evaluator/reference/T01 \
+  --functional-only --output "$out"
 ```
 
-全部任务验收、T09/T10 专用入口与 PPA 评分脚本见 [evaluator/README.md](evaluator/README.md) 和 [evaluator/tasks/T10/README.md](evaluator/tasks/T10/README.md)。
+十道题共用 `grade.py`。评自己的 RTL 时，将 `--task` 和 `--submission` 换成题号和包含 `rtl/files.f` 的答卷目录。详细结果见 `$out/report.json`。[完整评分指南](evaluator/README.md#独立评分)介绍如何复验交付、测量 PPA 和计入开发用时。
 
 ### 3. 运行 Agent 评测
 
-准备单题隔离工作区（T08–T10 可附加 `--orfs-root` 配发公开 EDA 工具包）：
-
-```bash
-python3 benchmark/runner/prepare_trial.py T03 work/trials/my-run/T03
-```
-
-正式多题横评请使用内置启动器（统一处理容器隔离、计时、断点恢复与主机评分队列），支持 Codex CLI、Claude Code、Kimi CLI、ZCode CLI 与 Antigravity CLI：
+Runner 支持 Codex CLI、Claude Code、Kimi CLI、ZCode CLI、mcode 和 Antigravity CLI。将[配置模板](benchmark/runner/runner.example.yaml)复制到仓库外，按 [Runner 指南](benchmark/runner/README.md) 配置工具、模型和试验目录。先做预检，再启动评测。
 
 ```bash
 python3 -m benchmark.runner /path/to/local-runner.yaml --preflight-only
 python3 -m benchmark.runner /path/to/local-runner.yaml
 ```
 
-配置模板与隔离约束见 [benchmark/runner/README.md](benchmark/runner/README.md)。
+如需预览模型收到的单题材料，可独立生成工作区。默认题面为英文，添加 `--language original` 可选中文。
+
+```bash
+workspace=$(mktemp -d)
+python3 benchmark/runner/prepare_trial.py T03 "$workspace"
+```
 
 ## 目录与规范入口
 
@@ -125,7 +127,8 @@ python3 -m benchmark.runner /path/to/local-runner.yaml
 | --- | --- |
 | [benchmark/README.md](benchmark/README.md) | 跨题规则、交付契约、独立验收与 PPA 评分方法 |
 | [benchmark/tasks/](benchmark/tasks/) | 各题中英文题面、验收规则与公开测试平台 |
-| [benchmark/manifest.yaml](benchmark/manifest.yaml) | 任务列表、时限、资源与计分配置 |
+| [benchmark/manifest.yaml](benchmark/manifest.yaml) | 任务清单、开发时限与资源预算 |
+| [evaluator/common/score_rules.json](evaluator/common/score_rules.json) | 题目权重与验收组分值 |
 | [benchmark/runner/](benchmark/runner/README.md) | 正式隔离试验启动器与各 CLI 适配器 |
 | [evaluator/](evaluator/README.md) | 公开冒烟、独立功能/结构/交付验收与 PPA 评分工具 |
 | [results/](results/README.md) | 模型成绩汇总、逐题对比与 Token 用量 |
