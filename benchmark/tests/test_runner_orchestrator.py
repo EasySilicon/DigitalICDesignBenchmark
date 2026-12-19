@@ -434,6 +434,72 @@ elif task_id == "T09" and not (output.parent / "allow-t09").exists():
             self.assertTrue((Path(value["trial_root"]) /
                              "frozen/ic_bcmk/benchmark/manifest.yaml").is_file())
 
+    def test_first_preflight_can_be_corrected_before_configuration_is_bound(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            value = valid_config(base)
+            repo = Path(value["repo_root"])
+            for name in ("benchmark", "evaluator", "env", "vendor"):
+                (repo / name).mkdir()
+            src = Path(__file__).resolve().parents[1]
+            shutil.copy2(src / "manifest.yaml", repo / "benchmark")
+            cfg = base / "test.yaml"
+            binary = value["agent"]["binary"]
+            value["agent"]["binary"] = str(base / "missing")
+            cfg.write_text(yaml.safe_dump(value))
+            runner = SuiteRunner(load_config(cfg))
+            (repo / "vendor").rmdir()
+            with self.assertRaisesRegex(ValueError, "snapshot source is missing"):
+                runner.main(preflight_only=True)
+            self.assertFalse(runner.frozen.exists())
+            (repo / "vendor").mkdir()
+            with self.assertRaisesRegex(ValueError, "binary is missing"):
+                runner.main(preflight_only=True)
+            self.assertFalse((runner.root / "run_manifest.json").exists())
+            value["agent"]["binary"] = binary
+            cfg.write_text(yaml.safe_dump(value))
+            SuiteRunner(load_config(cfg)).main(preflight_only=True)
+            self.assertTrue((runner.root / "run_manifest.json").is_file())
+            self.assertFalse((runner.root / "tasks").exists())
+            value["agent"]["reasoning_effort"] = "low"
+            cfg.write_text(yaml.safe_dump(value))
+            with self.assertRaisesRegex(ValueError, "configuration or frozen inputs changed"):
+                SuiteRunner(load_config(cfg)).main(preflight_only=True)
+
+    def test_cli_state_survives_recovery_and_only_keeps_requested_history(self):
+        for keep in (False, True):
+            with self.subTest(keep=keep), tempfile.TemporaryDirectory() as tmp:
+                base = Path(tmp)
+                value = valid_config(base)
+                if not keep:
+                    value.pop("private_root")
+                cfg = base / "runner.yaml"
+                cfg.write_text(yaml.safe_dump(value))
+                config = load_config(cfg)
+                if not keep:
+                    self.addCleanup(shutil.rmtree, config.private_root, ignore_errors=True)
+                runner = SuiteRunner(config)
+                runner.tasks = ({"id": "T01", "time_limit_minutes": 30},
+                                {"id": "T02", "time_limit_minutes": 60})
+                runner._summary = Mock()
+                for task in runner.tasks:
+                    directory = runner.root / "tasks" / task["id"]
+                    (directory / "workspace/rtl").mkdir(parents=True)
+                    (directory / "session.jsonl").write_text(json.dumps(
+                        {"type": "init", "model": "test-model", "effort": "high"}))
+                    private = config.private_root / runner.root.name / task["id"]
+                    config.private_root.mkdir(mode=0o700, exist_ok=True)
+                    private.mkdir(parents=True)
+                    (private / "history").write_text("isolated")
+                    resumed = load_config(cfg)
+                    self.assertEqual(resumed.private_root, config.private_root)
+                    runner._finalize_agent(task, directory, AdapterRuntime(""),
+                                           {"ExitCode": 0}, 10, recovered=True)
+                    self.assertEqual(private.exists(), keep)
+                    self.assertTrue((directory / "submission/rtl").exists())
+                    self.assertFalse((directory / "submission/history").exists())
+                self.assertEqual(config.private_root.exists(), keep)
+
     def test_changed_config_cannot_resume_existing_trial(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)

@@ -3,6 +3,7 @@ import json
 import sqlite3
 import tempfile
 import unittest
+from dataclasses import replace
 from pathlib import Path
 from unittest.mock import patch
 
@@ -206,6 +207,24 @@ oauth = true
             self.assertNotEqual(runtime.mounts[-1].source, next_runtime.mounts[-1].source)
             self.assertNotIn("resume", next_runtime.shell)
             self.assertNotIn("--ephemeral", next_runtime.shell)
+
+    def test_codex_rotated_login_is_scoped_to_its_trial(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            profile = root / "profile"
+            profile.mkdir()
+            (profile / "auth.json").write_text("{}")
+            config = self.configuration(root, {"adapter": "codex", "profile": str(profile)})
+            first = CodexAdapter(config)
+            runtime = first.prepare(root / "a", root / "private-a", 60)
+            (root / "private-a/.codex/auth.json").write_text('{"rotated":true}')
+            first.finalize(root / "a", root / "private-a", runtime)
+            first.prepare(root / "b", root / "private-b", 60)
+            self.assertEqual((root / "private-b/.codex/auth.json").read_text(), '{"rotated":true}')
+            second = CodexAdapter(replace(config, trial_root=root / "other-trial"))
+            second.prepare(root / "c", root / "private-c", 60)
+            self.assertEqual((root / "private-c/.codex/auth.json").read_text(), "{}")
+            self.assertEqual((profile / "auth.json").read_text(), "{}")
 
     def test_codex_offline_tools_use_enforced_network_policy_without_bypass(self):
         with tempfile.TemporaryDirectory() as temporary:

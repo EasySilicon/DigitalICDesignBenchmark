@@ -107,11 +107,19 @@ All ten tasks use `grade.py`. To grade your own RTL, set `--task` to the task ID
 
 ### 3. Run agent evaluations
 
-The runner supports Codex CLI, Claude Code, Kimi CLI, ZCode CLI, mcode and Antigravity CLI. Copy the [configuration template](benchmark/runner/runner.example.yaml) outside the repository and follow the [runner guide](benchmark/runner/README.en.md) to configure tools, model and trial directories. Run the preflight check before starting the evaluation.
+From the repository root, create a workspace next to the checkout for configurations, submissions and grading reports.
 
 ```bash
-python3 -m benchmark.runner /path/to/local-runner.yaml --preflight-only
-python3 -m benchmark.runner /path/to/local-runner.yaml
+python3 -m benchmark.runner init ../dicd-work
+```
+
+Review the local CLI, login profile path, model, reasoning effort and `orfs_root` in `../dicd-work/config/runner.yaml`. The default example uses Kimi. For another CLI, add `--adapter` with `codex`, `claude`, `zcode`, `mcode` or `antigravity` to the initialization command. Each task starts a fresh session. Add `--keep-private` to retain private CLI files. See the [runner guide](benchmark/runner/README.en.md) for details.
+
+Run the preflight check first. The second command starts the evaluation.
+
+```bash
+python3 -m benchmark.runner ../dicd-work/config/runner.yaml --preflight-only
+python3 -m benchmark.runner ../dicd-work/config/runner.yaml
 ```
 
 To preview a single task’s materials separately, generate a workspace. Tasks default to English. Add `--language original` for Chinese.

@@ -8,6 +8,8 @@ or tighten a benchmark limit.
 from __future__ import annotations
 
 from dataclasses import dataclass
+import hashlib
+import os
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
@@ -118,6 +120,7 @@ class RunnerConfig:
     grader: GraderConfig
     task_language: str = "en"
     proxy_url: str | None = None
+    temporary_private: bool = False
 
 
 def _skills(raw: Any) -> SkillPolicy:
@@ -218,7 +221,14 @@ def load_config(path: Path) -> RunnerConfig:
         task_order = tuple(task_order)
     trial_root = _path(data.get("trial_root"), base, "trial_root")
     repo_root = _path(data.get("repo_root", "."), base, "repo_root")
-    private_root = _path(data.get("private_root"), base, "private_root")
+    temporary_private = data.get("private_root") is None
+    if temporary_private:
+        # A stable host-only path lets a restarted controller find an active CLI.
+        # The trial's TMPDIR may be inside the trial, so never stage logins there.
+        key = hashlib.sha256(os.fsencode(trial_root)).hexdigest()[:24]
+        private_root = Path("/tmp") / f"dicd-{os.getuid()}-{key}"
+    else:
+        private_root = _path(data["private_root"], base, "private_root")
     if trial_root.is_relative_to(repo_root) or repo_root.is_relative_to(trial_root):
         raise ValueError("trial_root and repo_root must not overlap")
     if private_root.is_relative_to(trial_root) or trial_root.is_relative_to(private_root):
@@ -252,4 +262,5 @@ def load_config(path: Path) -> RunnerConfig:
         grader=GraderConfig(tuple(command), _path(grader_raw.get("lock"), base, "grader.lock"), cpu_weight, compiler),
         task_language=language,
         proxy_url=proxy,
+        temporary_private=temporary_private,
     )

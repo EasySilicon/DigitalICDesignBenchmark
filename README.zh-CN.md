@@ -107,11 +107,19 @@ python3 evaluator/grade.py --task T01 --submission evaluator/reference/T01 \
 
 ### 3. 运行 Agent 评测
 
-Runner 支持 Codex CLI、Claude Code、Kimi CLI、ZCode CLI、mcode 和 Antigravity CLI。将[配置模板](benchmark/runner/runner.example.yaml)复制到仓库外，按 [Runner 指南](benchmark/runner/README.md) 配置工具、模型和试验目录。先做预检，再启动评测。
+在仓库根目录运行以下命令，在仓库旁创建工作区。配置、答卷和评分记录都留在工作区内。
 
 ```bash
-python3 -m benchmark.runner /path/to/local-runner.yaml --preflight-only
-python3 -m benchmark.runner /path/to/local-runner.yaml
+python3 -m benchmark.runner init ../dicd-work
+```
+
+打开 `../dicd-work/config/runner.yaml`，核对本机 CLI、登录配置路径、模型、思考强度和 `orfs_root`。默认生成 Kimi 示例。使用其他 CLI 时，在初始化命令中加上 `--adapter`，可选 `codex`、`claude`、`zcode`、`mcode` 或 `antigravity`。每题独立启动会话。需要保留 CLI 私有文件时，加上 `--keep-private`。详见 [Runner 指南](benchmark/runner/README.md)。
+
+先预检，确认通过后再运行第二条命令启动评测。
+
+```bash
+python3 -m benchmark.runner ../dicd-work/config/runner.yaml --preflight-only
+python3 -m benchmark.runner ../dicd-work/config/runner.yaml
 ```
 
 如需预览模型收到的单题材料，可独立生成工作区。默认题面为英文，添加 `--language original` 可选中文。

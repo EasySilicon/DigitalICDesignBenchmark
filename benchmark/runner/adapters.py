@@ -313,7 +313,7 @@ class CodexAdapter(Adapter):
         private_home = private_dir / ".codex"
         private_home.mkdir(parents=True, mode=0o700)
         (task_dir / "agent_home/.codex").mkdir(parents=True, mode=0o700)
-        chain = self.config.private_root / "auth_current/codex"
+        chain = self.config.private_root / self.config.trial_root.name / "auth_current/codex"
         chain.mkdir(parents=True, exist_ok=True, mode=0o700)
         source = chain / "auth.json"
         if not source.is_file():
@@ -381,7 +381,7 @@ class CodexAdapter(Adapter):
     def finalize(self, task_dir: Path, private_dir: Path, runtime: AdapterRuntime) -> None:
         source = private_dir / ".codex/auth.json"
         if source.is_file():
-            _copy_file(source, self.config.private_root / "auth_current/codex/auth.json")
+            _copy_file(source, self.config.private_root / self.config.trial_root.name / "auth_current/codex/auth.json")
 
 
 def claude_weekly_quota_rejection(rows: list[dict], now: float) -> dict | None:
@@ -999,6 +999,28 @@ ADAPTER_TYPES = {
     "antigravity": AntigravityAdapter,
     "fake": FakeAdapter,
 }
+
+
+def configure_local_cli(agent: dict, adapter: str) -> None:
+    """Only infer executable locations. Do not inspect or replicate account data."""
+    command = "agy" if adapter == "antigravity" else adapter
+    binary = shutil.which(command)
+    agent["binary"] = str(Path(binary).resolve()) if binary else f"/path/to/{command}"
+    if adapter == "kimi":
+        return
+    agent.update(adapter=adapter, model=None, reasoning_effort="high")
+    agent.pop("model_alias")
+    agent["skills"]["builtin"] = False
+    agent["tools"]["allowed"] = []
+    agent["profile"] = {"codex": "~/.codex", "claude": "~/.claude/settings.json",
+                        "antigravity": "/path/to/oauth-file", "mcode": "/path/to/provider.yaml",
+                        "zcode": None}[adapter]
+    if adapter == "zcode":
+        agent["options"] = {"provider_config": "/path/to/provider.json"}
+    elif adapter == "mcode":
+        agent["options"] = {"provider": None}
+    elif adapter == "codex":
+        agent["options"] = {"network_access": False}
 
 
 def make_adapter(config: RunnerConfig) -> Adapter:

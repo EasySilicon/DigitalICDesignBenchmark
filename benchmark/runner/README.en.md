@@ -18,12 +18,36 @@ Adapters are included for Kimi CLI, Codex CLI, Claude Code, ZCode CLI, Antigravi
 
 The default `task_language: en` selects `task.md`. Set `task_language: original` to use the Chinese `task.zh-CN.md`. Each workspace receives a single `task.md` including acceptance and scoring.
 
-Copy `benchmark/runner/runner.example.yaml` outside the repository and replace local paths. The file contains policy and paths, never credentials. Set `orfs_root` and a machine-wide `grader.lock`. By default, the frozen [evaluator/grade.py](../../evaluator/grade.py) handles T01–T10 and replays the candidate's `run.sh` in a separate offline container. T10 gate-level power compilation uses Verilator on the host PATH unless `grader.t10_compiler_root` points to an installation containing `bin/verilator`.
+## Local configuration
+
+Run from the repository root. The first command creates the default Kimi example. The second shows how to add a separate Codex trial in the same workspace.
+
+```bash
+python3 -m benchmark.runner init ../dicd-work
+python3 -m benchmark.runner init ../dicd-work --adapter codex --name codex-01 --keep-private
+```
+
+`init` writes a configuration without starting the CLI or reading login files. The default name is `runner`. To resume a trial, use its existing configuration. Choose a different `--name` for a new trial.
+
+- `config/<name>.yaml` holds paths and policies. Check `agent.binary`, `profile`, `model`, `reasoning_effort` and tool mounts. Fill in the model ID for all adapters except the Kimi example. Keep credentials out of the YAML.
+- `trials/<name>/` stores the snapshot, submissions and grading reports. The first successful preflight binds the configuration to its snapshot. A failed initial preflight allows corrections and a retry.
+- `locks/physical-grade.lock` serializes grading across trials in this workspace. If several workspaces share a host, point their `grader.lock` settings to the same file.
+- `private/<name>/` retains per-task CLI files for auditing native session records when you select `--keep-private`. You can also set `private_root` manually. Keep this directory private as it may contain credentials.
+
+The runner reuses the local CLI and specified login profile. Each task gets its own home and session. With `private_root` omitted, the runner stages private files under the host's `/tmp`, removes each task's files after submission and clears remaining state after the last submission. An interruption leaves files for recovery. Clearing temporary storage may prevent recovery.
+
+Set `--orfs-root` or `ORFS_ROOT` to your OpenROAD-flow-scripts checkout. Discovery also checks the parent of `FLOW_HOME`, a sibling checkout and `/opt`. Fill in `orfs_root` if discovery fails. Set `OSS_CAD_SUITE` to mount that tool suite read-only.
+
+Choose `--adapter kimi`, `codex`, `claude`, `zcode`, `mcode` or `antigravity`. Codex uses the profile directory, Claude uses a settings file and Antigravity uses a separate OAuth file. ZCode needs `zcode.cjs` and `agent.options.provider_config`. Verify any paths inferred from `PATH` before preflight.
+
+## Grading
+
+By default, the frozen [evaluator/grade.py](../../evaluator/grade.py) handles T01–T10 and replays the candidate's `run.sh` in a separate offline container. T10 gate-level power compilation uses Verilator on the host PATH unless `grader.t10_compiler_root` points to an installation containing `bin/verilator`.
 
 See [independent grading](../../evaluator/README.en.md#independent-grading) to evaluate any answer with the current checkout. To grade with the original trial configuration and frozen rules, use the command below. It uses the same lock, reuses valid reports and never starts a model.
 
 ```bash
-python3 evaluator/grade.py --config /path/to/local-runner.yaml --task T08
+python3 evaluator/grade.py --config ../dicd-work/config/runner.yaml --task T08
 ```
 
 An optional host-only `grader.command` argument list overrides the built-in grader. It must include `{task_id}` and write `{grading}/report.json`. Supported placeholders are `{task_id}`, `{trial_root}`, `{task_root}`, `{submission}`, `{grading}`, `{repo_root}`, `{frozen_repo}`, and `{elapsed_seconds}`.
@@ -37,9 +61,9 @@ A final report must include the matching `task_id`, a `status` of `scored` or `s
 Preflight and run:
 
 ```bash
-python3 -m benchmark.runner /path/to/local-runner.yaml --preflight-only
+python3 -m benchmark.runner ../dicd-work/config/runner.yaml --preflight-only
 tmux new-session -s ic-bcmk-run \
-  "cd /path/to/ic_bcmk && python3 -m benchmark.runner /path/to/local-runner.yaml"
+  "python3 -m benchmark.runner ../dicd-work/config/runner.yaml"
 ```
 
 Creating `STOP` in the trial root prevents the next task from starting without deleting the active or completed evidence. See the Chinese README for the adapter matrix and regression-test command.

@@ -1,10 +1,11 @@
 schema_version: 1
 
-# Trial and private authentication state must both be outside the repository.
-trial_root: /mnt/benchmark-trials/run01
+# Relative paths start at the directory containing this file.
+trial_root: ../trials/runner
 repo_root: /path/to/ic_bcmk
 orfs_root: /opt/OpenROAD-flow-scripts
-private_root: /mnt/benchmark-private
+# Optional. Omit for temporary per-task CLI state.
+# private_root: ../private
 image: ubuntu:24.04
 task_language: en
 
@@ -19,15 +20,16 @@ readonly_mounts:
   - {source: /etc/passwd, target: /etc/passwd}
   - {source: /etc/group, target: /etc/group}
   - {source: /etc/ssl, target: /etc/ssl}
-  - {source: /opt/oss-cad-suite, target: /opt/oss-cad-suite}
+  # Optional. The initializer adds this mount when OSS CAD Suite is installed.
+  # - {source: /opt/oss-cad-suite, target: /opt/oss-cad-suite}
 
 agent:
   adapter: kimi
   model: k3.1-pro
   model_alias: kimi-code/k3.1-pro
   reasoning_effort: max
-  binary: /home/user/.kimi-code/bin/kimi
-  profile: /home/user/.kimi-code
+  binary: ~/.kimi-code/bin/kimi
+  profile: ~/.kimi-code
   skills:
     builtin: true
     user: false
@@ -44,6 +46,6 @@ grader:
   # t10_compiler_root: /opt/verilator-netlist
   # Optional external override that writes {grading}/report.json
   # command: [python3, /path/to/custom-grader.py, "{task_id}", "{submission}", "{grading}"]
-  lock: /mnt/benchmark-trials/physical-grade.lock
+  lock: ../locks/physical-grade.lock
   # Linux systemd user scope; relative priority, without extra cores or time.
   cpu_weight: 10000

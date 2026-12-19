@@ -16,13 +16,27 @@
 
 CLI 专属的用户目录、启动参数、事件解析、模型/思考强度校验和认证处理都留在 `adapters.py`；任务编排、容器、计时、归档和评分队列不依赖具体模型。
 
-Codex 每题启动新的 `exec` 进程，并在该题独立的私有 CLI home 中保留原生会话记录，以便核对中断任务的用量。下一题使用新的 home，不继承上一题记录；这些记录留在仓库外。
-
 用户或外部 Skill 当前一律拒绝挂载。官方内置 Skill 可在配置中明确启用。若今后需要比较外部 Skill，必须新增经过审查的只读挂载策略，不能复用宿主全局目录。
 
 ## 本地配置
 
-复制 `benchmark/runner/runner.example.yaml` 到仓库外，填写本机路径。配置文件只保存路径和政策，不保存 API Key 或 OAuth 内容。不同 CLI 的关键字段如下：
+在仓库根目录执行初始化。第一条命令生成默认的 Kimi 示例。第二条展示如何在同一个工作区添加一场独立的 Codex 试验。
+
+```bash
+python3 -m benchmark.runner init ../dicd-work
+python3 -m benchmark.runner init ../dicd-work --adapter codex --name codex-01 --keep-private
+```
+
+`init` 只生成配置，不启动 CLI 或读取登录文件。省略 `--name` 时名称为 `runner`。已有同名配置或试验时，直接使用原配置续跑，或换一个名称。
+
+- `config/<名称>.yaml` 记录路径和策略。核对 `agent.binary`、`profile`、`model`、`reasoning_effort` 和工具挂载。除 Kimi 示例外，需填写模型 ID。不要把凭证内容写进 YAML。
+- `trials/<名称>/` 保存快照、答卷和评分记录。首次预检通过后配置与快照绑定。首次预检失败时可修正配置后重试。
+- `locks/physical-grade.lock` 供同一工作区的试验共用。同一台机器上的多个工作区应将 `grader.lock` 指向同一文件。
+- `private/<名称>/` 仅在使用 `--keep-private` 时保留各题的 CLI 私有文件，可用于复核原生会话记录。手写配置可指定 `private_root`。该目录可能含登录凭证，请勿分享。
+
+默认复用本机 CLI 和指定的登录配置，每题仍使用独立的会话和用户目录。省略 `private_root` 时，运行期私有文件暂存在宿主机 `/tmp`，交卷后逐题清理，最后一题交卷后清理剩余状态。中断时会保留恢复所需的文件，系统清理临时目录后可能无法恢复。
+
+可用 `--orfs-root` 或 `ORFS_ROOT` 指定 OpenROAD-flow-scripts。自动查找范围包括 `FLOW_HOME` 的上级目录、仓库同级目录和 `/opt`。若未找到，请填写 `orfs_root`。设置 `OSS_CAD_SUITE` 可添加该工具包的只读挂载。
 
 | 适配器 | `binary` | `profile` / `options` |
 |---|---|---|
@@ -73,7 +87,7 @@ API 认证 profile 应独立于 OAuth profile；协议转换服务使用独立�
 使用当前验收器评阅任意答卷或重评历史答卷，见[独立评分](../../evaluator/README.md#独立评分)。要按原试验的冻结规则评分，使用下列命令。它复用同一把锁及已有有效报告，不启动模型。
 
 ```bash
-python3 evaluator/grade.py --config /path/to/local-runner.yaml --task T08
+python3 evaluator/grade.py --config ../dicd-work/config/runner.yaml --task T08
 ```
 
 如需接入外部评分器，设置 `grader.command` 参数列表，其中必须包含 `{task_id}`，并写入 `{grading}/report.json`。可用占位符为：`{task_id}`、`{trial_root}`、`{task_root}`、`{submission}`、`{grading}`、`{repo_root}`、`{frozen_repo}` 和 `{elapsed_seconds}`。认证、模型调用与评分命令互不共享目录。
@@ -90,14 +104,14 @@ T10 的分组评分可通过 `evaluator/common/scoring.py score_input.json --t10
 先进行预检（生成快照和运行清单，不调用模型）：
 
 ```bash
-python3 -m benchmark.runner /path/to/local-runner.yaml --preflight-only
+python3 -m benchmark.runner ../dicd-work/config/runner.yaml --preflight-only
 ```
 
 确认生成的 `run_manifest.json` 后启动：
 
 ```bash
 tmux new-session -s ic-bcmk-run \
-  "cd /path/to/ic_bcmk && python3 -m benchmark.runner /path/to/local-runner.yaml"
+  "python3 -m benchmark.runner ../dicd-work/config/runner.yaml"
 ```
 
 向 trial 根目录写入 `STOP` 只会阻止下一道题启动，不会抹除正在运行或已经交卷的现场。
