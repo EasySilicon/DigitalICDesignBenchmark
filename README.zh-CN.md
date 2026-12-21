@@ -32,7 +32,8 @@ harbor run -p benchmark/tasks/T01 -a oracle --jobs-dir ../dicd-work/harbor
 | `instruction.md` | 默认英文题面。使用中文时，在题目副本中用 `instruction.zh-CN.md` 覆盖它。 |
 | `environment/` | 公开工作区、冒烟测试和题目提供的初始 RTL |
 | `solution/` | 由 oracle 安装的示例答卷 |
-| `tests/` | 在独立验收容器运行的隐藏测试和评分程序 |
+| `tests/test.sh` | Harbor 在独立验收容器中调用的入口 |
+| `tests/trusted/` | 交付检查、隐藏功能测试、PPA 测量与计分程序 |
 
 答题 Agent 只接收题面和公开工作区。请保持 `solution/` 和 `tests/` 对它不可见，分发题目时保留脚本的可执行权限。
 

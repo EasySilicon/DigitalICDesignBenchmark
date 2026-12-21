@@ -1,4 +1,5 @@
 """Validate each standalone Harbor package outside the source tree."""
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -11,12 +12,10 @@ from tempfile import TemporaryDirectory
 import tomllib
 import unittest
 
-import yaml
-
 ROOT = Path(__file__).resolve().parents[2]
 TASKS = tuple(f"T{i:02d}" for i in range(1, 11))
 PACKAGES = ROOT / "benchmark/tasks"
-VERIFIER = Path("tests/trusted/evaluator/harbor_grade.py")
+VERIFIER = Path("tests/trusted/grade.py")
 api = runpy.run_path(str(PACKAGES / "T01" / VERIFIER))
 reward = api["reward"]
 submission_from_artifacts = api["submission_from_artifacts"]
@@ -28,23 +27,24 @@ class HarborTests(unittest.TestCase):
         for task in TASKS:
             with self.subTest(task=task):
                 package = PACKAGES / task
-                shared = package / "tests/trusted/benchmark"
-                manifest = yaml.safe_load((shared / "manifest.yaml").read_text())
-                hardware = manifest["hardware_limit"]
-                row, = manifest["tasks"]
-                self.assertEqual(row["id"], task)
-                baseline = json.loads((shared / "ppa-baselines.json").read_text())["tasks"]
+                trusted = package / "tests/trusted"
+                self.assertEqual({p.name for p in trusted.iterdir() if p.name != "__pycache__"},
+                                 {"grade.py", "common", "delivery", "functional", "ppa", "score"})
+                self.assertIn(f"/tests/trusted/grade.py {task}", (package / "tests/test.sh").read_text())
+                config = json.loads((trusted / "ppa/config.json").read_text())
+                self.assertEqual(config["task_id"], task)
+                baseline = json.loads((trusted / "ppa/reference.json").read_text())["tasks"]
                 self.assertEqual(list(baseline), [task])
                 self.assertEqual([seed["layout_seed"] for seed in baseline[task]["per_seed"]],
-                                 manifest["ppa_measurement"]["layout_seeds"])
+                                 config["layout_seeds"])
                 meta = tomllib.loads((package / "task.toml").read_text())
                 self.assertEqual(meta["metadata"]["task_id"], task)
-                self.assertEqual(meta["agent"]["timeout_sec"], row["time_limit_minutes"] * 60)
+                self.assertEqual(meta["agent"]["timeout_sec"], config["time_limit_seconds"])
                 self.assertEqual(meta["agent"]["user"], "candidate")
                 env = meta["environment"]
-                self.assertEqual(env["cpus"], hardware["vcpu"])
-                self.assertEqual(env["memory_mb"], hardware["ram_gib"] * 1024)
-                self.assertEqual(env["storage_mb"], hardware["disk_gb"] * 1000)
+                self.assertEqual(env["cpus"], 16)
+                self.assertEqual(env["memory_mb"], 40 * 1024)
+                self.assertEqual(env["storage_mb"], 20_000)
                 self.assertEqual(env["network_mode"], "no-network")
                 self.assertEqual(env["docker_image"], "dicd/eda:v1")
                 self.assertEqual(meta["verifier"]["environment_mode"], "separate")
@@ -70,9 +70,16 @@ class HarborTests(unittest.TestCase):
                 self.assertNotIn("TRIAL_CLOCK.json", (package / "environment/benchmark/README.md").read_text())
 
     def test_shared_verifier_code(self):
-        for relative in (VERIFIER, Path("tests/trusted/evaluator/common/grading.py"),
-                         Path("tests/trusted/evaluator/common/score_rules.json"),
-                         Path("tests/trusted/evaluator/common/scoring.py")):
+        for relative in (VERIFIER, Path("tests/trusted/common/grading.py"),
+                         Path("tests/trusted/common/public_check.py"),
+                         Path("tests/trusted/functional/registry.py"),
+                         Path("tests/trusted/ppa/grading.py"),
+                         Path("tests/trusted/ppa/power.py"),
+                         Path("tests/trusted/ppa/route.py"),
+                         Path("tests/trusted/delivery/delivery_check.py"),
+                         Path("tests/trusted/delivery/delivery_policy.py"),
+                         Path("tests/trusted/score/rules.json"),
+                         Path("tests/trusted/score/scoring.py")):
             with self.subTest(file=relative):
                 self.assertEqual(len({(PACKAGES / task / relative).read_bytes() for task in TASKS}), 1)
 
@@ -85,37 +92,62 @@ class HarborTests(unittest.TestCase):
                 subprocess.run(["bash", public / "setup.sh"], cwd=tmp, check=True)
                 self.assertEqual((public / "rtl/files.f").is_file(), task == "T08")
                 trusted = package / "tests/trusted"
-                self.assertEqual([p.name for p in (trusted / "evaluator/hidden").iterdir()], [task])
+                self.assertTrue(list((trusted / "functional").glob("*.sv")))
+                subprocess.run([sys.executable, "-IB", trusted / "functional/check.py", "--help"],
+                               cwd=tmp, stdout=subprocess.DEVNULL, check=True)
                 if task == "T08":
                     # The verifier gets these exact views from the image under /opt/dicd.
                     shutil.copytree(ROOT / "vendor/lambdapdk_fakeram7", trusted / "vendor/lambdapdk_fakeram7")
-                inputs = trusted / "benchmark/tasks" / task
-                inputs.mkdir(parents=True)
-                (inputs / "environment").symlink_to(public / "benchmark/tasks" / task)
                 subprocess.run([sys.executable, "-I", "-B", "-c", """
 import sys, importlib
 sys.path.insert(0, sys.argv[1])
-from evaluator.tasks.registry import TASKS
-from evaluator.common.grading import Trial, grade
-from evaluator.common.scoring import load_rules, ppa_provenance_valid
+from functional.registry import TASKS
+from common.grading import Trial, grade
+from score.scoring import load_rules, ppa_provenance_valid, ppa_score
 import json
 from pathlib import Path
-from evaluator.physical import route, power
-from evaluator.public_check import public_dir
+from ppa import route, power
+from common.public_check import public_dir
 task = sys.argv[2]
 assert task in load_rules()['tasks']
-ref = json.loads((Path(sys.argv[1]) / 'benchmark/ppa-baselines.json').read_text())['tasks'][task]
+ref = json.loads((Path(sys.argv[1]) / 'ppa/reference.json').read_text())['tasks'][task]
 assert ppa_provenance_valid(task, ref, ref)
+assert ppa_score(ref, ref) == load_rules()['ppa_reference_points']
+trial = Trial.from_paths(task, Path(sys.argv[1]), Path.cwd(), Path.cwd(), elapsed=0)
+assert tuple(row['layout_seed'] for row in ref['per_seed']) == trial.seeds
 assert task in TASKS and (public_dir(task) / 'tb.sv').is_file()
-importlib.import_module('evaluator.tasks.' + task + '.check')
+importlib.import_module('functional.check')
 if task == 'T08':
-    from evaluator.physical.T08.mapping import qualify_mapping
-    from evaluator.tasks.T08 import stress
+    from ppa.sram.mapping import qualify_mapping
+    from functional import stress
+if task == 'T09':
+    from functional.oracle import ELFS, ORACLES, TB
+    assert TB.is_file() and (ELFS / "MANIFEST.json").is_file() and (ORACLES / "MANIFEST.json").is_file()
 if task == 'T10':
-    from evaluator.physical.T10 import measure, scheduler, resources
-    from evaluator.physical.T10.scoring import official_reference
-    official_reference()
+    from ppa.array import measure, scheduler, resources
+    from ppa.array.scoring import official_reference
+    assert official_reference() == ref
 """, trusted, task], cwd=tmp, check=True)
+
+    def test_t10_power_workload(self):
+        # V16 binds the generator and oracle paths as well as the vector contents.
+        with TemporaryDirectory() as tmp:
+            package = Path(tmp) / "T10"
+            shutil.copytree(PACKAGES / "T10", package)
+            trusted = package / "tests/trusted"
+            ref = json.loads((trusted / "ppa/reference.json").read_text())["tasks"]["T10"]
+            vectors = Path(tmp) / "vectors"
+            subprocess.run([sys.executable, "-IB", trusted / "functional/power_vectors.py", vectors],
+                           cwd=tmp, stdout=subprocess.DEVNULL, check=True)
+            self.assertEqual(hashlib.sha256((vectors / "manifest.json").read_bytes()).hexdigest(),
+                             ref["workload_sha256"])
+            digest = hashlib.sha256()
+            for name in ("a", "b", "as", "bs", "mode", "phase"):
+                payload = (vectors / f"{name}.mem").read_bytes()
+                digest.update(name.encode())
+                digest.update(len(payload).to_bytes(8, "big"))
+                digest.update(payload)
+            self.assertEqual(digest.hexdigest(), ref["workload_parameters"]["vectors_sha256"])
 
     def test_incomplete_transport_is_not_an_empty_answer(self):
         with TemporaryDirectory() as tmp:

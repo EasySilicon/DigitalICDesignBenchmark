@@ -1,0 +1,9 @@
+{
+  "task_id": "T10",
+  "time_limit_seconds": 14400,
+  "layout_seeds": [
+    11,
+    29,
+    47
+  ]
+}

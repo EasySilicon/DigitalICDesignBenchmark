@@ -32,7 +32,8 @@ Install the same `dicd/eda:v1` image on every Docker worker. Copy any complete [
 | `instruction.md` | Agent prompt. For Chinese, copy `instruction.zh-CN.md` over it in a separate task copy. |
 | `environment/` | Public workspace, smoke tests and any starter RTL |
 | `solution/` | Example answer installed by the oracle agent |
-| `tests/` | Hidden checks and scoring, run in a separate verifier container |
+| `tests/test.sh` | Harbor entry point in the separate verifier container |
+| `tests/trusted/` | Submission checks, hidden functional tests, PPA measurements and scoring |
 
 Give the agent only the instruction and public workspace. Keep `solution/` and `tests/` outside its view. Preserve executable file modes when transferring tasks.
 
