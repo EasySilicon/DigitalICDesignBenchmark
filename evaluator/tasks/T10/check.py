@@ -13,6 +13,7 @@ import hashlib
 import json
 import random
 import re
+import signal
 import subprocess
 import tempfile
 from dataclasses import replace
@@ -23,6 +24,23 @@ from evaluator.tasks.T10.vectors import (Case, GROUP_COUNTS, LEGACY_GROUP_COUNTS
                         pack_rows, parse_output, write_vectors)
 from evaluator.tasks.T10.structure import inspect as inspect_structure
 from evaluator.tasks.T10.fast_oracle import check_output_fast
+
+
+STREAM_CPU_SECONDS = 1200
+
+
+def simulate_stream(command: list[str], cpu_seconds: int = STREAM_CPU_SECONDS) -> subprocess.CompletedProcess:
+    """Charge only the simulator's CPU time, including all its threads."""
+    # Give SIGXCPU one CPU second before the kernel's unconditional SIGKILL.
+    result = subprocess.run(["prlimit", f"--cpu={cpu_seconds}:{cpu_seconds + 1}", "--", *command],
+                            text=True, capture_output=True, check=False)
+    if result.returncode == -signal.SIGXCPU:
+        raise ValueError(f"T10 stream simulation exceeded {cpu_seconds} CPU seconds")
+    if result.returncode == -signal.SIGKILL:
+        raise ValueError("T10 stream simulation killed by SIGKILL, no score available")
+    if result.returncode and result.stderr.startswith("prlimit:"):
+        raise ValueError(result.stderr.strip())
+    return result
 
 
 def compile_hierarchical(command: list[str], build: Path) -> tuple[subprocess.CompletedProcess, Path, str]:
@@ -166,13 +184,12 @@ def run_stream(submission: Path, seed: int, output_dir: Path | None,
         if compiled.returncode:
             return {"task_id": "T10", "phase": "compile-failed", "structure": structure,
                     "log_tail": compile_output[-8000:]}
-        executed = subprocess.run([str(build / "Vtb_hidden_T10_stream"),
-                                   f"+VECTORS={vectors}", f"+CASE_COUNT={len(cases)}",
-                                   f"+FIRST_LATENCY={first_latency_limit}",
-                                   f"+LAST_LATENCY={last_latency_limit}",
-                                   *(["+BP_MIXED"] if mixed_backpressure else [])],
-                                  text=True, capture_output=True, timeout=1200,
-                                  check=False)
+        executed = simulate_stream([
+            str(build / "Vtb_hidden_T10_stream"),
+            f"+VECTORS={vectors}", f"+CASE_COUNT={len(cases)}",
+            f"+FIRST_LATENCY={first_latency_limit}", f"+LAST_LATENCY={last_latency_limit}",
+            *(["+BP_MIXED"] if mixed_backpressure else []),
+        ])
         if output_dir is not None:
             (output_dir / "simulation.log").write_text(executed.stdout + executed.stderr)
         # Preserve arithmetic, protocol, and corner-case diagnostics in their

@@ -5,6 +5,7 @@ import json
 import hashlib
 from copy import deepcopy
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 from unittest.mock import patch
@@ -12,7 +13,7 @@ from unittest.mock import patch
 from evaluator.tasks.T10.vectors import (Case, GROUP_COUNTS, LEGACY_GROUP_COUNTS, WIDTH, generate_cases,
                         cancellation_cases, parse_output)
 from evaluator.tasks.T10.score_evidence import systolic_passed
-from evaluator.tasks.T10.check import compile_hierarchical, stream_cases, functional_passed
+from evaluator.tasks.T10.check import compile_hierarchical, stream_cases, functional_passed, simulate_stream
 from benchmark.tasks.T10.environment.public.matmul_oracle import MAX_F32, dot_terms, expected_dot
 from evaluator.common.scoring import load_rules, score_functional
 from evaluator.tasks.T10.structure import _paths
@@ -20,6 +21,24 @@ from evaluator.tasks.T10.fast_oracle import check_output_fast
 from evaluator.tasks.T10.vectors import check_output
 from evaluator.tasks.T10.power_vectors import create, generate as generate_power_cases
 from evaluator.tasks.T10.mutation import MUTATIONS, calibration_cases, materialize, witness
+
+
+class StreamCpuLimitTest(unittest.TestCase):
+    def test_waiting_does_not_consume_cpu_budget(self):
+        result = simulate_stream([sys.executable, "-c", "import time; time.sleep(1.2); print('done')"],
+                                 cpu_seconds=1)
+        self.assertEqual(result.returncode, 0)
+        self.assertEqual(result.stdout.strip(), "done")
+
+    def test_cpu_limit_stops_busy_simulator_before_scoring(self):
+        with self.assertRaisesRegex(ValueError, "exceeded 1 CPU second"):
+            simulate_stream([sys.executable, "-c", "import signal; signal.alarm(30)\nwhile True: pass"],
+                            cpu_seconds=1)
+
+    def test_normal_simulation_failure_preserves_diagnostics(self):
+        result = simulate_stream([sys.executable, "-c", "print('MM_END reason=input deadlock'); raise SystemExit(1)"])
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("input deadlock", result.stdout)
 
 
 class T10ScaleGenerationTest(unittest.TestCase):

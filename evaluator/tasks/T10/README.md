@@ -11,6 +11,8 @@ python3 evaluator/grade.py --task T10 --submission /data/answer \
   --functional-only --output /scratch/t10-functional
 ```
 
+主流式功能仿真使用 Linux `prlimit`（util-linux）限制仿真进程的 CPU 时间，预算为 1,200 秒。各线程的用户态和内核态 CPU 时间累加，等待调度的时间不计入。超限时中止本次验收，不用未完成的输出计分。编译、独立复位检查和 PPA 的时限另计。
+
 `functional.json` 中的 `groups` 给出九组计数，`structure` 记录网表检查结果，`reset_probe_passed` 记录独立复位检查，`stream_line` 记录各阶段的输入气泡及完成块数。定位错误可先看 `failures` 和 `log_tail`。完整功能资格还要求全部数值、协议和持续吞吐检查通过。
 
 只调试流式检查器时，可直接运行 [check.py](check.py)。JSON 报告写到标准输出，`--output-dir` 保存向量摘要等产物。下例使用与[任务注册表](../registry.py)一致的功能种子。
