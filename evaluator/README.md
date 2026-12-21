@@ -1,7 +1,5 @@
 # 独立端口验收器的公开可执行样例
 
-[T11–T20 候选题的 Harbor 评测](harbor/README.md)提供独立的 SKY130HD 黄金 RTL、仿真、形式化与 PPA 评分器。正式 ASAP7 榜单保持不变。
-
 当前 T01–T09 物理评估每种子共用 **60 分钟墙钟时限**，T10 每种子为 **120 分钟**；超时保留结果并继续其余种子。有效已完成种子仍可计分；没有完整有效测量时 PPA 和时间分计零。详见[物理评估时限与超时判分](../benchmark/physical-runtime-policy.md)。
 
 [English](README.en.md)

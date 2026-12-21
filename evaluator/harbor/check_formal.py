@@ -4,15 +4,15 @@ import os,tempfile
 root=Path(__file__).resolve().parent
 from workspace import PILOTS
 for sub in ('ppa', 'formal'):
- sys.path.insert(0,str(root/'tasks/dma-2d/tests/trusted'/sub))
-import formal
+ sys.path.insert(0,str(root.parents[1]/'tasks/dma-2d/tests/trusted'/sub))
+import run_formal as formal
 out=Path(os.environ['SKY_RUNS'])
 out.mkdir(parents=True,exist_ok=True)
 r=Path(tempfile.mkdtemp(prefix='controls-',dir=out))
 print(r,flush=True)
 def run(pair):
  t,port=pair
- d=root/'tasks'/t; top=json.loads((d/'tests/trusted/ppa/config.json').read_text())['top']
+ d=root.parents[1]/'tasks'/t; top=json.loads((d/'tests/trusted/ppa/config.json').read_text())['top']
  dest=r/t/'rtl';dest.mkdir(parents=True)
  text=(d/'solution/rtl'/(top+'.sv')).read_text()
  iface=(d/'tests/trusted/interface_ref.sv').read_text()
@@ -33,5 +33,5 @@ ports={'T11':'wr_data','T12':'req_strb','T13':'out_data',
        'T17':'out_sample','T18':'m_data','T19':'m_data',
        'T20':'rsp_tag'}
 ports={PILOTS[k]:v for k,v in ports.items()}
-assert set(ports)=={d.name for d in (root/'tasks').iterdir()}
+assert set(ports)=={d.name for d in (root.parents[1]/'tasks').iterdir()}
 with cf.ThreadPoolExecutor(4) as pool:list(pool.map(run,ports.items()))

@@ -18,7 +18,7 @@ def require(ok, message):
 
 def inspect_task(key):
     require(key in TASKS, "unknown task")
-    task = ROOT / "tasks" / key
+    task = ROOT.parents[1] / "tasks" / key
     env = task / "environment"
     metadata = tomllib.loads((task / "task.toml").read_text())
     require(metadata["metadata"]["task_id"] == key, "wrong ID")

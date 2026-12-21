@@ -128,7 +128,6 @@ python3 -m benchmark.runner /path/to/local-runner.yaml
 | [benchmark/manifest.yaml](benchmark/manifest.yaml) | 任务列表、时限、资源与计分配置 |
 | [benchmark/runner/](benchmark/runner/README.md) | 正式隔离试验启动器与各 CLI 适配器 |
 | [evaluator/](evaluator/README.md) | 公开冒烟、独立功能/结构/交付验收与 PPA 评分工具 |
-| [Harbor T11–T20](evaluator/harbor/README.md) | [十道可独立运行的 SKY130HD 题目](evaluator/harbor/tasks/)，含黄金 RTL、仿真、形式化验证和 PPA 评分 |
 | [results/](results/README.md) | 模型成绩汇总、逐题对比与 Token 用量 |
 | [env/](env/README.md) | 开源工具链安装、自检与兼容补丁 |
 | [vendor/](vendor/README.md) | ASAP7 工艺库、来源、许可证与哈希校验 |

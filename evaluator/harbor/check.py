@@ -1,4 +1,4 @@
-"""Audit both public boundaries and optionally replay all ten reference submissions."""
+"""Audit public boundaries and optionally replay all ten reference submissions."""
 import argparse
 import concurrent.futures
 import json
@@ -17,11 +17,9 @@ if not __debug__:
 
 
 def audit(out):
-    sys.path.insert(0, str(REPO / "benchmark"))
-    from prepare_trial import copy_public_task_materials
     count = 0
     for pilot, key in ws.PILOTS.items():
-        task = ROOT / "tasks" / key
+        task = ROOT.parents[1] / "tasks" / key
         public = out / "solver" / key
         ws.export(key, public)
         allowed = ws.inspect_task(key)
@@ -41,16 +39,10 @@ def audit(out):
         assert json.loads(allowed["public/interface.json"])["top_module"] == key.replace("-", "_")
         for path in trusted.rglob("*.py"):
             if path.name not in {"vectors.py", "dma.py", "oracle.py"}:
-                canonical = ROOT / "tasks/dma-2d/tests/trusted" / path.relative_to(trusted)
+                canonical = ROOT.parents[1] / "tasks/dma-2d/tests/trusted" / path.relative_to(trusted)
                 assert path.read_bytes() == canonical.read_bytes(), path
-        direct = out / "pilot" / pilot
-        direct.mkdir(parents=True)
-        copy_public_task_materials(pilot, direct)
-        files = {p.relative_to(direct).as_posix() for p in direct.rglob("*") if p.is_file()}
-        expected = {"README.md", "README.en.md", "acceptance.md", "task.md", "task.yaml", "public/tb.sv"}
-        assert files == {"benchmark/README.md"} | {f"benchmark/tasks/{pilot}/{f}" for f in expected}
         count += len(allowed)
-    print(f"10 public workspaces per format, {count} Harbor inputs verified", flush=True)
+    print(f"10 public workspaces, {count} Harbor inputs verified", flush=True)
 
 
 def contamination(out):
@@ -58,8 +50,9 @@ def contamination(out):
     try:
         for mode in ("extra", "link", "modified"):
             ws.ROOT = out / mode / "evaluator/harbor"
-            env = ws.ROOT / "tasks/dma-2d/environment"
-            shutil.copytree(ROOT / "tasks/dma-2d", env.parent)
+            env = ws.ROOT.parents[1] / "tasks/dma-2d/environment"
+            shutil.copytree(ROOT.parents[1] / "tasks/dma-2d", env.parent)
+            ws.ROOT.mkdir(parents=True)
             shutil.copy2(ROOT / "public-sha256.json", ws.ROOT)
             source = env.parent / "solution/rtl/dma_2d.sv"
             if mode == "extra":
@@ -83,7 +76,7 @@ def contamination(out):
 
 
 def replay(key, out):
-    task = ROOT / "tasks" / key
+    task = ROOT.parents[1] / "tasks" / key
     # Keep this separate from the audited solver workspace.
     work = out / "oracle" / key
     ws.export(key, work)

@@ -1,0 +1,87 @@
+{
+  "task": "rate-fir",
+  "profile": {
+    "tests": {
+      "cdc/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "cdc/run_cdc.py": "6074042ef72efac544c49e6acbf2b5e377763e0a42b211090b39550e329cec65",
+      "check/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "check/run_check.py": "c5420fe86b6a1fec0788213507fec4064e893ff00b6bf54df32c3c4318a813f7",
+      "common/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "common/common.py": "99512fecc449e0e3897c8c9ec29ef6bea557f2f98d6c061e605abf73265f8e61",
+      "env/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "env/run_env.py": "90e6ac5b24bb2307a6a92239559a8aa4ef8561ba798540739186460066c439b2",
+      "formal/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "formal/formal.json": "2ed5e8a2b511cc21f9bf4a8e7e8c9cae3c63b6a20caafa29b4737f56b1171648",
+      "formal/formal.sv": "381291955b3deb68f5999d4bed460946adbcfca8d673d67b02aadadba26d0f95",
+      "formal/run_formal.py": "6bdc1129c8cc604bbfb6b3df2bc3140582d46ee5bace942142261825458b4f1d",
+      "interface_ref.json": "fd8d41bba1312c4262291b32814495f126a932f48bc56abb9df4a37df4bc7c90",
+      "interface_ref.sv": "742a91546e9256af8c2e0bf6ef5f9c2439aef345edb6eeea7d8395e7039f0dbd",
+      "ppa/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "ppa/config.json": "ce50852e52f5f4465c04b8fedb3826bd201decec848b9d710991a6c45bc90795",
+      "ppa/fanout.py": "b764fedbb8a21c151b436f2b1c97df8c23a03671b3f2ff1288aac53173c64195",
+      "ppa/run_ppa.py": "314968849318f56022fb55a9a443fbbf7d14dee252f1db0287119f3a89bff1cd",
+      "ppa/scoring.json": "3c4f56d243912aa9ef5edd059968100f27115cf41e09f07ec021262f3901c7b2",
+      "ppa/timing.tcl": "87337e6666556e9f72a889639233aace2dfae4a4dec47b2c37817ea20cb42da4",
+      "score/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "score/aggregate_score.py": "1ade696ffa7cf840f9487677af7b9914465b6cc216e896e11a0d5947a6eb6f95",
+      "sim_verilator/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sim_verilator/run_sim_verilator.py": "4106a13cc80530ba488ff9ee6c99d3c0740d6e254089ccb17184e858109c051d",
+      "sim_verilator/tb.sv": "389be4f5eaa07e8b5266e2db48b78d357096f34e348125b701afce1c1566db16",
+      "sim_xz/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sim_xz/run_sim_xz.py": "19b3055fc1e0625ff2f6fa9008e8aa200fcd10693419c6b8a1724bb8287d916a"
+    },
+    "tools": [
+      "0192f63913bdff347912602315504d5a6ed9e3ff8fbf0dbcdc7c33e5b66681d9",
+      "c431fcbda03829b2e06955be1b52186de2fcbd40415e86abad4704fb994bf40a",
+      "56e0d554ed1b7940883eda3456f92f310b3a55d49507771042ad9069afec68e4",
+      "4a9360b42b32578715f5050362b6a44bdd67cfdd1c7f89605f22210c2c55b15d",
+      "d047da5aeaf745dac4446ed52a477573102dd982de9b53be15030738b19975ee",
+      "83d8e9d1dbbf988a8e11e1d0489ec604a7036194ec9987b61c914d4db8147efa",
+      "4cdcd277af9fee58ecbc919e8072170c9b9873034a45659ea26d9e6b16698249",
+      "ec0e1067a35c8bf20b11e58d1e8ac53326067e4dac84a125cc1b917a3518d0d9"
+    ]
+  },
+  "functional_points": 60.0,
+  "ppa_points": 12.0,
+  "total": 72.0,
+  "passed": true,
+  "functional": {
+    "scenarios": 10,
+    "passed_scenarios": 10,
+    "all_passed": true,
+    "perf_cycles": 265
+  },
+  "sim_xz": "pass",
+  "clock_domain": {
+    "clock": "clk",
+    "rising_clock_pins": 41
+  },
+  "formal": {
+    "depth": 12,
+    "properties": "381291955b3deb68f5999d4bed460946adbcfca8d673d67b02aadadba26d0f95",
+    "assertions": 3,
+    "covers": 1,
+    "safety": "pass",
+    "cover": "pass"
+  },
+  "dynamic_points": 45.0,
+  "formal_points": 15.0,
+  "metrics": {
+    "area_um2": 102380.6912,
+    "setup_wns_ns": 7.528767,
+    "period_ns": 4.471233,
+    "power_w": 0.043812193,
+    "netlist": "86e9e6c4610002ff9a3666dc3504d361e6d1f323a757c872ee222a6d8474eae7",
+    "perf_time_ns": 1184.876745
+  },
+  "points": {
+    "area_um2": 4.5,
+    "perf_time_ns": 4.5,
+    "power_w": 3.0
+  },
+  "status": "measured",
+  "source": {
+    "filelist.f": "bf63c2ee9b422e85844be298379a9388037f8309814429b82e2ae9c6ff4278a9",
+    "rate_fir.sv": "116b314efc153d98eceb1c19fb38e51c3a93adbe4862f535b2844f1ea3af267d"
+  }
+}
