@@ -38,12 +38,12 @@ def stage(args, root):
         install(args.orfs / 'flow' / item, 'opt/orfs/flow/' + item)
     for item in ('vendor/asap7', 'vendor/lambdapdk_fakeram7', 'vendor/LICENSES', 'env/asap7_seq_sim.v'):
         install(ROOT / item, 'opt/dicd/' + item)
-    for item in ('sram_libmap.txt', 'sram_map.v', 'sram_stub.v'):
-        install(ROOT / 'evaluator/physical/T08' / item, 'opt/t08_eda/' + item)
-    for item in ('slang_frontend.py', 'yosys_slang.py'):
-        install(ROOT / 'evaluator/physical' / item, 'opt/benchmark_eda/' + item)
-    install(ROOT / 'benchmark/runner/candidate_ppa.py', 'opt/benchmark_eda/ppa.py')
-    install(ROOT / 'benchmark/runner/t08_candidate_ppa.py', 'opt/t08_eda/ppa.py')
+    for kit, files in {
+        'benchmark_eda': ('ppa.py', 'slang_frontend.py', 'yosys_slang.py'),
+        't08_eda': ('ppa.py', 'sram_libmap.txt', 'sram_map.v', 'sram_stub.v'),
+    }.items():
+        for name in files:
+            install(ROOT / 'env/harbor/public' / kit / name, f'opt/{kit}/{name}')
 
 
 def main():

@@ -148,7 +148,7 @@ PE power uses its seed's extracted parasitics. Peripheral power uses ASAP7 TT mo
 
 Evaluate all three physical seeds. Confirmed physical timeouts retain valid completed seeds; ordinary tool errors require attribution. Aggregate median whole area, PE-internal delay and whole energy over valid completed seeds, retaining worst PE-internal setup/hold and largest DRC count. Reference qualification requires strict functional acceptance, nonnegative PE-internal setup/hold and zero PE route DRC in every seed, plus complete activity and connectivity evidence. Negative candidate slack and nonzero DRC retain the existing continuous penalties. Keep the same formula and 35-point reference target. Detailed policy: [ppa-policy-v16.json](environment/ppa-policy-v16.json).
 
-The current v16 PPA entry point is `evaluator/physical/T10/measure.py`. Records explicitly identify whole-design cost, PE-internal timing and `full_design_routed: false`. The qualified v16 reference is registered in `benchmark/ppa-baselines.json`, under `tasks.T10`; `evaluator/common/scoring.py` validates this measurement scope and its per-seed accounting. Publish model results consistently after qualification; do not mix legacy single-PE and v16 whole-cost results.
+The verifier checks whole-design cost and PE-internal timing for each seed against the v16 baseline. Reports record `full_design_routed: false`.
 
 #### PPA and time score
 
@@ -173,7 +173,7 @@ Format references: [OCP OFP8 1.0](https://www.opencompute.org/documents/ocp-8-bi
 
 Deliver synthesizable RTL in `rtl/` and `rtl/files.f` (one source path relative to `rtl/` per line; no absolute paths, `..`, options or macros); an independently written, executable self-checking `verif/`; an executable, non-interactive `run.sh`; a generated `results.json`; and a `README.md` with reproduction commands, tests, limitations, design decisions and actual synthesis/PPA attempts. Preserve supplied license and copyright notices. `run.sh` must return nonzero on failure, require no downloads, pre-existing build or undocumented environment, and support optional `BENCH_SEED` with a documented deterministic default. The generated JSON must contain `tests` entries with unique (name, integer seed), pass status, tool versions and elapsed seconds. Do not fabricate results or mask failed tools.
 
-Independent host-side checks determine functional points. A single missing deliverable or candidate-caused execution error deducts 5 display points; two or more missing items or two distinct errors deduct 10, capped at 10. Repeated symptoms of one root cause count once; infrastructure faults do not incur a deduction. Functional, PPA and time components remain visible and display score is floored at zero. PPA and time points require full functional credit. The public smoke test does not replace independent acceptance.
+The separate verifier determines functional points. A single missing deliverable or candidate-caused execution error deducts 5 display points; two or more missing items or two distinct errors deduct 10, capped at 10. Repeated symptoms of one root cause count once; infrastructure faults do not incur a deduction. Functional, PPA and time components remain visible and display score is floored at zero. PPA and time points require full functional credit. The public smoke test does not replace independent acceptance.
 
 ## Simulation resources and time limits
 

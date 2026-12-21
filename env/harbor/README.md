@@ -27,7 +27,7 @@ rm "$src/netlist.tar" && rmdir "$src"
 
 ## Package existing tools
 
-For an offline build with existing [V1 EDA installations](../README.en.md), use Python 3.12 and the original [packaging script](build.py). The builder uses Ubuntu 24.04 paths for the system packages `iverilog` and `python3-yaml`. Set `TMPDIR` to a directory with space for the temporary build context. The default base is the OpenROAD Ubuntu 24.04 development image. To use an offline mirror, pass its local tag with `--base-image`.
+For an offline build with existing Ubuntu 24.04 EDA installations, use Python 3.12 and the original [packaging script](build.py). The builder uses Ubuntu 24.04 paths for the system packages `iverilog` and `python3-yaml`. Set `TMPDIR` to a directory with space for the temporary build context. The default base is the OpenROAD Ubuntu 24.04 development image. To use an offline mirror, pass its local tag with `--base-image`.
 
 ```bash
 python3 env/harbor/build.py \

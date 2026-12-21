@@ -1,159 +1,45 @@
-<p align="center">
-  <a href="https://dicd.easysilicon.top">
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="benchmark/assets/dicd-logo-dark.svg" />
-      <source media="(prefers-color-scheme: light)" srcset="benchmark/assets/dicd-logo-light.svg" />
-      <img src="benchmark/assets/dicd-logo-light.svg" height="80" alt="DICD — Digital IC Design Benchmark" />
-    </picture>
-  </a>
-</p>
+# 数字 IC 设计基准 · Harbor V1
 
-<p align="center"><strong>[&nbsp;<a href="https://dicd.easysilicon.top">在线榜单 · dicd.easysilicon.top</a>&nbsp;]</strong></p>
+[English](README.md) · [十道题目](benchmark/tasks/README.md) · [EDA 镜像](env/harbor/README.md)
 
-<p align="center">
-  <a href="README.md">English</a>
-</p>
-
-<p align="center">
-  <a href="https://dicd.easysilicon.top">
-    <img alt="Leaderboard" src="https://img.shields.io/badge/Leaderboard-dicd.easysilicon.top-2563eb" />
-  </a>
-  <a href="#题目总览">
-    <img alt="Tasks" src="https://img.shields.io/badge/Tasks-T01--T10%20RTL--to--PPA-0f766e" />
-  </a>
-  <a href="env/README.md">
-    <img alt="EDA" src="https://img.shields.io/badge/EDA-Open--Source%20%2B%20ASAP7-7c3aed" />
-  </a>
-  <a href="LICENSE">
-    <img alt="License" src="https://img.shields.io/badge/License-Apache--2.0-blue" />
-  </a>
-</p>
-
----
-
-**Digital IC Design Benchmark for Agents** 是一套贴近数字芯片真实研发与交付流程的前沿模型能力评测。在统一的题面、工具、资源和开发时限下，评测前沿模型通过 coding agent 完成真实数字 IC 研发的能力：从规格理解、RTL 设计、自建验证、缺陷修复到 PPA 优化与可复现交付。
-
-- **端到端交付**：覆盖从零设计与存量 RTL 修复扩展，交付可综合 RTL、自建自检环境与可复现入口。
-- **独立验收、分级排序**：评测方通过固定 DUT 端口和独立参考模型重新判分，不采信候选自报 PASS；优先级为 **功能正确性 → PPA → 完成时间**。
-- **全开源、自包含**：基于 Verilator、Yosys、OpenROAD、ORFS 与仓库内置的 [ASAP7](vendor/asap7/) 工艺库，**无需商用 EDA 许可**。
-- **支持受控 Harness 实验**：可在相同题目与受控条件下对比 Skill、多 Agent 编排和质量门禁的收益与成本（token 仅记录、不设上限）。
-
-## 历史试测结果
-
-[![模型加权总分榜单](results/model-score-leaderboard.svg)](https://dicd.easysilicon.top)
-
-共试测 22 个模型，图中展示其中 21 个，按加权显示分排序。[GPT-6.3-Astra](results/gpt-6.3-astra/summary.json) 以 **93.15/125** 获得最高分。
-
-[全部成绩与开发用时](results/README.md) · [逐题对比与失分分析](results/model-score-comparison.md) · [Token 用量](results/token-usage.md)
-
-## 题目总览
-
-当前套件为 `ic-delivery-rtl-v0.3`（预发布 `design_only`），包含 **T01–T10 十道题**，所有题面、独立验收与三种子 1 GHz ASAP7 参考基线均已就绪。
-
-| ID | 任务 | 主要 IC 设计领域 | 重点考察能力 | 开发时限 | 权重 |
-| --- | --- | --- | --- | ---: | ---: |
-| T01 | [SerDes RX 逗号对齐器](benchmark/tasks/T01/instruction.zh-CN.md) | 串行链路 PCS 与符号同步 | 跨切片比特窗口、对齐训练、字重组、失锁/重锁 | 30 分钟 | 3% |
-| T02 | [参数化同步 FIFO](benchmark/tasks/T02/instruction.zh-CN.md) | 流式缓冲与存储 | 就绪/有效、同拍读写、空满边界、非 2 次幂回绕 | 60 分钟 | 3% |
-| T03 | [APB4 定时器外设](benchmark/tasks/T03/instruction.zh-CN.md) | 寄存器外设与控制状态机 | APB 时序、字节写、W1C、中断和事件优先级 | 90 分钟 | 6% |
-| T04 | [就绪/有效轮询仲裁器](benchmark/tasks/T04/instruction.zh-CN.md) | 多端口流控与资源调度 | 公平性、持续竞争、背压下数据保持、参数化 | 90 分钟 | 6% |
-| T05 | [异步 FIFO](benchmark/tasks/T05/instruction.zh-CN.md) | 跨时钟域、双时钟缓冲与复位 | 格雷码指针、双级同步、保守空满判断、跨域恢复 | 120 分钟 | 6% |
-| T06 | [AXI4-Lite 到 APB4 桥](benchmark/tasks/T06/instruction.zh-CN.md) | 片上互连与协议转换 | AW/W 解耦、读写并发、等待、响应背压和错误映射 | 120 分钟 | 10% |
-| T07 | [直接映射写回数据缓存](benchmark/tasks/T07/instruction.zh-CN.md) | 存储层次 | 标签/索引、脏行替换、写分配、字节使能、双侧背压 | 120 分钟 | 10% |
-| T08 | [1GbE MAC 缺陷修复与 VLAN 准入](benchmark/tasks/T08/instruction.zh-CN.md) | 存量以太网 MAC | 长规格理解、存量代码上下文理解、边界修复、VLAN 准入 | 120 分钟 | 11% |
-| T09 | [RV32I 五级流水线 CPU](benchmark/tasks/T09/instruction.zh-CN.md) | 处理器微架构 | 五级流水线、旁路与冒险、可变等待存储、精确异常与 CSR | 120 分钟 | 20% |
-| T10 | [多精度脉动阵列矩阵乘法](benchmark/tasks/T10/instruction.zh-CN.md) | NPU / 空间阵列 | 256-PE 真实脉动结构、多格式精确数值、持续流吞吐与背压 | 240 分钟 | 25% |
-
-## 评分与验收概览
-
-| 指标 | 上限 | 核心规则 |
-| --- | ---: | --- |
-| 功能正确性 | 50 | 评测方独立端口验收与自动结构检查（如 T05 CDC、T10 256-PE 网格）；未满 50 分保留已得功能分 |
-| PPA | 70 | 功能满分且通过必要的结构与综合检查后，按面积、延迟、能耗相对参考实现计分。参考为 35 分，时序违例和 DRC 错误会扣分 |
-| 完成时间 | 5 | 功能满分且 PPA > 0 时，按开发时限的剩余比例计分，最低 0 分 |
-
-**显示分**按 `max(0, 功能 + PPA + 时间 − 交付扣分)` 计算，每题交付扣分上限为 10 分。套题显示分按上表权重加权求和，满分 125 分。
-
-**套题排名**先比较功能满分题数，再比较功能总分。仍相同时，依次比较功能满分题的 PPA 档号总和与归一化用时之和，用时越短越优。
-
-T10 采用 V1 严格数值精度。v16 基线的面积和能耗覆盖整个设计，时序只考察 PE 内部，外围功耗按零线长估算。
-
-[评分与排名](benchmark/README.md#分层评分与排名) · [PPA 测量与公式](benchmark/README.md#ppa-测量与评分) · [交付扣分与评估时限](benchmark/scoring-policy.md)
+本分支提供十道用于 Harbor 训练的 RTL 设计与验证题。每题包含中英文题面、公开测试、示例答卷和独立验收器。Benchmark 开发工具和已发布成绩见 [main 分支](https://github.com/EasySilicon/DigitalICDesignBenchmark/tree/main)。
 
 ## 快速开始
 
-以下命令在仓库根目录执行，使用支持 `venv` 的 Python 3.12。Ubuntu 用户可安装 `python3-venv`。
-
-### 1. 环境准备与规范校验
+在 Linux x86-64 上准备 Python 3.12、Docker BuildKit 和 Docker Compose v2。每个试验需提供 16 个 CPU 和 40 GiB 内存。在仓库根目录执行以下命令。
 
 ```bash
-python3 -m venv .venv && source .venv/bin/activate
-python3 -m pip install -r env/requirements-spec.txt
-python3 env/check_env.py --profile spec
-python3 benchmark/tasks/validate_spec.py
-```
-
-### 2. 用参考实现验证评分流程
-
-本例需要 [Verilator 和 C++ 编译工具](env/README.md)。公开冒烟测试应通过，独立功能验收应得到 **50/50**。
-
-```bash
-python3 evaluator/public_check.py T01 evaluator/reference/T01
-out=$(mktemp -d)
-python3 evaluator/grade.py --task T01 --submission evaluator/reference/T01 \
-  --functional-only --output "$out"
-```
-
-十道题共用 `grade.py`。评自己的 RTL 时，将 `--task` 和 `--submission` 换成题号和包含 `rtl/files.f` 的答卷目录。详细结果见 `$out/report.json`。[完整评分指南](evaluator/README.md#独立评分)介绍如何复验交付、测量 PPA 和计入开发用时。
-
-### 3. 运行 Agent 评测
-
-在仓库根目录运行以下命令，在仓库旁创建工作区。配置、答卷和评分记录都留在工作区内。
-
-```bash
-python3 -m benchmark.runner init ../dicd-work
-```
-
-打开 `../dicd-work/config/runner.yaml`，核对本机 CLI、登录配置路径、模型、思考强度和 `orfs_root`。默认生成 Kimi 示例。使用其他 CLI 时，在初始化命令中加上 `--adapter`，可选 `codex`、`claude`、`zcode`、`mcode` 或 `antigravity`。每题独立启动会话。需要保留 CLI 私有文件时，加上 `--keep-private`。详见 [Runner 指南](benchmark/runner/README.md)。
-
-先预检，确认通过后再运行第二条命令启动评测。
-
-```bash
-python3 -m benchmark.runner ../dicd-work/config/runner.yaml --preflight-only
-python3 -m benchmark.runner ../dicd-work/config/runner.yaml
-```
-
-如需预览模型收到的单题材料，可独立生成工作区。默认题面为英文，添加 `--language original` 可选中文。
-
-```bash
-workspace=$(mktemp -d)
-python3 benchmark/runner/prepare_trial.py T03 "$workspace"
-```
-
-### 4. 运行 Harbor 训练任务
-
-每道题都是独立的 Harbor 任务。使用 Python 3.12、Docker Compose v2 和[共享 EDA 镜像](env/harbor/README.md)。镜像就绪后，单独复制任意一个题目目录即可运行，参考解无需模型账号。
-
-```bash
+python3 -m venv .venv
+. .venv/bin/activate
 python3 -m pip install 'harbor==0.30.0'
+docker build -f env/harbor/Dockerfile.full_setup -t dicd/eda:v1 .
+harbor run -p benchmark/tasks/T02 -a nop --jobs-dir ../dicd-work/harbor
+```
+
+构建镜像时会联网下载并安装 EDA 工具。T02 空答卷预期 **reward 为 0，异常数为 0**。要验证示例答卷和完整评分流程，可运行 T01 的 oracle。物理评估耗时较长。
+
+```bash
 harbor run -p benchmark/tasks/T01 -a oracle --jobs-dir ../dicd-work/harbor
 ```
 
-Harbor 在独立容器内执行题目的 `tests/test.sh`。奖励为 V1 最终得分除以 125。答卷、分项成绩与训练接入见[训练接口](benchmark/runner/README.md#harbor)。
+## 用于训练
 
-## 目录与规范入口
+在各 Docker 节点部署同一份 `dicd/eda:v1` 镜像。将任意一个完整的[题目目录](benchmark/tasks/)复制到节点，将其路径传给 `harbor run -p` 即可。接入自有 Agent 时，将 `-a oracle` 换为 `-a module:Class -m MODEL`。答题工作区断网，模型推理在工作区外进行。
 
-| 位置 | 用途 |
+| 题目文件 | 用途 |
 | --- | --- |
-| [benchmark/README.md](benchmark/README.md) | 跨题规则、交付契约、独立验收与 PPA 评分方法 |
-| [benchmark/tasks/](benchmark/tasks/) | 各题中英文题面、验收规则与公开测试平台 |
-| [benchmark/manifest.yaml](benchmark/manifest.yaml) | 任务清单、开发时限与资源预算 |
-| [evaluator/common/score_rules.json](evaluator/common/score_rules.json) | 题目权重与验收组分值 |
-| [benchmark/runner/](benchmark/runner/README.md) | 正式隔离试验启动器与各 CLI 适配器 |
-| [evaluator/](evaluator/README.md) | 公开冒烟、独立功能/结构/交付验收与 PPA 评分工具 |
-| [results/](results/README.md) | 模型成绩汇总、逐题对比与 Token 用量 |
-| [env/](env/README.md) | 开源工具链安装、自检与兼容补丁 |
-| [vendor/](vendor/README.md) | ASAP7 工艺库、来源、许可证与哈希校验 |
+| `task.toml` | 镜像、资源限制、时限与答卷收取方式 |
+| `instruction.md` | 默认英文题面。使用中文时，在题目副本中用 `instruction.zh-CN.md` 覆盖它。 |
+| `environment/` | 公开工作区、冒烟测试和题目提供的初始 RTL |
+| `solution/` | 由 oracle 安装的示例答卷 |
+| `tests/` | 在独立验收容器运行的隐藏测试和评分程序 |
 
-## 许可证与来源
+答题 Agent 只接收题面和公开工作区。请保持 `solution/` 和 `tests/` 对它不可见，分发题目时保留脚本的可执行权限。
 
-本仓库自有代码与文档采用 [Apache-2.0](LICENSE)。ACT4、ASAP7 及存量起点代码等第三方材料适用各自许可证，详见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) 与 [sources.lock.yaml](benchmark/sources.lock.yaml)。本 benchmark 评估数字 RTL 交付与公开预测工艺上的相对 PPA，不声称真实流片签核或正式 RISC-V / 以太网认证。
+## 奖励与输出
+
+Harbor 的 **reward = 最终得分 / 125**。功能、PPA、完成时间分别占 50、70、5 分，交付缺陷最多扣 10 分。功能满分才有资格评估 PPA，PPA 得分为正才能获得时间分。物理评估采用 ASAP7 和三个布局布线种子。T10 的面积和能耗覆盖全设计，时序只计单个 PE 内部路径。
+
+每次试验中，`artifacts/dicd-answer/` 保存答卷，`verifier/report.json` 保存分项成绩，`result.json` 的 `verifier_result.rewards.reward` 保存奖励。计时从工作区就绪到开始收卷，验收时间不计入。发生异常、收卷不完整或交付问题归因未定的试验应从训练数据中排除。
+
+[许可证](LICENSE) · [第三方声明](THIRD_PARTY_NOTICES.md)

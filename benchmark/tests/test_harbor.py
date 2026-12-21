@@ -3,6 +3,7 @@ import json
 import os
 from pathlib import Path
 import re
+import runpy
 import shutil
 import subprocess
 import sys
@@ -12,28 +13,30 @@ import unittest
 
 import yaml
 
-from benchmark.runner.harbor_task import ROOT, TASKS, sync
-from evaluator.harbor_grade import reward, submission_from_artifacts
+ROOT = Path(__file__).resolve().parents[2]
+TASKS = tuple(f"T{i:02d}" for i in range(1, 11))
+PACKAGES = ROOT / "benchmark/tasks"
+VERIFIER = Path("tests/trusted/evaluator/harbor_grade.py")
+api = runpy.run_path(str(PACKAGES / "T01" / VERIFIER))
+reward = api["reward"]
+submission_from_artifacts = api["submission_from_artifacts"]
 
 
 class HarborTests(unittest.TestCase):
     def test_all_handoffs(self):
-        manifest = yaml.safe_load((ROOT / "benchmark/manifest.yaml").read_text())
-        baseline = Path("benchmark/ppa-baselines.json")
-        references = json.loads((ROOT / baseline).read_text())["tasks"]
-        hardware = manifest["hardware_limit"]
-        self.assertEqual([t["id"] for t in manifest["tasks"]], list(TASKS))
-        for row in manifest["tasks"]:
-            task = row["id"]
+        self.assertEqual(sorted(p.name for p in PACKAGES.glob("T??")), list(TASKS))
+        for task in TASKS:
             with self.subTest(task=task):
-                sync(task, False)
-                package = ROOT / "benchmark/tasks" / task
-                bundled = json.loads((package / "tests/trusted" / baseline).read_text())
-                reference = references[task]
-                for seed in reference["per_seed"]:
-                    seed.pop("route_record", None)
-                    seed.pop("power_record", None)
-                self.assertEqual(bundled["tasks"], {task: reference})
+                package = PACKAGES / task
+                shared = package / "tests/trusted/benchmark"
+                manifest = yaml.safe_load((shared / "manifest.yaml").read_text())
+                hardware = manifest["hardware_limit"]
+                row, = manifest["tasks"]
+                self.assertEqual(row["id"], task)
+                baseline = json.loads((shared / "ppa-baselines.json").read_text())["tasks"]
+                self.assertEqual(list(baseline), [task])
+                self.assertEqual([seed["layout_seed"] for seed in baseline[task]["per_seed"]],
+                                 manifest["ppa_measurement"]["layout_seeds"])
                 meta = tomllib.loads((package / "task.toml").read_text())
                 self.assertEqual(meta["metadata"]["task_id"], task)
                 self.assertEqual(meta["agent"]["timeout_sec"], row["time_limit_minutes"] * 60)
@@ -66,6 +69,13 @@ class HarborTests(unittest.TestCase):
                                      for p in (package / "environment").rglob("*")))
                 self.assertNotIn("TRIAL_CLOCK.json", (package / "environment/benchmark/README.md").read_text())
 
+    def test_shared_verifier_code(self):
+        for relative in (VERIFIER, Path("tests/trusted/evaluator/common/grading.py"),
+                         Path("tests/trusted/evaluator/common/score_rules.json"),
+                         Path("tests/trusted/evaluator/common/scoring.py")):
+            with self.subTest(file=relative):
+                self.assertEqual(len({(PACKAGES / task / relative).read_bytes() for task in TASKS}), 1)
+
     def test_standalone_imports_and_setup(self):
         for task in TASKS:
             with self.subTest(task=task), TemporaryDirectory() as tmp:
@@ -76,6 +86,9 @@ class HarborTests(unittest.TestCase):
                 self.assertEqual((public / "rtl/files.f").is_file(), task == "T08")
                 trusted = package / "tests/trusted"
                 self.assertEqual([p.name for p in (trusted / "evaluator/hidden").iterdir()], [task])
+                if task == "T08":
+                    # The verifier gets these exact views from the image under /opt/dicd.
+                    shutil.copytree(ROOT / "vendor/lambdapdk_fakeram7", trusted / "vendor/lambdapdk_fakeram7")
                 inputs = trusted / "benchmark/tasks" / task
                 inputs.mkdir(parents=True)
                 (inputs / "environment").symlink_to(public / "benchmark/tasks" / task)
@@ -84,9 +97,15 @@ import sys, importlib
 sys.path.insert(0, sys.argv[1])
 from evaluator.tasks.registry import TASKS
 from evaluator.common.grading import Trial, grade
+from evaluator.common.scoring import load_rules, ppa_provenance_valid
+import json
+from pathlib import Path
 from evaluator.physical import route, power
 from evaluator.public_check import public_dir
 task = sys.argv[2]
+assert task in load_rules()['tasks']
+ref = json.loads((Path(sys.argv[1]) / 'benchmark/ppa-baselines.json').read_text())['tasks'][task]
+assert ppa_provenance_valid(task, ref, ref)
 assert task in TASKS and (public_dir(task) / 'tb.sv').is_file()
 importlib.import_module('evaluator.tasks.' + task + '.check')
 if task == 'T08':

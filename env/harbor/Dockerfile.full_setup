@@ -83,10 +83,8 @@ COPY vendor/asap7/ /opt/dicd/vendor/asap7/
 COPY vendor/lambdapdk_fakeram7/ /opt/dicd/vendor/lambdapdk_fakeram7/
 COPY vendor/LICENSES/ /opt/dicd/vendor/LICENSES/
 COPY env/asap7_seq_sim.v /opt/dicd/env/
-COPY benchmark/runner/candidate_ppa.py /opt/benchmark_eda/ppa.py
-COPY evaluator/physical/slang_frontend.py evaluator/physical/yosys_slang.py /opt/benchmark_eda/
-COPY benchmark/runner/t08_candidate_ppa.py /opt/t08_eda/ppa.py
-COPY evaluator/physical/T08/sram_libmap.txt evaluator/physical/T08/sram_map.v evaluator/physical/T08/sram_stub.v /opt/t08_eda/
+COPY env/harbor/public/benchmark_eda/ /opt/benchmark_eda/
+COPY env/harbor/public/t08_eda/ /opt/t08_eda/
 # Verilator checks realpath(VERILATOR_ROOT) against its own bin directory.
 ARG NETLIST
 RUN --network=none if [[ "${NETLIST:-public}" == public ]]; then rmdir /opt/netlist && ln -s /opt/yvs /opt/netlist; fi && \

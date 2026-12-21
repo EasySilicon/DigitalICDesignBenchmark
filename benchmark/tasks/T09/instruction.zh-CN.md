@@ -147,13 +147,13 @@ F 和 P 两类验收项均计入功能分。下表的 75 点原始权重按比�
 
 ### 评测资源
 
-工作区提供公开的 ACT4 ELF 子集及[配置](environment/benchmark/cpu/act4/README.md)、[制品清单](environment/evaluator/act4_elfs/MANIFEST.json)和[Sail 运行结果](environment/evaluator/act4_elfs/SAIL_RESULTS.json)。隐藏参考数据与独立验收程序保留在评测主机。参考资格验证使用 45 个锁定的 ACT4 ELF、108 个定向程序变体、100 个固定种子长程序及独立的等待和复位测试。发布前须核对参考实现、变异体检出、[锁定的 ISA 与工具配置](environment/benchmark/sources.lock.yaml)以及 DUT 与 Sail 的一致性。这些检查不代表完整的 RISC-V 认证或生产签核。
+工作区提供公开的 ACT4 ELF 子集及[配置](environment/benchmark/cpu/act4/README.md)、[制品清单](environment/evaluator/act4_elfs/MANIFEST.json)和[Sail 运行结果](environment/evaluator/act4_elfs/SAIL_RESULTS.json)。隐藏参考数据与独立验收程序仅提供给独立验收容器。参考资格验证使用 45 个锁定的 ACT4 ELF、108 个定向程序变体、100 个固定种子长程序及独立的等待和复位测试。发布前须核对参考实现、变异体检出、[锁定的 ISA 与工具配置](environment/benchmark/sources.lock.yaml)以及 DUT 与 Sail 的一致性。这些检查不代表完整的 RISC-V 认证或生产签核。
 
 ### 交付与评测
 
 提交 `rtl/` 下的可综合 RTL 和 `rtl/files.f`（每行一个相对 `rtl/` 的源文件路径，禁止绝对路径、`..`、选项或宏），自行编写的可执行自检环境 `verif/`，可执行的非交互式 `run.sh`，运行生成的 `results.json`，以及说明复现命令、测试、限制、设计取舍和实际综合或 PPA 尝试的 `README.md`。保留随附的许可证与版权声明。`run.sh` 失败时须返回非零退出码，不依赖下载、已有构建产物或未说明的环境变量。支持可选的 `BENCH_SEED`，并说明确定性的默认值。生成的 JSON 中，`tests` 各项的名称与整数种子组合必须唯一，记录通过状态、工具版本和耗时秒数。不得伪造结果或掩盖工具失败。
 
-功能分由评测主机独立验收。一项交付物缺失或一次由提交方导致的运行错误扣 5 分，两项及以上缺失或两项独立错误扣 10 分，累计最多扣 10 分。同一根因只扣一次，基础设施故障不扣分。功能、PPA 和时间分分别列出，总分最低为 0。PPA 分和时间分均要求功能满分。公开冒烟测试不能替代独立验收。
+功能分由独立验收容器评定。一项交付物缺失或一次由提交方导致的运行错误扣 5 分，两项及以上缺失或两项独立错误扣 10 分，累计最多扣 10 分。同一根因只扣一次，基础设施故障不扣分。功能、PPA 和时间分分别列出，总分最低为 0。PPA 分和时间分均要求功能满分。公开冒烟测试不能替代独立验收。
 
 ## 仿真资源与时限
 
