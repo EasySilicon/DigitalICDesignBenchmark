@@ -1,0 +1,16 @@
+**
+!env/harbor/build-yvs.sh
+!env/orfs-26q2-compat.patch
+!env/asap7_seq_sim.v
+!vendor/asap7/**
+!vendor/lambdapdk_fakeram7/**
+!vendor/LICENSES/**
+!benchmark/runner/candidate_ppa.py
+!benchmark/runner/t08_candidate_ppa.py
+!evaluator/physical/slang_frontend.py
+!evaluator/physical/yosys_slang.py
+!evaluator/physical/T08/sram_libmap.txt
+!evaluator/physical/T08/sram_map.v
+!evaluator/physical/T08/sram_stub.v
+**/__pycache__/**
+**/*.pyc

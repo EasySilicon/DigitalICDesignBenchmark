@@ -6,7 +6,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import time
-from evaluator.physical.budget import T10_LIMIT_SECONDS as PHYSICAL_SECONDS, receipt as physical_receipt, stop_scope
+from evaluator.physical.budget import run as physical_run, T10_LIMIT_SECONDS as PHYSICAL_SECONDS, receipt as physical_receipt, stop_scope
 
 from evaluator.physical.T10.route import run_seed, sha, artifact, write_new_or_same
 
@@ -166,7 +166,21 @@ def archive32(directory,orfs):
             if source.exists():shutil.copytree(source,archive/kind)
 
 
-def physical(item,seed,work,orfs,adopt=None,*,physical_limit_seconds=None,
+def container_limits():
+    """Validate the dedicated verifier cgroup and restrict this worker and its children."""
+    root = Path('/sys/fs/cgroup')
+    memory = int((root / 'memory.max').read_text())
+    if memory != POLICY['memory_max_bytes']:
+        raise ValueError('T10 requires a 40 GiB verifier cgroup')
+    cpus = sorted(os.sched_getaffinity(0))[:POLICY['cpu_threads']]
+    os.sched_setaffinity(0, cpus)
+    if len(os.sched_getaffinity(0)) != POLICY['cpu_threads']:
+        raise ValueError('T10 requires four available CPUs')
+    swap = (root / 'memory.swap.max').read_text().strip()
+    return dict(POLICY, memory_swap_max=swap)
+
+
+def physical(item,seed,work,orfs,adopt=None,*,container=False,physical_limit_seconds=None,
              limit_authorization=None,physical_started_utc=None,physical_elapsed_seconds=None):
     if physical_limit_seconds is None and not limit_authorization:
         physical_limit_seconds=PHYSICAL_SECONDS
@@ -174,10 +188,25 @@ def physical(item,seed,work,orfs,adopt=None,*,physical_limit_seconds=None,
     archive32(directory,orfs)
     marker=directory/'baseline40.json'
     if marker.exists():raise ValueError('40 GiB attempt already has a terminal result; do not retry silently')
-    prepared=run_seed(item,seed,work,orfs,'baseline',memory_gib=40,allow_swap=True,prepare_only=True)
+    prepared=run_seed(item,seed,work,orfs,'baseline',memory_gib=40,allow_swap=True,prepare_only=True,container=container)
     write_new_or_same(directory/'active_attempt.json',json.dumps(dict(inputs='inputs40.json',physical='baseline40.json'),indent=2)+'\n')
     inputs=prepared['inputs'];command=prepared['command'];process=None
-    if adopt:
+    if container:
+        if adopt or physical_started_utc or physical_elapsed_seconds or physical_limit_seconds != PHYSICAL_SECONDS:
+            raise ValueError('Harbor requires a fresh physical attempt with the standard budget')
+        limits = container_limits()
+        events = Path('/sys/fs/cgroup/memory.events')
+        def oom_kills():
+            return int(dict(line.split() for line in events.read_text().splitlines())['oom_kill'])
+        before = oom_kills()
+        with (directory/'baseline40.log').open('x') as log:
+            result = physical_run(command, task='T10', source=item['source_sha256'], seed=seed,
+                                  record_path=directory/'physical_budget.json', stdout=log,
+                                  stderr=subprocess.STDOUT, env=os.environ | {'MALLOC_ARENA_MAX':'2'})
+        runtime = dict(backend='container', confirmed=True, policy=limits, exit_code=result.returncode,
+                       oom_kill=oom_kills() > before)
+        save(directory/'runtime40.json', runtime)
+    elif adopt:
         pid,unit=adopt
         cmdline=Path(f'/proc/{pid}/cmdline').read_bytes().decode()
         if inputs['variant'] not in cmdline:raise ValueError('adopted producer identity changed')
@@ -208,7 +237,7 @@ def physical(item,seed,work,orfs,adopt=None,*,physical_limit_seconds=None,
     if rc==0 and not complete:rc=1
     record=dict(status='physical_flow_completed_not_qualified' if rc==0 else 'failed_40g_requires_adjudication',
         model=item['model'],layout_seed=seed,exit_code=rc,inputs_sha256=sha(Path(prepared['input_path'])),
-        artifacts={path.name:artifact(path) for path in paths if path.exists()},resource_policy=POLICY,runtime=artifact(directory/'runtime40.json'))
+        artifacts={path.name:artifact(path) for path in paths if path.exists()},resource_policy=runtime['policy'],runtime=artifact(directory/'runtime40.json'))
     save(marker,record)
     return record,runtime
 

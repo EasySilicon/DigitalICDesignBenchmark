@@ -1,48 +1,44 @@
-"""Run the V1 evaluator on the host and return the final score to Harbor."""
-import argparse
+"""Native Harbor verifier. Run inside a fresh, offline verifier container only."""
+from dataclasses import replace
 import json
 import math
+import os
 from pathlib import Path
 import shutil
 import subprocess
 import sys
+import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def submission_from_artifacts(task, artifacts, dest, language="en"):
-    """Restore trusted public materials, then overlay only the collected deliverables."""
-    workspace = artifacts / "dicd-answer"
-    if workspace.is_symlink() or artifacts.is_symlink():
-        raise ValueError("linked artifact directory")
-    entries = json.loads((artifacts / "manifest.json").read_text())
+def submission_from_artifacts(workspace, public, dest):
+    """Restore pristine inputs and overlay only the allowlisted handoff."""
     marker = workspace / ".complete"
-    collected = [entry["status"] for entry in entries if entry["source"] == "/dicd-answer"]
-    if collected != ["ok"] or marker.is_symlink() or not marker.is_file():
+    if workspace.is_symlink() or marker.is_symlink() or not marker.is_file():
         raise RuntimeError("Harbor did not collect the complete submission")
-    from benchmark.runner.prepare_trial import prepare
-
-    prepare(task, dest, language=language)
+    elapsed = float(marker.read_text())
+    if not math.isfinite(elapsed) or elapsed < 0:
+        raise ValueError("invalid candidate clock")
+    shutil.copytree(public, dest, ignore=lambda folder, names:
+                    {"rtl", "verif", "LICENSE.upstream"}.intersection(names) if Path(folder) == public else set())
     for name in ("rtl", "verif", "README.md", "run.sh", "results.json", "LICENSE.upstream"):
         source, target = workspace / name, dest / name
-        if name in ("rtl", "verif"):
-            shutil.rmtree(target)
-            target.mkdir()
-        else:
-            target.unlink(missing_ok=True)
         if source.is_symlink():
             raise ValueError("linked deliverable")
-        if not source.exists():
-            continue
         if name in ("rtl", "verif"):
+            target.mkdir()
+            if not source.exists():
+                continue
             if not source.is_dir() or any(p.is_symlink() or not (p.is_dir() or p.is_file())
                                           for p in source.rglob("*")):
                 raise ValueError("invalid artifact tree")
             shutil.copytree(source, target, dirs_exist_ok=True)
         elif source.is_file():
             shutil.copy2(source, target)
-        else:
+        elif source.exists():
             raise ValueError("invalid artifact file")
+    return elapsed
 
 
 def reward(report, task):
@@ -54,28 +50,74 @@ def reward(report, task):
     return points / 125
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("task")
-    parser.add_argument("--submission", type=Path, required=True)
-    parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--environment", type=Path)
-    parser.add_argument("--elapsed-seconds", type=float)
-    parser.add_argument("--functional-only", action="store_true")
-    args = parser.parse_args()
-    command = [sys.executable, str(ROOT / "evaluator/grade.py"), "--task", args.task,
-               "--submission", str(args.submission), "--output", str(args.output)]
-    if args.functional_only:
-        command.append("--functional-only")
-    else:
-        if not args.environment or args.elapsed_seconds is None or not math.isfinite(args.elapsed_seconds):
-            parser.error("full V1 verification requires --environment and --elapsed-seconds")
-        command.extend(["--environment", str(args.environment), "--elapsed-seconds", str(args.elapsed_seconds)])
-    subprocess.run(command, check=True)
-    if not args.functional_only:
-        report = json.loads((args.output / "report.json").read_text())
-        (args.output / "reward.txt").write_text(f"{reward(report, args.task)}\n")
+def replay(trial):
+    """Run candidate self-checks without access to tests, logs or the grading workspace."""
+    from evaluator.common.delivery_check import DEFAULT_DELIVERY_SEEDS
+    with tempfile.TemporaryDirectory() as directory:
+        base = Path(directory)
+        base.chmod(0o755)
+        check = base / "check"
+        check.mkdir()
+        for relative in ("common/delivery_check.py", "common/delivery_policy.py", "public_check.py"):
+            shutil.copy2(ROOT / "evaluator" / relative, check)
+        work = base / "workspace"
+        shutil.copytree(trial.submission, work)
+        shutil.chown(work, user="candidate")
+        for path in work.rglob("*"):
+            shutil.chown(path, user="candidate")
+        result = subprocess.run([sys.executable, "-EsB", check / "delivery_check.py", trial.task, work],
+                                cwd=work, stdout=subprocess.PIPE, text=True, timeout=4000,
+                                user="candidate", group="candidate", extra_groups=[],
+                                env={**{k: os.environ[k] for k in ("PATH", "VERILATOR_ROOT", "OBJCACHE", "LANG")
+                                        if k in os.environ}, "HOME": "/home/candidate"})
+        if result.returncode not in (0, 1):
+            result.check_returncode()
+        report = json.loads(result.stdout)
+        if (report["task_id"] != trial.task or report["delivery_qualified"] is not (result.returncode == 0)
+                or tuple(report["delivery_seeds"]) != DEFAULT_DELIVERY_SEEDS or report["replays_per_seed"] != 2):
+            raise ValueError("invalid delivery replay result")
+        return report
+
+
+def main(task):
+    sys.path.insert(0, str(ROOT))
+    from evaluator.common.grading import Trial, grade
+    from evaluator.tasks.registry import TASKS
+
+    logs = Path("/logs/verifier")
+    logs.mkdir(parents=True, exist_ok=True)
+    for path in (Path("/logs"), Path("/tests"), Path("/dicd-answer")):
+        shutil.chown(path, user="root", group="root")
+        path.chmod(0o700)
+    for name in ("vendor", "env"):
+        (ROOT / name).symlink_to(Path("/opt/dicd") / name)
+    public = Path("/workspace")
+    task_root = ROOT / "benchmark/tasks" / task
+    task_root.mkdir(parents=True)
+    (task_root / "environment").symlink_to(public / "benchmark/tasks" / task)
+    if task == "T09":
+        (ROOT / "evaluator/act4_elfs").symlink_to(public / "evaluator/act4_elfs")
+    os.chdir(ROOT)
+    with tempfile.TemporaryDirectory() as directory:
+        temp = Path(directory)
+        submission = temp / "submission"
+        elapsed = submission_from_artifacts(Path("/dicd-answer"), public, submission)
+        out = temp / "grade"
+        out.mkdir()
+        trial = Trial.from_paths(task, ROOT, submission, out, orfs_root=Path("/opt/orfs"),
+                                 t10_compiler_root=Path("/opt/netlist"), container=True)
+        trial = replace(trial, elapsed=min(elapsed, trial.limit))
+        try:
+            report = grade(trial, TASKS[task], replay=replay)
+            (logs / "report.json").write_text(json.dumps(report, indent=2) + "\n")
+            (logs / "reward.txt").write_text(f"{reward(report, task)}\n")
+        except Exception:
+            for path in sorted(out.rglob("*.log"), key=lambda p: p.stat().st_mtime)[-4:]:
+                with path.open("rb") as f:
+                    f.seek(max(0, path.stat().st_size - 3000))
+                    print(path.name, f.read().decode(errors="replace"), file=sys.stderr)
+            raise
 
 
 if __name__ == "__main__":
-    main()
+    main(sys.argv[1])

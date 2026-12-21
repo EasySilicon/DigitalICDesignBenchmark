@@ -10,15 +10,24 @@ keywords = ["rtl", "systemverilog", "asap7"]
 task_id = "T10"
 
 [agent]
+user = "candidate"
 timeout_sec = 14400
 
 [environment]
-docker_image = "ubuntu:24.04"
+docker_image = "dicd/eda:v1"
 workdir = "/workspace"
 network_mode = "no-network"
 cpus = 16
 memory_mb = 40960
 storage_mb = 20000
+
+[environment.healthcheck]
+command = """
+set -eu
+bash /workspace/setup.sh
+chown -R candidate:candidate /workspace
+python3 -I -c 'import time; open("/run/dicd-start", "x").write(str(time.monotonic()))'
+"""
 
 [verifier]
 environment_mode = "separate"
@@ -27,15 +36,12 @@ timeout_sec = 43200
 [[verifier.collect]]
 command = """
 set -eu
+end=$(python3 -I -c 'import time; print(time.monotonic() - float(open("/run/dicd-start").read()))')
 mkdir /dicd-answer
 for file in rtl verif run.sh README.md results.json LICENSE.upstream; do
     if [ -e "/workspace/$file" ]; then cp -a "/workspace/$file" /dicd-answer/; fi
 done
-touch /dicd-answer/.complete
+echo "$end" > /dicd-answer/.complete
 """
 user = "root"
 timeout_sec = 120
-
-[verifier.environment]
-workdir = "/tests"
-network_mode = "no-network"

@@ -99,7 +99,7 @@ class T08CandidateGradingTest(unittest.TestCase):
                 'test_groups': [{'id': group, 'cases': [index]} for index, group in enumerate(groups)],
                 'cases': {str(index): {'passed': False} for index in range(len(groups))}}))
             with patch('evaluator.physical.T08.grading.delivery', return_value={'delivery_qualified': True}), \
-                 patch('evaluator.physical.T08.grading.prepare') as mapping, \
+                 patch('evaluator.physical.T08.mapping.prepare') as mapping, \
                  patch('evaluator.physical.T08.grading.subprocess.run') as execute, \
                  patch('evaluator.physical.T08.grading.publish') as publication:
                 run(trial, root / 'orfs', root / 'repo')

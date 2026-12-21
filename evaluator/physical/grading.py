@@ -79,7 +79,7 @@ def cpu_workload(trial, params):
 
 
 def mac_mapping(trial, params):
-    from evaluator.physical.T08.grading import qualify_mapping
+    from evaluator.physical.T08.mapping import qualify_mapping
 
     def run(stage, command, timeout):
         execute(command, trial.output / (stage + ".log"), timeout)
@@ -178,8 +178,8 @@ def hybrid(trial, reference, source, functional):
                 pe=structure["pe_module"], structure=artifact(model / "structure.json"))
     evidence = Evidence([], [])
     for seed in trial.seeds:
-        result, runtime = physical(item, seed, work, trial.orfs_root)
-        if result["exit_code"] and runtime.get("confirmed") and runtime.get("systemd_result") == "oom-kill":
+        result, runtime = physical(item, seed, work, trial.orfs_root, container=trial.container)
+        if result["exit_code"] and runtime.get("confirmed") and (runtime.get("oom_kill") or runtime.get("systemd_result") == "oom-kill"):
             evidence.confirmed_oom = True
             return evidence
         receipt = read_receipt(model / f"seed{seed}/physical_budget.json", trial.task, source, seed)
@@ -204,9 +204,12 @@ def _hybrid_power(trial, job, evidence):
     physical_budget.save(request, dict(job=job, output=str(directory),
                          compiler_root=str(compiler) if compiler else None,
                          orfs=str(trial.orfs_root), grade_lock=str(directory / "worker.lock")))
-    command = ["systemd-run", "--user", "--scope", "-p", f"MemoryMax={POLICY['memory_max_bytes']}",
-               "-p", "MemorySwapMax=infinity", "-p", f"CPUQuota={POLICY['cpu_threads'] * 100}%", sys.executable,
-               trial.repo / "evaluator/physical/T10/scheduler.py", "--worker", request]
+    if trial.container:
+        from evaluator.physical.T10.resources import container_limits
+        container_limits()
+    scope = [] if trial.container else ["systemd-run", "--user", "--scope", "-p", f"MemoryMax={POLICY['memory_max_bytes']}",
+               "-p", "MemorySwapMax=infinity", "-p", f"CPUQuota={POLICY['cpu_threads'] * 100}%"]
+    command = scope + [sys.executable, trial.repo / "evaluator/physical/T10/scheduler.py", "--worker", request]
     with (directory / "worker.log").open("x") as stream:
         child = subprocess.run(command, stdout=stream, stderr=subprocess.STDOUT)
     evidence.compilation = [json.loads(path.read_text()) for path in

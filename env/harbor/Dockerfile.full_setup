@@ -1,0 +1,114 @@
+# Build with the repository root as context. No host EDA installation required.
+ARG BASE=openroad/ubuntu24.04-dev@sha256:47ce86e8132b416955715b56ab0e7847d2f638b3bab7f7175a6153e1ed47d664
+FROM ${BASE} AS base
+USER root
+SHELL ["/bin/bash", "-euo", "pipefail", "-c"]
+RUN test "$(dpkg --print-architecture)" = amd64
+
+FROM base AS compiler
+ARG JOBS=6
+COPY env/harbor/build-yvs.sh /usr/local/src/build-yvs.sh
+
+FROM compiler AS simulators
+RUN --mount=type=tmpfs,target=/build bash /usr/local/src/build-yvs.sh /opt/yvs
+
+# Optional source context supplied with --build-context netlist-source=DIR.
+FROM scratch AS netlist-source
+FROM compiler AS netlist
+ARG NETLIST=public
+RUN --mount=type=tmpfs,target=/build --mount=type=bind,from=netlist-source,target=/input \
+    case "$NETLIST" in \
+      public) mkdir /opt/netlist ;; \
+      84b4ec548) bash /usr/local/src/build-yvs.sh /opt/netlist ;; \
+      *) echo 'Unknown NETLIST profile' >&2; exit 1 ;; \
+    esac
+
+# Extract only the tools used at runtime. Archives and unpacked build trees
+# live on temporary mounts, never in an image layer or the Docker context.
+FROM base AS synthesis
+RUN --mount=type=tmpfs,target=/download \
+    cd /download && \
+    curl -fsSL --http1.1 --retry 4 --retry-all-errors https://github.com/YosysHQ/oss-cad-suite-build/releases/download/2026-09-24/oss-cad-suite-linux-x64-20260924.tgz -o oss.tgz && \
+    echo 'fec0e57d9e2a87f218f4ed83f1e10a495c5263fb20e3b40dd8b57fe5ec563197  oss.tgz' | sha256sum -c - && \
+    mkdir -p /stage/opt/oss && \
+    tar -xzf oss.tgz -C /stage/opt/oss --strip-components=1 \
+        oss-cad-suite/bin/{yosys,yosys-abc,yosys-config} oss-cad-suite/libexec/{yosys,yosys-abc} \
+        oss-cad-suite/{share/yosys,license} oss-cad-suite/lib/{tcl8.6,ld-linux-x86-64.so.2} \
+        oss-cad-suite/lib/{libffi.so.8,libz.so.1,libtcl8.6.so,libreadline.so.8,libstdc++.so.6} \
+        oss-cad-suite/lib/{libm.so.6,libgcc_s.so.1,libc.so.6,libtinfo.so.6} && \
+    ln -s ../bin/yosys-abc /stage/opt/oss/lib/yosys-abc
+
+FROM base AS flow
+ARG ORFS_REVISION=1ec57da7bf0f1491190cbea2673c2c01fb3bc3ae
+RUN --mount=type=tmpfs,target=/download \
+    cd /download && \
+    curl -fsSL --http1.1 --retry 5 --retry-all-errors --connect-timeout 30 "https://codeload.github.com/The-OpenROAD-Project/OpenROAD-flow-scripts/tar.gz/$ORFS_REVISION" -o flow.tgz && \
+    echo '799c4c34819a9dd32224d8049fab4f3bbfd02178e7441bc8b56ff27b0567a911  flow.tgz' | sha256sum -c - && \
+    mkdir -p /stage/opt/orfs && \
+    tar -xzf flow.tgz -C /stage/opt/orfs --strip-components=1 \
+        "OpenROAD-flow-scripts-$ORFS_REVISION"/{LICENSE_BUILD_RUN_SCRIPTS,flow/Makefile,flow/scripts,flow/util,flow/platforms/common} && \
+    echo "$ORFS_REVISION" >/stage/opt/orfs/REVISION
+RUN --mount=type=bind,source=env/orfs-26q2-compat.patch,target=/compat.patch \
+    cd /stage/opt/orfs && git apply --check /compat.patch && git apply /compat.patch
+
+FROM base AS tools
+RUN --mount=type=tmpfs,target=/download \
+    cd /download && \
+    curl -fsSL --http1.1 --retry 5 --retry-all-errors --connect-timeout 30 https://vaultlink.precisioninno.com/api/releases/26Q2-1164-g08f67ee5ec/openroad_26Q2-1164-g08f67ee5ec_amd64-ubuntu-24.04.deb/download -o openroad.deb && \
+    echo 'f3f1eeaa18f327503f72cc45dcef5b1514ec2e89726ec53b4553bf4f951168a3  openroad.deb' | sha256sum -c - && \
+    dpkg-deb -x openroad.deb unpacked && \
+    mkdir -p /stage/usr/local/bin /stage/opt/or-tools /stage/usr/share/doc && cp -r unpacked/usr/share/doc/openroad /stage/usr/share/doc/ && \
+    cp unpacked/usr/bin/{openroad,sta} /stage/usr/local/bin/ && \
+    cp -a unpacked/opt/or-tools/lib /stage/opt/or-tools/
+RUN --mount=type=tmpfs,target=/download \
+    cd /download && \
+    curl -fsSL --http1.1 --retry 5 --retry-all-errors --connect-timeout 30 https://archive.ubuntu.com/ubuntu/pool/universe/i/iverilog/iverilog_12.0-2build2_amd64.deb -o ivl.deb && \
+    curl -fsSL --http1.1 --retry 5 --retry-all-errors --connect-timeout 30 https://archive.ubuntu.com/ubuntu/pool/main/p/pyyaml/python3-yaml_6.0.1-2build2_amd64.deb -o yaml.deb && \
+    echo 'f19394cee05ad526e0eb3873bc6c17a5828f56df17fbe2db40cb66513a2d4667  ivl.deb' | sha256sum -c - && \
+    echo '315e59500af855f23ee4e95525b99009bd798c4d2658af8eb4b2d66a8a91ec23  yaml.deb' | sha256sum -c - && \
+    dpkg-deb -x ivl.deb /stage && dpkg-deb -x yaml.deb /stage
+
+FROM base AS eda
+COPY --from=synthesis /stage/ /
+COPY --from=flow /stage/ /
+COPY --from=tools /stage/ /
+
+FROM eda AS full_setup
+COPY --from=simulators /opt/yvs/ /opt/yvs/
+COPY --from=netlist /opt/netlist/ /opt/netlist/
+ENV PATH="/opt/yvs/bin:/opt/oss/bin:${PATH}" VERILATOR_ROOT=/opt/yvs OBJCACHE="" PYTHONDONTWRITEBYTECODE=1
+
+# Public tools and technology views only. Harbor supplies each task separately.
+COPY vendor/asap7/ /opt/dicd/vendor/asap7/
+COPY vendor/lambdapdk_fakeram7/ /opt/dicd/vendor/lambdapdk_fakeram7/
+COPY vendor/LICENSES/ /opt/dicd/vendor/LICENSES/
+COPY env/asap7_seq_sim.v /opt/dicd/env/
+COPY benchmark/runner/candidate_ppa.py /opt/benchmark_eda/ppa.py
+COPY evaluator/physical/slang_frontend.py evaluator/physical/yosys_slang.py /opt/benchmark_eda/
+COPY benchmark/runner/t08_candidate_ppa.py /opt/t08_eda/ppa.py
+COPY evaluator/physical/T08/sram_libmap.txt evaluator/physical/T08/sram_map.v evaluator/physical/T08/sram_stub.v /opt/t08_eda/
+# Verilator checks realpath(VERILATOR_ROOT) against its own bin directory.
+ARG NETLIST
+RUN --network=none if [[ "${NETLIST:-public}" == public ]]; then rmdir /opt/netlist && ln -s /opt/yvs /opt/netlist; fi && \
+    chmod +x /opt/benchmark_eda/yosys_slang.py && \
+    for kit in /opt/benchmark_eda /opt/t08_eda; do ln -s /opt/orfs/flow /opt/dicd/vendor/asap7 "$kit"/; done && \
+    ln -s /opt/dicd/vendor/lambdapdk_fakeram7 /opt/t08_eda/ && \
+    useradd -m -s /bin/bash candidate
+
+# Exercise actual ABC and simulator subprocesses with networking disabled.
+RUN --network=none --mount=type=tmpfs,target=/smoke \
+    cd /smoke && \
+    echo 'module smoke(input logic a,b, output logic q); assign q=a^b; endmodule' > smoke.sv && \
+    yosys -Q -m slang -p 'read_slang smoke.sv; synth -top smoke; check -assert' >synth.log && \
+    grep -q 'ABC RESULTS' synth.log && \
+    iverilog -g2012 -o smoke.vvp smoke.sv && vvp smoke.vvp && \
+    verilator --lint-only smoke.sv && \
+    VERILATOR_ROOT=/opt/netlist /opt/netlist/bin/verilator --lint-only smoke.sv && \
+    echo 'import odb' > check.py && openroad -no_init -exit -python check.py && sta -version && \
+    python3 -c 'import yaml' && test -s /opt/orfs/flow/platforms/common/lcu_kogge_stone.v && \
+    test -s /opt/benchmark_eda/asap7/config.mk && test -s /opt/t08_eda/lambdapdk_fakeram7/manifest.json
+WORKDIR /workspace
+
+# Archive builds can report the same version string for different commits.
+LABEL dicd.yvs.revision="36ed5eb2c2e64728e9cb1f37e293b96c509c2917" \
+      dicd.netlist.profile="${NETLIST:-public}"

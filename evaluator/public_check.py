@@ -42,7 +42,7 @@ def compile_smoke(command: list[str], build: Path, timeout: float):
 def public_dir(task: str) -> Path:
     folder = ROOT.parent / "benchmark/tasks" / task
     # Prepared submissions retain V1's public file layout.
-    return (folder / "environment" if (folder / "instruction.md").is_file() else folder) / "public"
+    return (folder / "environment" if (folder / "environment/public").is_dir() else folder) / "public"
 
 
 def sources_from_filelist(submission: Path) -> list[Path]:

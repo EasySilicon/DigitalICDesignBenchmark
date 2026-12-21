@@ -13,6 +13,19 @@ from benchmark.runner import prepare_trial
 
 
 class PrepareTrialIsolationTest(unittest.TestCase):
+    def assert_prepared_card(self, card, original):
+        # A prepared task has local files beside the card, with shared public
+        # CPU assets under workspace/benchmark and workspace/evaluator.
+        actual = card.read_text()
+        for link in re.findall(r"\]\((?![a-z]+:)([^)#]+)\)", actual):
+            target = (card.parent / link).resolve()
+            self.assertTrue(target.is_relative_to(card.parents[3]) and target.is_file(), link)
+        restored = actual.replace("](../../../evaluator/", "](environment/evaluator/")
+        restored = restored.replace("](../../", "](environment/benchmark/")
+        restored = restored.replace("](public/", "](environment/public/")
+        restored = restored.replace("](ppa-policy-v16.json)", "](environment/ppa-policy-v16.json)")
+        self.assertEqual(restored, original)
+
     def assert_task_scoring(self, destination: Path) -> None:
         rules = (destination / "benchmark/README.md").read_text()
         scoring = json.loads((prepare_trial.ROOT / "evaluator/common/score_rules.json").read_text())
@@ -78,7 +91,7 @@ class PrepareTrialIsolationTest(unittest.TestCase):
                 directory = destination / "benchmark/tasks" / task
                 source = prepare_trial.ROOT / "benchmark/tasks" / task
                 english = (source / "instruction.md").read_text()
-                self.assertEqual((directory / "task.md").read_text(), english.replace("](environment/", "]("))
+                self.assert_prepared_card(directory / "task.md", english)
                 self.assertEqual([p.name for p in directory.glob("*.md")],
                                  ["task.md"])
                 self.assertEqual((directory / "public/tb.sv").read_bytes(),
@@ -147,9 +160,9 @@ class PrepareTrialIsolationTest(unittest.TestCase):
         self.assertEqual(task_dirs, [task])
         self.assertTrue((destination / f"benchmark/tasks/{task}/task.md").is_file())
         self.assertFalse((destination / f"benchmark/tasks/{task}/task.zh-CN.md").exists())
-        self.assertEqual((destination / f"benchmark/tasks/{task}/task.md").read_bytes(),
-                         (prepare_trial.ROOT / "benchmark/tasks" / task /
-                          "instruction.zh-CN.md").read_bytes().replace(b"](environment/", b"]("))
+        self.assert_prepared_card(destination / f"benchmark/tasks/{task}/task.md",
+                                  (prepare_trial.ROOT / "benchmark/tasks" / task /
+                                   "instruction.zh-CN.md").read_text())
         self.assertTrue((destination / f"benchmark/tasks/{task}/public/tb.sv").is_file())
         for host_only in ("public", "tasks", "common", "physical", "hidden", "reference", "fixtures"):
             self.assertFalse((destination / "evaluator" / host_only).exists(), host_only)

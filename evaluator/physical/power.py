@@ -23,8 +23,6 @@ import statistics
 import subprocess
 from pathlib import Path
 
-from evaluator.tasks.T09.elf_image import load_elf, write_hex_image
-from benchmark.tasks.T10.environment.public.matmul_oracle import check_output
 from evaluator.public_check import ROOT
 
 STDCELL = ROOT.parent / "vendor/asap7/verilog/stdcell"
@@ -175,6 +173,7 @@ def check_t10_workload(log: str, vectors: Path, case_count: int) -> None:
             raise RuntimeError(f"T10 workload missing row at case {index}")
         mode = files["mode"][index]
         beats = 16 if mode in (1, 2, 3) else 4 if mode in (6, 9) else 8
+        from benchmark.tasks.T10.environment.public.matmul_oracle import check_output
         errors = check_output(files["a"][16 * index:16 * index + beats],
                               files["b"][16 * index:16 * index + beats],
                               files["as"][index], files["bs"][index], mode,
@@ -295,6 +294,7 @@ def run(args: argparse.Namespace, *, execute=subprocess.run) -> dict:
         if args.elf is None:
             raise ValueError("T09 requires --elf")
         image = output / "image.hex"
+        from evaluator.tasks.T09.elf_image import load_elf, write_hex_image
         write_hex_image(load_elf(args.elf), image)
         run_command += [f"+IMAGE={image}", "+MAX_CYCLES=200000"]
     if args.task == "T01":

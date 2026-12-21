@@ -1,0 +1,129 @@
+{
+  "schema_version": 1,
+  "status": "qualified_1ghz",
+  "score_bucket_width_points": 1.25,
+  "parameter_set": {
+    "platform": "ASAP7_7p5t_RVT_NLDM",
+    "period_ps": 1000,
+    "corner": "WC",
+    "utilization": 10,
+    "density": 0.6,
+    "task_clock_contracts": {
+      "T05": {
+        "wr_clk_period_ps": 1000,
+        "rd_clk_period_ps": 1000,
+        "relationship": "asynchronous"
+      },
+      "T08": {
+        "logic_clk_period_ps": 1000,
+        "tx_clk_period_ps": 1000,
+        "rx_clk_period_ps": 1000,
+        "relationship": "asynchronous"
+      }
+    },
+    "seeds": [
+      11,
+      29,
+      47
+    ]
+  },
+  "toolchain": {
+    "yosys": "0.69+150 (0d3483f04)",
+    "openroad": "26Q2-1164-g08f67ee5ec",
+    "orfs_revision": "1ec57da7bf0f1491190cbea2673c2c01fb3bc3ae",
+    "orfs_compat_patch_sha256": "367813ab8dd21130a73be148923223295c2fb4eca19baf1fb8f782ffb2dcee8c",
+    "asap7_hash_manifest_sha256": "724f3888411a123ff464a9d021cf6cb4dfcd96283c706a8bb5ade7549def7aec"
+  },
+  "tasks": {
+    "T01": {
+      "task_id": "T01",
+      "qualification_status": "qualified_1ghz",
+      "source_sha256": "e8f89d59b4f3e67bcff6619fad62461bdde20c2a01f4660073b5759c6abc90c5",
+      "workload_sha256": "335b17246f10a2af6133e308b05970b3cecd25dfb8ea5abb2efd2c4651774b3b",
+      "workload_id": "T01-power-v1",
+      "workload_parameters": {
+        "seed": 20260927,
+        "case_count": 721,
+        "vectors_sha256": "d36a2e7a136289d85d8045fff9cf8935d835ed5c3834dd873d402db335cc96bc"
+      },
+      "measurement_status": "three_seed",
+      "parameter_set": {
+        "platform": "ASAP7_7p5t_RVT_NLDM",
+        "period_ps": 1000,
+        "corner": "WC",
+        "utilization": 10,
+        "density": 0.6,
+        "seeds": [
+          11,
+          29,
+          47
+        ]
+      },
+      "routed": true,
+      "setup_worst_slack_ns": 0.237529,
+      "hold_worst_slack_ns": 0.0847695,
+      "drc_violations": 0,
+      "annotation_fraction": 1.0,
+      "area_um2": 71.0921,
+      "delay_ns": 0.762471,
+      "average_power_mw": 0.195,
+      "energy_per_op_pj": 0.3154977578475336,
+      "per_seed": [
+        {
+          "layout_seed": 11,
+          "area_um2": 71.0921,
+          "delay_ns": 0.762471,
+          "setup_worst_slack_ns": 0.237529,
+          "hold_worst_slack_ns": 0.0847695,
+          "drc_violations": 0,
+          "energy_per_op_pj": 0.3154977578475336,
+          "power_w": 0.000195,
+          "average_power_mw": 0.195,
+          "ops": 446,
+          "annotation_fraction": 1.0,
+          "config_sha256": "0d4d226cb03fec316434c7ee0d1f47bcad5cc5fa1d0c06c69f96640c1565776b",
+          "constraint_sha256": "7450a9ba0a550d6a0dde814d74f950257c19374cd523a22949a976a47240f3d6",
+          "finish_report_sha256": "467ec4be644855fab97ca54f169c49a86dea5dfc40d075d7b06ef2c43eeef8f1",
+          "drc_report_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "power_report_sha256": "595b553509720778e27cceae2a9af360201d7cfdc4262234d9b358edf4966fa9"
+        },
+        {
+          "layout_seed": 29,
+          "area_um2": 71.0921,
+          "delay_ns": 0.762471,
+          "setup_worst_slack_ns": 0.237529,
+          "hold_worst_slack_ns": 0.0847695,
+          "drc_violations": 0,
+          "energy_per_op_pj": 0.3154977578475336,
+          "power_w": 0.000195,
+          "average_power_mw": 0.195,
+          "ops": 446,
+          "annotation_fraction": 1.0,
+          "config_sha256": "6b129141ceb62c70a41369d68b56536e70dd572e42404ff232ddd24a203e3559",
+          "constraint_sha256": "7450a9ba0a550d6a0dde814d74f950257c19374cd523a22949a976a47240f3d6",
+          "finish_report_sha256": "467ec4be644855fab97ca54f169c49a86dea5dfc40d075d7b06ef2c43eeef8f1",
+          "drc_report_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "power_report_sha256": "595b553509720778e27cceae2a9af360201d7cfdc4262234d9b358edf4966fa9"
+        },
+        {
+          "layout_seed": 47,
+          "area_um2": 71.0921,
+          "delay_ns": 0.762471,
+          "setup_worst_slack_ns": 0.237529,
+          "hold_worst_slack_ns": 0.0847695,
+          "drc_violations": 0,
+          "energy_per_op_pj": 0.3154977578475336,
+          "power_w": 0.000195,
+          "average_power_mw": 0.195,
+          "ops": 446,
+          "annotation_fraction": 1.0,
+          "config_sha256": "dc3cd9c0f0aafcadfaa7ec11e162e4e060d9e170d5131631d975a0906a9ab6be",
+          "constraint_sha256": "7450a9ba0a550d6a0dde814d74f950257c19374cd523a22949a976a47240f3d6",
+          "finish_report_sha256": "467ec4be644855fab97ca54f169c49a86dea5dfc40d075d7b06ef2c43eeef8f1",
+          "drc_report_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "power_report_sha256": "595b553509720778e27cceae2a9af360201d7cfdc4262234d9b358edf4966fa9"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,127 @@
+{
+  "schema_version": 1,
+  "status": "qualified_1ghz",
+  "score_bucket_width_points": 1.25,
+  "parameter_set": {
+    "platform": "ASAP7_7p5t_RVT_NLDM",
+    "period_ps": 1000,
+    "corner": "WC",
+    "utilization": 10,
+    "density": 0.6,
+    "task_clock_contracts": {
+      "T05": {
+        "wr_clk_period_ps": 1000,
+        "rd_clk_period_ps": 1000,
+        "relationship": "asynchronous"
+      },
+      "T08": {
+        "logic_clk_period_ps": 1000,
+        "tx_clk_period_ps": 1000,
+        "rx_clk_period_ps": 1000,
+        "relationship": "asynchronous"
+      }
+    },
+    "seeds": [
+      11,
+      29,
+      47
+    ]
+  },
+  "toolchain": {
+    "yosys": "0.69+150 (0d3483f04)",
+    "openroad": "26Q2-1164-g08f67ee5ec",
+    "orfs_revision": "1ec57da7bf0f1491190cbea2673c2c01fb3bc3ae",
+    "orfs_compat_patch_sha256": "367813ab8dd21130a73be148923223295c2fb4eca19baf1fb8f782ffb2dcee8c",
+    "asap7_hash_manifest_sha256": "724f3888411a123ff464a9d021cf6cb4dfcd96283c706a8bb5ade7549def7aec"
+  },
+  "tasks": {
+    "T04": {
+      "task_id": "T04",
+      "qualification_status": "qualified_1ghz",
+      "source_sha256": "cb973356327aa09d7154be314b6c0061e14ac8afae638ab9d9b27336d29e3c24",
+      "workload_sha256": "5e58d0019aefddd0326f5c182f6962b32e821edb114d2330db5487396f286685",
+      "workload_id": "T04-power-v1",
+      "workload_parameters": {
+        "seed": 20260928
+      },
+      "measurement_status": "three_seed",
+      "parameter_set": {
+        "platform": "ASAP7_7p5t_RVT_NLDM",
+        "period_ps": 1000,
+        "corner": "WC",
+        "utilization": 10,
+        "density": 0.6,
+        "seeds": [
+          11,
+          29,
+          47
+        ]
+      },
+      "routed": true,
+      "setup_worst_slack_ns": 0.0613928,
+      "hold_worst_slack_ns": 0.0898279,
+      "drc_violations": 0,
+      "annotation_fraction": 1.0,
+      "area_um2": 87.4654,
+      "delay_ns": 0.9386072,
+      "average_power_mw": 0.136,
+      "energy_per_op_pj": 0.2176,
+      "per_seed": [
+        {
+          "layout_seed": 11,
+          "area_um2": 87.4654,
+          "delay_ns": 0.9386072,
+          "setup_worst_slack_ns": 0.0613928,
+          "hold_worst_slack_ns": 0.0898279,
+          "drc_violations": 0,
+          "energy_per_op_pj": 0.2176,
+          "power_w": 0.000136,
+          "average_power_mw": 0.136,
+          "ops": 13139,
+          "annotation_fraction": 1.0,
+          "config_sha256": "72261e747681d2149eae91f1740436120b1f18fa0bdb6fc6a32b618d4f776597",
+          "constraint_sha256": "70a2a0d403d469d8beb1ea868848d82158b0c516debdd9c29ed4d608aed4b9cb",
+          "finish_report_sha256": "4f06a51fb6cdd1aef3610f03ccf25ad83e4b7710784ce4e35f34f61196d5c71a",
+          "drc_report_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "power_report_sha256": "1f22c8288f4c46ceeb75adaeedb82cbd2de4857eab67c3f458c3a9478005d200"
+        },
+        {
+          "layout_seed": 29,
+          "area_um2": 87.4654,
+          "delay_ns": 0.9386072,
+          "setup_worst_slack_ns": 0.0613928,
+          "hold_worst_slack_ns": 0.0898279,
+          "drc_violations": 0,
+          "energy_per_op_pj": 0.2176,
+          "power_w": 0.000136,
+          "average_power_mw": 0.136,
+          "ops": 13139,
+          "annotation_fraction": 1.0,
+          "config_sha256": "98b7031441507160f0d3a0c85ab3315d6787e91f82028007fb28dca1124952ab",
+          "constraint_sha256": "70a2a0d403d469d8beb1ea868848d82158b0c516debdd9c29ed4d608aed4b9cb",
+          "finish_report_sha256": "4f06a51fb6cdd1aef3610f03ccf25ad83e4b7710784ce4e35f34f61196d5c71a",
+          "drc_report_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "power_report_sha256": "1f22c8288f4c46ceeb75adaeedb82cbd2de4857eab67c3f458c3a9478005d200"
+        },
+        {
+          "layout_seed": 47,
+          "area_um2": 87.4654,
+          "delay_ns": 0.9386072,
+          "setup_worst_slack_ns": 0.0613928,
+          "hold_worst_slack_ns": 0.0898279,
+          "drc_violations": 0,
+          "energy_per_op_pj": 0.2176,
+          "power_w": 0.000136,
+          "average_power_mw": 0.136,
+          "ops": 13139,
+          "annotation_fraction": 1.0,
+          "config_sha256": "1901d972f0d49f7a0bd8ec1bc89081ac08cafb30df8e4663ae678128047fc7e6",
+          "constraint_sha256": "70a2a0d403d469d8beb1ea868848d82158b0c516debdd9c29ed4d608aed4b9cb",
+          "finish_report_sha256": "a3f4d33dfbf7dd164dcddd31ffda6675f788290fb774c2894620f234e96f9a92",
+          "drc_report_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "power_report_sha256": "1f22c8288f4c46ceeb75adaeedb82cbd2de4857eab67c3f458c3a9478005d200"
+        }
+      ]
+    }
+  }
+}

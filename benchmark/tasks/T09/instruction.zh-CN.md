@@ -147,7 +147,7 @@ F 和 P 两类验收项均计入功能分。下表的 75 点原始权重按比�
 
 ### 评测资源
 
-工作区提供公开的 ACT4 ELF 子集及[配置](../../cpu/act4/)、[制品清单](../../../evaluator/act4_elfs/MANIFEST.json)和[Sail 运行结果](../../../evaluator/act4_elfs/SAIL_RESULTS.json)。隐藏参考数据与独立验收程序保留在评测主机。参考资格验证使用 45 个锁定的 ACT4 ELF、108 个定向程序变体、100 个固定种子长程序及独立的等待和复位测试。发布前须核对参考实现、变异体检出、[锁定的 ISA 与工具配置](../../sources.lock.yaml)以及 DUT 与 Sail 的一致性。这些检查不代表完整的 RISC-V 认证或生产签核。
+工作区提供公开的 ACT4 ELF 子集及[配置](environment/benchmark/cpu/act4/README.md)、[制品清单](environment/evaluator/act4_elfs/MANIFEST.json)和[Sail 运行结果](environment/evaluator/act4_elfs/SAIL_RESULTS.json)。隐藏参考数据与独立验收程序保留在评测主机。参考资格验证使用 45 个锁定的 ACT4 ELF、108 个定向程序变体、100 个固定种子长程序及独立的等待和复位测试。发布前须核对参考实现、变异体检出、[锁定的 ISA 与工具配置](environment/benchmark/sources.lock.yaml)以及 DUT 与 Sail 的一致性。这些检查不代表完整的 RISC-V 认证或生产签核。
 
 ### 交付与评测
 

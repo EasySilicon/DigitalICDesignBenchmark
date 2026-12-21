@@ -25,7 +25,7 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[3]
 from evaluator.physical.aggregate import aggregate, expected_result_dir, source_hash
-from evaluator.physical.T08.sram import prepare, contract, sha256, validated_mapping
+from evaluator.physical.T08.mapping import qualify_mapping
 from evaluator.common.publication import final_summary
 from evaluator.common.scoring import score_run
 from evaluator.physical.power_budget import TIMEOUT_EXIT_CODE, validate_timeout
@@ -140,26 +140,6 @@ def candidate_clock(manifest: dict, functional: dict) -> tuple[float, float]:
     if elapsed < 0 or limit <= 0:
         raise ValueError('invalid candidate clock')
     return elapsed, limit
-
-
-def qualify_mapping(submission, output, execute):
-    mapped = output / 'mapped'
-    prepare(submission, mapped)
-    for module, stage in (('evaluator.tasks.T08.check', 'mapped_functional'), ('evaluator.tasks.T08.stress', 'mapped_stress')):
-        execute(stage, [sys.executable, '-m', module, str(mapped), '--output', str(output / (stage + '.json'))], 2400)
-    func = json.loads((output / 'mapped_functional.json').read_text())
-    stress = json.loads((output / 'mapped_stress.json').read_text())
-    if not func.get('full_functional_pass') or not stress.get('full_pass') or stress.get('passed_count') != 270:
-        raise RuntimeError('SRAM-mapped RTL failed functional replay; attribution required')
-    (mapped / 'evidence').mkdir()
-    names = ('mapped_functional.json', 'mapped_stress.json')
-    for name in names:
-        shutil.copy2(output / name, mapped / 'evidence' / name)
-    write(mapped / 'qualification.json', {'mapped_netlist_sha256': sha256(mapped / 'rtl/mapped.v'),
-        'contract_sha256': contract()['contract_sha256'], 'functional_passes': 111, 'stress_passes': 270,
-        'evidence_sha256': {'evidence/' + name: sha256(mapped / 'evidence' / name) for name in names}})
-    validated_mapping(submission, mapped)
-    return mapped
 
 
 def run(trial: Path, orfs: Path, repo: Path, runner_config=None):

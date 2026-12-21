@@ -131,15 +131,14 @@ python3 benchmark/runner/prepare_trial.py T03 "$workspace"
 
 ### 4. Run a Harbor training trial
 
-With Docker Compose v2 and the [V1 grading tools](env/README.en.md) installed, use Python 3.12 and the tool settings from step 3. The oracle needs no model credentials. Use a new output path for every trial.
+Each task runs independently with Python 3.12, Docker Compose v2 and the [shared EDA image](env/harbor/README.md). Once the image is installed, a copy of one task directory is sufficient. The oracle needs no model credentials.
 
 ```bash
 python3 -m pip install 'harbor==0.30.0'
-python3 -m benchmark.runner.harbor_task T01 --agent oracle \
-  --environment ../dicd-work/config/runner.yaml --output ../dicd-work/harbor/T01-oracle
+harbor run -p benchmark/tasks/T01 -a oracle --jobs-dir ../dicd-work/harbor
 ```
 
-Each [task](benchmark/tasks/) has a single instruction per language, public environment, example solution and verifier entry. This command stages the public workspace and starts a real Harbor trial with the [V1 verifier](evaluator/harbor_verifier.py). Running plain `harbor run -p` on a source directory omits the shared tools and host verifier. Use `--agent nop` for an empty submission or `--agent module:Class --model MODEL` for your Harbor agent. See the [training interface](benchmark/runner/README.en.md#harbor).
+Harbor runs the task’s `tests/test.sh` in a separate container. Reward is the final V1 score divided by 125. See the [training interface](benchmark/runner/README.en.md#harbor) for agent selection, submissions and score breakdowns.
 
 ## Repository guide
 

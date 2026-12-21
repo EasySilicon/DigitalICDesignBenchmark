@@ -131,15 +131,14 @@ python3 benchmark/runner/prepare_trial.py T03 "$workspace"
 
 ### 4. 运行 Harbor 训练任务
 
-准备好 Docker Compose v2 和 [V1 评分工具链](env/README.md)，使用 Python 3.12 和第 3 步生成的工具配置。运行参考解无需模型账号。每次运行请指定新的输出目录。
+每道题都是独立的 Harbor 任务。使用 Python 3.12、Docker Compose v2 和[共享 EDA 镜像](env/harbor/README.md)。镜像就绪后，单独复制任意一个题目目录即可运行，参考解无需模型账号。
 
 ```bash
 python3 -m pip install 'harbor==0.30.0'
-python3 -m benchmark.runner.harbor_task T01 --agent oracle \
-  --environment ../dicd-work/config/runner.yaml --output ../dicd-work/harbor/T01-oracle
+harbor run -p benchmark/tasks/T01 -a oracle --jobs-dir ../dicd-work/harbor
 ```
 
-[各题](benchmark/tasks/)按语言各提供一份题面，另含公开环境、示例解和验收入口。这条命令会组装公开工作区，通过 Harbor 的 Trial 接口启动任务并加载 [V1 验收器](evaluator/harbor_verifier.py)。直接对源码目录执行 `harbor run -p` 会缺少共享工具和宿主验收器。用 `--agent nop` 检查空答卷，用 `--agent module:Class --model MODEL` 接入自定义 Harbor Agent。详见[训练接口](benchmark/runner/README.md#harbor)。
+Harbor 在独立容器内执行题目的 `tests/test.sh`。奖励为 V1 最终得分除以 125。答卷、分项成绩与训练接入见[训练接口](benchmark/runner/README.md#harbor)。
 
 ## 目录与规范入口
 

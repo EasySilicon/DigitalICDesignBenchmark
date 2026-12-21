@@ -52,7 +52,9 @@ def copy_public_task_materials(task: str, destination: Path, *, language: str = 
     copy_file(source, target, spec)
     card = (target / spec).rename(target / "task.md")
     # In the prepared V1 workspace the public files sit next to task.md.
-    card.write_text(card.read_text().replace("](environment/", "]("))
+    text = card.read_text().replace("](environment/benchmark/", "](../../")
+    text = text.replace("](environment/evaluator/", "](../../../evaluator/")
+    card.write_text(text.replace("](environment/", "]("))
     source = source / "environment"
     if source.is_symlink():
         raise ValueError("invalid public environment")

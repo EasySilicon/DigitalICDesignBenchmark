@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 import json
 import math
 from pathlib import Path
@@ -13,15 +14,17 @@ import uuid
 
 import yaml
 
-from benchmark.runner.adapters import AdapterRuntime, Mount
-from benchmark.runner.config import RunnerConfig
-from benchmark.runner.container import DeliveryConfig, docker_command
-from benchmark.runner.orchestrator import atomic_json
+from evaluator.physical.budget import save as atomic_json
 from evaluator.common.delivery_check import DEFAULT_DELIVERY_SEEDS, GENERATED_ROOT_ENTRIES
 from evaluator.common.delivery_policy import apply_to_score
 from evaluator.physical.aggregate import source_hash
 from evaluator.common.scoring import functional_result
 from evaluator.common.scoring import score_run, without_time
+
+
+if TYPE_CHECKING:
+    from benchmark.runner.config import RunnerConfig
+    from benchmark.runner.container import DeliveryConfig
 
 
 @dataclass(frozen=True)
@@ -38,6 +41,7 @@ class Trial:
     orfs_root: Path | None = None
     t10_compiler_root: Path | None = None
     model: str | None = None
+    container: bool = False
 
     @classmethod
     def from_paths(cls, task, repo, submission, output, elapsed=None, **options):
@@ -65,6 +69,10 @@ class Trial:
 
 
 def replay_delivery(trial: Trial) -> dict:
+    from benchmark.runner.adapters import AdapterRuntime, Mount
+    from benchmark.runner.config import RunnerConfig
+    from benchmark.runner.container import DeliveryConfig, docker_command
+
     sandbox = trial.output / "delivery_replay"
     sandbox.mkdir()
     for name in ("agent_home", "tmp", "empty_skills", "check"):
@@ -124,12 +132,12 @@ def finish(trial, delivered, scored, status="scored"):
     return report
 
 
-def grade(trial: Trial, recipe, *, functional_only=False) -> dict:
+def grade(trial: Trial, recipe, *, functional_only=False, replay=None) -> dict:
     """Keep unclassified tool failures retryable. Only publish complete outcomes."""
     out = trial.output
     delivered = None
     if not functional_only:
-        delivered = replay_delivery(trial)
+        delivered = (replay or replay_delivery)(trial)
         atomic_json(out / "delivery.json", delivered)
     try:
         source = source_hash(trial.submission)

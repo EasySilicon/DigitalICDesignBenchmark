@@ -1,92 +1,131 @@
-"""Keep the Harbor handoff aligned with the public V1 trial and score contract."""
+"""Validate each standalone Harbor package outside the source tree."""
 import json
 import os
-import re
 from pathlib import Path
+import re
+import shutil
+import subprocess
+import sys
 from tempfile import TemporaryDirectory
 import tomllib
 import unittest
 
 import yaml
 
-from benchmark.runner.harbor_task import ROOT, stage, tool_mounts
+from benchmark.runner.harbor_task import ROOT, TASKS, sync
 from evaluator.harbor_grade import reward, submission_from_artifacts
 
 
 class HarborTests(unittest.TestCase):
     def test_all_handoffs(self):
         manifest = yaml.safe_load((ROOT / "benchmark/manifest.yaml").read_text())
+        baseline = Path("benchmark/ppa-baselines.json")
+        references = json.loads((ROOT / baseline).read_text())["tasks"]
         hardware = manifest["hardware_limit"]
-        with TemporaryDirectory() as tmp:
-            for row in manifest["tasks"]:
-                task = row["id"]
-                with self.subTest(task=task):
-                    package = stage(task, Path(tmp) / task)
-                    meta = tomllib.loads((package / "task.toml").read_text())
-                    env = meta["environment"]
-                    self.assertEqual(env["cpus"], hardware["vcpu"])
-                    self.assertEqual(env["memory_mb"], hardware["ram_gib"] * 1024)
-                    self.assertEqual(env["storage_mb"], hardware["disk_gb"] * 1000)
-                    self.assertEqual(env["network_mode"], "no-network")
-                    self.assertEqual(meta["verifier"]["environment_mode"], "separate")
-                    work = package / "environment"
-                    card = work / "benchmark/tasks" / task / "task.md"
-                    instruction = package / "instruction.md"
-                    rendered = instruction.read_text().replace(f"](environment/benchmark/tasks/{task}/", "](")
-                    self.assertIn(card.read_text(), rendered)
-                    for document in (instruction, card):
-                        for link in re.findall(r"\]\((?![a-z]+:)([^)#]+)\)", document.read_text()):
-                            self.assertTrue((document.parent / link).is_file(), link)
-                    self.assertEqual(list(work.rglob("task.md")), [card])
-                    self.assertNotIn("TRIAL_CLOCK.json", (package / "instruction.md").read_text())
-                    self.assertFalse(any(p.name in {"solution", "tests", "solve.sh", "test.sh",
-                                                   "reference", "hidden", "results.json", "AGENTS.md"}
-                                         for p in work.rglob("*")))
-                    self.assertEqual((work / "rtl/files.f").exists(), task == "T08")
-                    for file in ("tests/test.sh", "solution/solve.sh", "solution/run.sh"):
-                        self.assertTrue(os.access(package / file, os.X_OK))
-                    self.assertIn(f" {task} ", (package / "tests/test.sh").read_text())
-                    self.assertTrue((package / "solution/rtl/files.f").is_file())
-                    self.assertTrue((package / "solution/verif").is_dir())
-                    self.assertFalse(any((package / "solution").rglob("results.json")))
+        self.assertEqual([t["id"] for t in manifest["tasks"]], list(TASKS))
+        for row in manifest["tasks"]:
+            task = row["id"]
+            with self.subTest(task=task):
+                sync(task, False)
+                package = ROOT / "benchmark/tasks" / task
+                bundled = json.loads((package / "tests/trusted" / baseline).read_text())
+                reference = references[task]
+                for seed in reference["per_seed"]:
+                    seed.pop("route_record", None)
+                    seed.pop("power_record", None)
+                self.assertEqual(bundled["tasks"], {task: reference})
+                meta = tomllib.loads((package / "task.toml").read_text())
+                self.assertEqual(meta["metadata"]["task_id"], task)
+                self.assertEqual(meta["agent"]["timeout_sec"], row["time_limit_minutes"] * 60)
+                self.assertEqual(meta["agent"]["user"], "candidate")
+                env = meta["environment"]
+                self.assertEqual(env["cpus"], hardware["vcpu"])
+                self.assertEqual(env["memory_mb"], hardware["ram_gib"] * 1024)
+                self.assertEqual(env["storage_mb"], hardware["disk_gb"] * 1000)
+                self.assertEqual(env["network_mode"], "no-network")
+                self.assertEqual(env["docker_image"], "dicd/eda:v1")
+                self.assertEqual(meta["verifier"]["environment_mode"], "separate")
+                self.assertEqual(meta["artifacts"], ["/dicd-answer"])
+                self.assertNotIn("environment", meta["verifier"])
+                self.assertIn("/run/dicd-start", env["healthcheck"]["command"])
+                self.assertIn("/run/dicd-start", meta["verifier"]["collect"][0]["command"])
+                for document in ("instruction.md", "instruction.zh-CN.md"):
+                    text = (package / document).read_text()
+                    for link in re.findall(r"\]\((?![a-z]+:)([^)#]+)\)", text):
+                        self.assertTrue((package / link).resolve().is_relative_to(package))
+                        self.assertTrue((package / link).is_file(), link)
+                    self.assertNotIn("TRIAL_CLOCK.json", text)
+                for file in ("tests/test.sh", "solution/solve.sh", "solution/run.sh"):
+                    self.assertTrue(os.access(package / file, os.X_OK))
+                self.assertTrue((package / "solution/rtl/files.f").is_file())
+                self.assertTrue((package / "solution/verif").is_dir())
+                self.assertFalse(any((package / "solution").rglob("results.json")))
+                self.assertFalse(any(p.is_symlink() for p in package.rglob("*")))
+                self.assertFalse(any(p.name in {"solution", "tests", "solve.sh", "test.sh",
+                                                "reference", "hidden", "results.json", "AGENTS.md"}
+                                     for p in (package / "environment").rglob("*")))
+                self.assertNotIn("TRIAL_CLOCK.json", (package / "environment/benchmark/README.md").read_text())
 
-    def test_chinese_card_and_existing_output(self):
-        with TemporaryDirectory() as tmp:
-            out = Path(tmp) / "run"
-            p = stage("T08", out, language="original")
-            self.assertIn("设计需求", (p / "instruction.md").read_text())
-            with self.assertRaises(FileExistsError):
-                stage("T01", out)
-
-    def test_refuse_checkout_mount(self):
-        with TemporaryDirectory() as tmp:
-            for source in (ROOT, ROOT.parent, ROOT / "evaluator"):
-                with self.assertRaises(ValueError):
-                    tool_mounts({"readonly_mounts": [{"source": str(source), "target": "/opt/tools"}]},
-                                Path(tmp) / "tools.yaml", Path(tmp) / "output")
+    def test_standalone_imports_and_setup(self):
+        for task in TASKS:
+            with self.subTest(task=task), TemporaryDirectory() as tmp:
+                package = Path(tmp) / task
+                shutil.copytree(ROOT / "benchmark/tasks" / task, package)
+                public = package / "environment"
+                subprocess.run(["bash", public / "setup.sh"], cwd=tmp, check=True)
+                self.assertEqual((public / "rtl/files.f").is_file(), task == "T08")
+                trusted = package / "tests/trusted"
+                self.assertEqual([p.name for p in (trusted / "evaluator/hidden").iterdir()], [task])
+                inputs = trusted / "benchmark/tasks" / task
+                inputs.mkdir(parents=True)
+                (inputs / "environment").symlink_to(public / "benchmark/tasks" / task)
+                subprocess.run([sys.executable, "-I", "-B", "-c", """
+import sys, importlib
+sys.path.insert(0, sys.argv[1])
+from evaluator.tasks.registry import TASKS
+from evaluator.common.grading import Trial, grade
+from evaluator.physical import route, power
+from evaluator.public_check import public_dir
+task = sys.argv[2]
+assert task in TASKS and (public_dir(task) / 'tb.sv').is_file()
+importlib.import_module('evaluator.tasks.' + task + '.check')
+if task == 'T08':
+    from evaluator.physical.T08.mapping import qualify_mapping
+    from evaluator.tasks.T08 import stress
+if task == 'T10':
+    from evaluator.physical.T10 import measure, scheduler, resources
+    from evaluator.physical.T10.scoring import official_reference
+    official_reference()
+""", trusted, task], cwd=tmp, check=True)
 
     def test_incomplete_transport_is_not_an_empty_answer(self):
         with TemporaryDirectory() as tmp:
             root = Path(tmp)
-            artifacts = root / "artifacts"
-            answer = artifacts / "dicd-answer"
-            answer.mkdir(parents=True)
-            meta = artifacts / "manifest.json"
-            for status in ("failed", "ok"):
-                meta.write_text(json.dumps([dict(source="/dicd-answer", status=status)]))
-                with self.assertRaises(RuntimeError):
-                    submission_from_artifacts("T08", artifacts, root / "submission")
-            (answer / ".complete").touch()
+            answer = root / "dicd-answer"
+            answer.mkdir()
+            public = root / "public"
+            public.mkdir()
+            (public / "rtl").mkdir()
+            (public / "rtl/starter.sv").touch()
+            (public / "benchmark").mkdir()
+            (public / "benchmark/README.md").write_text("trusted")
+            dest = root / "submission"
+            with self.assertRaises(RuntimeError):
+                submission_from_artifacts(answer, public, dest)
+            for clock in ("nan", "-1", "", "inf"):
+                (answer / ".complete").write_text(clock)
+                with self.assertRaises(ValueError):
+                    submission_from_artifacts(answer, public, dest)
+            (answer / ".complete").write_text("2.5")
             (answer / "benchmark").mkdir()
             (answer / "benchmark/README.md").write_text("ignored")
-            dest = root / "submission"
-            submission_from_artifacts("T08", artifacts, dest)
+            self.assertEqual(submission_from_artifacts(answer, public, dest), 2.5)
             self.assertFalse(list((dest / "rtl").iterdir()))
-            self.assertNotEqual((dest / "benchmark/README.md").read_text(), "ignored")
+            self.assertEqual((dest / "benchmark/README.md").read_text(), "trusted")
             (answer / "rtl").mkdir()
-            (answer / "rtl/files.f").symlink_to(meta)
+            (answer / "rtl/files.f").symlink_to(answer / ".complete")
             with self.assertRaises(ValueError):
-                submission_from_artifacts("T01", artifacts, root / "linked")
+                submission_from_artifacts(answer, public, root / "linked")
 
     def test_only_complete_scores_are_rewards(self):
         valid = dict(task_id="T01", status="scored", display_score=93.75)

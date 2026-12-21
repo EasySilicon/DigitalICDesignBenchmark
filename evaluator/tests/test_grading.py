@@ -288,7 +288,8 @@ class GradingTest(unittest.TestCase):
         report = dict(structure=dict(passed=True, pe_module="dut"))
         grading.atomic_json(t.output / "functional.json", report)
 
-        def complete(item, seed, work, orfs):
+        def complete(item, seed, work, orfs, *, container):
+            self.assertFalse(container)
             self.assertEqual(item["pe"], "dut")
             receipt = physical_budget.receipt(t.task, source, seed, 12, "completed")
             grading.atomic_json(work / item["model"] / f"seed{seed}/physical_budget.json", receipt)
@@ -299,6 +300,33 @@ class GradingTest(unittest.TestCase):
         self.assertEqual([r["layout_seed"] for r in evidence.physical], list(t.seeds))
         power.assert_called_once()
         self.assertEqual(power.call_args.args[1]["source_sha256"], source)
+
+    def test_harbor_hybrid_worker_uses_the_container_budget(self):
+        trial = replace(self.trial("T10"), container=True)
+        evidence = ppa.Evidence([], [])
+
+        def worker(cmd, **kwargs):
+            self.assertNotIn("systemd-run", cmd)
+            self.assertEqual(cmd[-2], "--worker")
+            request = json.loads(cmd[-1].read_text())
+            grading.atomic_json(Path(request["output"]) / "measurement.json", {"measured": True})
+            return subprocess.CompletedProcess(cmd, 0)
+
+        with patch("evaluator.physical.T10.resources.container_limits") as limits, \
+             patch.object(subprocess, "run", side_effect=worker):
+            ppa._hybrid_power(trial, {}, evidence)
+        limits.assert_called_once()
+        self.assertEqual(evidence.measurement, {"measured": True})
+
+    def test_harbor_hybrid_refuses_incorrect_memory_or_cpu_limits(self):
+        from evaluator.physical.T10 import resources
+        with patch.object(Path, "read_text", return_value=str(32 * 1024**3)), \
+             self.assertRaisesRegex(ValueError, "40 GiB"):
+            resources.container_limits()
+        with patch.object(Path, "read_text", return_value=str(40 * 1024**3)), \
+             patch.object(resources.os, "sched_getaffinity", return_value={0, 1}), \
+             patch.object(resources.os, "sched_setaffinity"), self.assertRaisesRegex(ValueError, "four"):
+            resources.container_limits()
 
     def test_hybrid_worker_exit_code_alone_is_not_a_timeout_receipt(self):
         trial = self.trial("T10")

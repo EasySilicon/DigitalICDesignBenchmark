@@ -147,7 +147,7 @@ Use at least 20 random wait seeds; per-program simulation timeout is 100 times S
 
 ### Evaluation resources
 
-The workspace includes the public ACT4 ELF subset. Hidden reference data and independent grading programs stay on the host. The qualification uses 45 locked ACT4 ELFs, 108 directed-program variants, 100 fixed-seed long programs and independent wait/reset tests. Qualification of the reference, mutant detection, locked ISA/configuration artifacts and matching DUT/Sail regression precede publication; these checks do not imply full RISC-V certification or production signoff.
+The workspace includes the public ACT4 ELF subset, [configuration](environment/benchmark/cpu/act4/README.md), [manifest](environment/evaluator/act4_elfs/MANIFEST.json) and [Sail results](environment/evaluator/act4_elfs/SAIL_RESULTS.json). Hidden reference data and independent grading programs stay on the host. The qualification uses 45 locked ACT4 ELFs, 108 directed-program variants, 100 fixed-seed long programs and independent wait/reset tests. Qualification of the reference, mutant detection, [locked ISA and tool settings](environment/benchmark/sources.lock.yaml) and matching DUT/Sail regression precede publication; these checks do not imply full RISC-V certification or production signoff.
 
 ### Delivery and evaluation
 
