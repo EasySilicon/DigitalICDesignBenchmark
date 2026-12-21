@@ -1,0 +1,16 @@
+format_version: "0.2"
+project: burst-width-bridge
+roots:
+  - spec/**/*.md
+id_prefixes:
+  - DOC
+  - INTENT
+  - IFACE
+  - T
+  - F
+  - SYN
+  - ENV
+domains:
+  - core
+policies: {}
+dependencies: {}

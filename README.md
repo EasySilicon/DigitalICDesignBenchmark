@@ -48,6 +48,8 @@ The chart shows 21 of the 22 models tested, sorted by weighted display score. [G
 
 ## Tasks
 
+The [ten standalone Harbor 1.4 tasks](tasks/) (T11–T20) use SKY130HD. See the [delivery and verification guide](evaluator/harbor/README.md). They are separate from the official ASAP7 suite below.
+
 The current suite is `ic-delivery-rtl-v0.3` (pre-release `design_only`), containing **ten tasks (T01–T10)** with bilingual specifications, independent evaluators, and three-seed 1 GHz ASAP7 reference baselines.
 
 | ID | Task | IC design domain | Capabilities exercised | Time limit | Weight |

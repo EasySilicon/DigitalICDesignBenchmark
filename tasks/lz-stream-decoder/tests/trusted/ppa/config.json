@@ -1,0 +1,7 @@
+{
+  "top": "lz_stream_decoder",
+  "scenarios": 35,
+  "clock_ns": 12,
+  "task": "lz-stream-decoder",
+  "pilot_id": "T15"
+}

@@ -48,6 +48,8 @@
 
 ## 题目总览
 
+[十道独立 Harbor 1.4 任务](tasks/)（T11–T20）采用 SKY130HD，详见[作答与验证指南](evaluator/harbor/README.md)。这组题不计入下方的 ASAP7 正式榜单。
+
 当前套件为 `ic-delivery-rtl-v0.3`（预发布 `design_only`），包含 **T01–T10 十道题**，所有题面、独立验收与三种子 1 GHz ASAP7 参考基线均已就绪。
 
 | ID | 任务 | 主要 IC 设计领域 | 重点考察能力 | 开发时限 | 权重 |
