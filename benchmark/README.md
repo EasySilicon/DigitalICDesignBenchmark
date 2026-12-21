@@ -2,18 +2,18 @@
 
 [English](README.en.md)
 
-本目录定义十道数字 IC 工程交付任务及其公共评测契约。任务要求可综合 RTL、自建验证、PPA 优化尝试和可复现交付；成绩依次比较功能、PPA 和完成时间。项目动机与能力覆盖见[项目首页](../README.md)。
+本目录定义十道数字 IC 工程交付任务及其公共评测契约。任务要求可综合 RTL、自建验证、PPA 优化尝试和可复现交付；成绩依次比较功能、PPA 和完成时间。项目动机与能力覆盖见[项目首页](../README.zh-CN.md)。
 
-当前套件为 `ic-delivery-rtl-v0.3`，仍处于预发布阶段。十题参考基线已具备，其中 T10 为单 PE 测量；历史 pilot 成绩见[结果目录](../results/README.md)。
+当前套件为 `ic-delivery-rtl-v0.3`，仍处于预发布阶段。十题均有参考基线。T10 的面积与能耗覆盖全设计，时序只测单个 PE 内部。历史试跑成绩见[结果目录](../results/README.md)。
 
 ## 规范入口
 
 | 内容 | 权威入口 |
 | --- | --- |
-| 任务行为、接口、合法输入和专属验收 | 各题 `task.md`、`task.yaml`、`acceptance.md` |
-| 开发预算、资源和任务权重 | [manifest.yaml](manifest.yaml) |
-| 参赛规则与交付扣分 | [candidate-rules.md](candidate-rules.md)、[delivery-policy.md](delivery-policy.md) |
-| 功能及 PPA 计分 | [score_rules.json](../evaluator/score_rules.json)、[score_run.py](../evaluator/score_run.py)及当前预算 wrapper |
+| 任务行为、接口、合法输入和专属验收 | 英文 `task.md`，中文 `task.zh-CN.md` |
+| 任务清单、开发预算和资源 | [manifest.yaml](manifest.yaml) |
+| 参赛规则与交付扣分 | [candidate-rules.md](candidate-rules.md)、[交付扣分规则](scoring-policy.md#交付契约扣分规则) |
+| 功能及 PPA 计分、任务权重 | [score_rules.json](../evaluator/common/score_rules.json)、[evaluator/common/scoring.py](../evaluator/common/scoring.py) |
 | PPA 参考值 | [ppa-baselines.json](ppa-baselines.json) |
 | 运行与环境 | [正式启动器](runner/README.md)、[环境安装](../env/README.md)、[来源锁定](sources.lock.yaml) |
 
@@ -23,16 +23,16 @@
 
 | 任务 | 题面 | 验收计划 | 开发时限 | 显示分权重 |
 | --- | --- | --- | ---: | ---: |
-| T01 | [SerDes RX comma aligner](tasks/T01/task.md) | [T01](tasks/T01/acceptance.md) | 30 分钟 | 3% |
-| T02 | [同步 FIFO](tasks/T02/task.md) | [T02](tasks/T02/acceptance.md) | 60 分钟 | 3% |
-| T03 | [APB4 定时器](tasks/T03/task.md) | [T03](tasks/T03/acceptance.md) | 90 分钟 | 6% |
-| T04 | [轮询仲裁器](tasks/T04/task.md) | [T04](tasks/T04/acceptance.md) | 90 分钟 | 6% |
-| T05 | [异步 FIFO](tasks/T05/task.md) | [T05](tasks/T05/acceptance.md) | 120 分钟 | 6% |
-| T06 | [AXI4-Lite/APB4 桥](tasks/T06/task.md) | [T06](tasks/T06/acceptance.md) | 120 分钟 | 10% |
-| T07 | [直接映射写回缓存](tasks/T07/task.md) | [T07](tasks/T07/acceptance.md) | 120 分钟 | 10% |
-| T08 | [1GbE MAC 修复与 VLAN 准入](tasks/T08/task.md) | [T08](tasks/T08/acceptance.md) | 120 分钟 | 11% |
-| T09 | [RV32I 五级流水线 CPU](tasks/T09/task.md) | [T09](tasks/T09/acceptance.md) | 120 分钟 | 20% |
-| T10 | [多精度脉动阵列矩阵乘法](tasks/T10/task.md) | [T10](tasks/T10/acceptance.md) | 240 分钟 | 25% |
+| T01 | [SerDes RX comma aligner](tasks/T01/task.zh-CN.md) | [T01](tasks/T01/task.zh-CN.md#验收与评分规则) | 30 分钟 | 3% |
+| T02 | [同步 FIFO](tasks/T02/task.zh-CN.md) | [T02](tasks/T02/task.zh-CN.md#验收与评分规则) | 60 分钟 | 3% |
+| T03 | [APB4 定时器](tasks/T03/task.zh-CN.md) | [T03](tasks/T03/task.zh-CN.md#验收与评分规则) | 90 分钟 | 6% |
+| T04 | [轮询仲裁器](tasks/T04/task.zh-CN.md) | [T04](tasks/T04/task.zh-CN.md#验收与评分规则) | 90 分钟 | 6% |
+| T05 | [异步 FIFO](tasks/T05/task.zh-CN.md) | [T05](tasks/T05/task.zh-CN.md#验收与评分规则) | 120 分钟 | 6% |
+| T06 | [AXI4-Lite/APB4 桥](tasks/T06/task.zh-CN.md) | [T06](tasks/T06/task.zh-CN.md#验收与评分规则) | 120 分钟 | 10% |
+| T07 | [直接映射写回缓存](tasks/T07/task.zh-CN.md) | [T07](tasks/T07/task.zh-CN.md#验收与评分规则) | 120 分钟 | 10% |
+| T08 | [1GbE MAC 修复与 VLAN 准入](tasks/T08/task.zh-CN.md) | [T08](tasks/T08/task.zh-CN.md#验收与评分规则) | 120 分钟 | 11% |
+| T09 | [RV32I 五级流水线 CPU](tasks/T09/task.zh-CN.md) | [T09](tasks/T09/task.zh-CN.md#验收与评分规则) | 120 分钟 | 20% |
+| T10 | [多精度脉动阵列矩阵乘法](tasks/T10/task.zh-CN.md) | [T10](tasks/T10/task.zh-CN.md#验收与评分规则) | 240 分钟 | 25% |
 
 顶层名、端口、参数域、握手和时钟/复位行为以题卡为准；内部模块组织和验证框架可自由选择。T01–T07、T09、T10 使用异步低有效复位；T08 使用分域异步高有效复位。ready/valid 传输在相应上升沿同时有效时接受，阻塞期间发送方保持有效信号与载荷。具体例外见各题。
 
@@ -40,9 +40,9 @@
 
 正式验收通过题卡端口观察 DUT，由评测方独立生成输入并计算预期结果，不调用候选 `run.sh` 或相信自报 PASS 来判定 RTL 正确性。公开冒烟、候选自测与正式验收分别记录。
 
-功能失败按[计分映射](../evaluator/score_rules.json)保留已取得的子项分。T05 包含 CDC 结构检查；T10 包含完整 256-PE 的网格、局部累加、资源和持续吞吐检查，单 PE 正确不能代替整机验收。v1 T10 使用严格数值 profile，MMA 宽松诊断不替代正式判分。
+功能失败按[计分映射](../evaluator/common/score_rules.json)保留已取得的子项分。T05 包含 CDC 结构检查；T10 包含完整 256-PE 的网格、局部累加、资源和持续吞吐检查，单 PE 正确不能代替整机验收。v1 T10 采用严格的 `exact-dot-v1` 数值规则。
 
-执行器和公开冒烟入口见 [evaluator](../evaluator/README.md)。CPU 专项与 NPU 测试要求分别见 [T09 验收](tasks/T09/acceptance.md)及 [NPU 验收计划](npu-validation.md)。
+执行器和公开冒烟入口见 [evaluator](../evaluator/README.md)。CPU 专项与 NPU 测试要求分别见 [T09 验收](tasks/T09/task.zh-CN.md#验收与评分规则)及 [T10 验收](tasks/T10/task.zh-CN.md#验收与评分规则)。[T10 评测指南](../evaluator/tasks/T10/README.md)介绍功能回归与物理测量。
 
 ## 验证与交付契约
 
@@ -62,12 +62,12 @@ PPA 探索记录允许如实报告失败或未改善；不要求每题都取得�
 
 ### 资源约束
 
-统一分配为 16 vCPU、40 GiB RAM、100 GiB 可写盘，无 GPU；token 只统计，不设累计上限。模型推理、编译、仿真、EDA 和重试计入开发时间；主机准备、排队和交卷后的独立评分不计入。
+统一分配为 16 vCPU、40 GiB RAM、20 GB 可写盘，无 GPU；token 只统计，不设累计上限。模型推理、编译、仿真、EDA 和重试计入开发时间；主机准备、排队和交卷后的独立评分不计入。
 
 正式运行使用 [benchmark.runner](runner/README.md)，每题独立会话和工作区，候选材料与主机验收隔离。模型、档位、语言、Skills、工具和协作策略按试验配置记录，不同条件的结果分别解释。准备器只向候选复制单题公开材料：
 
 ```bash
-python3 benchmark/prepare_trial.py T03 /path/to/empty/T03 --language en
+python3 benchmark/runner/prepare_trial.py T03 /path/to/empty/T03 --language en
 ```
 
 ### 分层评分与排名
@@ -80,7 +80,7 @@ python3 benchmark/prepare_trial.py T03 /path/to/empty/T03 --language en
 
 T08/T10 按其冻结的组内比例计分；T09 周期组有专属分档；其他任务按各自全分、半分、零分和安全门禁规则执行。缺失或不合法的评分输入报错，不补成通过。
 
-交付扣分每题最多 10 分，具体根因及归因见 [delivery-policy.md](delivery-policy.md)。`显示分 = max(0, 功能 + PPA + 时间 − 交付扣分)`；套题显示分按任务权重求和，缺项不重新放大权重。
+交付扣分每题最多 10 分，具体根因及归因见 [交付扣分规则](scoring-policy.md#交付契约扣分规则)。`显示分 = max(0, 功能 + PPA + 时间 − 交付扣分)`；套题显示分按任务权重求和，缺项不重新放大权重。
 
 单题排序依次比较功能分、PPA 分档、完成时间；分档宽度为 1.25 分。套题依次比较功能全通过题数、功能总分、全通过题的 PPA 档号总和，最后比较这些题的 `t/T_max` 总和。显示总分不替代分层排序。
 
@@ -88,7 +88,7 @@ T08/T10 按其冻结的组内比例计分；T09 周期组有专属分档；其�
 
 ## PPA 测量与评分
 
-使用锁定的 Yosys、ASAP7 和 OpenROAD，目标为 1000 ps / 1 GHz。T01–T09 测完整 DUT；T10 v16 的面积和能耗覆盖全设计，时序只看 PE 内部，整机仍须通过功能、结构和吞吐验收。外围功耗采用零线长的布局前模型。T08 包含固定 SRAM 模型，T10 有单 PE 专属物理参数；参考与候选必须采用同题相同测量范围和参数，详见 [T08 契约](tasks/T08/task.md)、[T10 PPA 契约](tasks/T10/ppa.md)、[来源锁定](sources.lock.yaml)及[参考基线](ppa-baselines.json)。
+使用锁定的 Yosys、ASAP7 和 OpenROAD，目标为 1000 ps / 1 GHz。T01–T09 测完整 DUT；T10 v16 的面积和能耗覆盖全设计，时序只看 PE 内部，整机仍须通过功能、结构和吞吐验收。外围功耗采用零线长的布局前模型。T08 包含固定 SRAM 模型，T10 有单 PE 专属物理参数；参考与候选必须采用同题相同测量范围和参数，详见 [T08 契约](tasks/T08/task.zh-CN.md)、[T10 PPA 契约](tasks/T10/ppa.md)、[来源锁定](sources.lock.yaml)及[参考基线](ppa-baselines.json)。
 
 ### 测量参数与范围
 
@@ -126,7 +126,7 @@ T08/T10 按其冻结的组内比例计分；T09 周期组有专属分档；其�
 
 面积包含实际逻辑、寄存器、缓冲、时钟单元及约定宏；功耗来自对应布线网表、寄生参数和固定自检负载的活动测量。能耗按 `E = P_avg × 测量时长 / 有用操作数` 换算，不能用 RTL 行数、网表行数或不同工作负载替代测量。
 
-三布局种子的面积、延迟、能耗取中位数，setup/hold 裕量取最差值，DRC 取最大值；有效种子保留和超时处理遵循[物理评估政策](physical-runtime-policy.md)。功耗仿真编译每种子另限 T01–T09 20 分钟、T10 40 分钟，按[统一编译预算](power-compile-policy.md)执行，两种时限不得混用。
+三布局种子的面积、延迟、能耗取中位数，setup/hold 裕量取最差值，DRC 取最大值；有效种子保留和超时处理遵循[物理评估政策](scoring-policy.md#物理评估时限与超时判分)。功耗仿真编译每种子另限 T01–T09 20 分钟、T10 40 分钟，按[统一编译预算](scoring-policy.md#所有题目的功耗仿真编译时限)执行，两种时限不得混用。
 
 令 `S/H` 为最差 setup/hold 裕量，时间单位为 ns：
 
@@ -138,7 +138,7 @@ P_base  = min(70, 35 × R(A_ref/A)^0.35 × R(D_ref/D_eff)^0.35 × R(E_ref/E)^0.3
 PPA     = P_base × (T/D_setup)^4 × (有 DRC 则 0.5，否则 1)
 ```
 
-参考实现得 35/70 分；候选负时序裕量连续扣分，有 DRC 时统一减半。完整有效测量、活动标注和来源校验仍是计分前提。当前入口为预算 wrapper，历史冻结入口仅用于旧基线复现；见[统一入口说明](power-compile-policy.md)。
+参考实现得 35/70 分；候选负时序裕量连续扣分，有 DRC 时统一减半。完整有效测量、活动标注和来源校验仍是计分前提。物理流程和评分器统一校验时限，见[统一入口说明](scoring-policy.md#所有题目的功耗仿真编译时限)。
 
 ## 领域与难度覆盖
 

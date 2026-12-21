@@ -2,14 +2,20 @@
 
 from __future__ import annotations
 
+from contextlib import closing
 from dataclasses import dataclass
 import json
 from pathlib import Path
+import re
 import shlex
 import shutil
+import sqlite3
 import tomllib
 import uuid
 from typing import Any
+from urllib.parse import urlsplit
+
+import yaml
 
 from .config import AgentConfig, RunnerConfig
 
@@ -108,11 +114,13 @@ def _node_mount() -> tuple[Mount, str]:
 
 class Adapter:
     name = "base"
+    requires_completion_event = False
 
     def __init__(self, config: RunnerConfig):
         self.config = config
         self.agent = config.agent
-        allowed_options = {"codex": {"network_access"},
+        allowed_options = {"mcode": {"provider", "base_url", "thinking"},
+                           "codex": {"network_access"},
                            "zcode": {"provider_config", "runtime_root"},
                            "claude": {"oauth_credentials", "provider_capabilities"}}.get(self.name, set())
         unknown_options = sorted(set(self.agent.options) - allowed_options)
@@ -305,7 +313,7 @@ class CodexAdapter(Adapter):
         private_home = private_dir / ".codex"
         private_home.mkdir(parents=True, mode=0o700)
         (task_dir / "agent_home/.codex").mkdir(parents=True, mode=0o700)
-        chain = self.config.private_root / "auth_current/codex"
+        chain = self.config.private_root / self.config.trial_root.name / "auth_current/codex"
         chain.mkdir(parents=True, exist_ok=True, mode=0o700)
         source = chain / "auth.json"
         if not source.is_file():
@@ -373,7 +381,7 @@ class CodexAdapter(Adapter):
     def finalize(self, task_dir: Path, private_dir: Path, runtime: AdapterRuntime) -> None:
         source = private_dir / ".codex/auth.json"
         if source.is_file():
-            _copy_file(source, self.config.private_root / "auth_current/codex/auth.json")
+            _copy_file(source, self.config.private_root / self.config.trial_root.name / "auth_current/codex/auth.json")
 
 
 def claude_weekly_quota_rejection(rows: list[dict], now: float) -> dict | None:
@@ -801,6 +809,165 @@ class AntigravityAdapter(Adapter):
                            binding, result.get("status") == "SUCCESS")
 
 
+class MCodeAdapter(Adapter):
+    name = "mcode"
+    requires_completion_event = True
+    tools = {"read", "write", "edit", "bash", "grep", "glob"}
+    efforts = ("low", "medium", "high", "xhigh", "max")
+
+    def _settings(self) -> dict:
+        agent = self.agent
+        provider = agent.options.get("provider")
+        if not isinstance(provider, str) or not re.fullmatch(r"[a-zA-Z0-9_-]+", provider):
+            raise ValueError("mcode requires a provider ID")
+        if agent.skills.builtin or agent.tools.web or agent.tools.multi_agent:
+            raise ValueError("mcode requires the minimal tool and Skill policy")
+        if agent.reasoning_effort not in self.efforts:
+            raise ValueError("unsupported mcode reasoning effort")
+        if agent.options.get("thinking", "native") != "native":
+            raise ValueError("direct mcode uses native thinking; remove the thinking override")
+        profile = agent.profile
+        if not profile or not profile.is_file() or any(profile.is_relative_to(root) for root in (
+                self.config.repo_root, self.config.trial_root, _runtime_root(agent.binary),
+                *(mount.source for mount in self.config.readonly_mounts))):
+            raise ValueError("mcode requires a private provider profile outside mounted paths")
+        try:
+            data = yaml.safe_load(profile.read_text())
+            if "custom_provider" in data:
+                entry = data["custom_provider"][provider]
+                api = entry["api"]
+                base, key = entry["options"]["baseURL"], entry["options"]["apiKey"]
+            else:
+                env = data["env"]
+                api, base = "anthropic-messages", env["ANTHROPIC_BASE_URL"]
+                key = env.get("ANTHROPIC_API_KEY") or env.get("ANTHROPIC_AUTH_TOKEN")
+            url = urlsplit(base)
+            if (api not in ("anthropic-messages", "openai-completions") or url.scheme != "https"
+                    or not url.hostname or url.username is not None or url.query or url.fragment
+                    or base.rstrip("/") != agent.options.get("base_url", base).rstrip("/")
+                    or not isinstance(key, str) or not key.strip()):
+                raise ValueError
+        except (AttributeError, KeyError, TypeError, ValueError, yaml.YAMLError):
+            raise ValueError("invalid mcode provider profile or endpoint mismatch") from None
+
+        # Import only the selected endpoint and credential, never user tools or Skills.
+        minimal = agent.binary.parent / "configs/data-minimal.yaml"
+        if not minimal.is_file():
+            raise ValueError("mcode requires its bundled configs/data-minimal.yaml")
+        config = yaml.safe_load(minimal.read_text())
+        default = config["agents"]["default"]
+        if (set(default["tools"]) != self.tools or default["skills"] or default["builtinTools"]
+                or config["skills"]["external"]["enabled"] or any(default["features"].values())):
+            raise ValueError("unexpected tools or Skills in mcode minimal profile")
+        config.update(defaultModel=f"custom_provider:{provider}/{agent.model}", logLevel="error",
+                      dataContribution={"enabled": False}, custom_provider={provider: {
+                          "name": provider, "kind": "custom", "enabled": True, "api": api,
+                          "options": {"baseURL": base, "authMode": "api-key", "apiKey": key},
+                          "models": {agent.model: {"reasoning": True, "thinking": {"effortOptions": list(self.efforts)},
+                                                   "thinking_config": {"mode": "switchable", "default_value": "true"}}}
+                      }})
+        return config
+
+    def preflight(self) -> None:
+        super().preflight()
+        self._settings()
+        _node_mount()
+
+    def prepare(self, task_dir: Path, private_dir: Path, seconds: int) -> AdapterRuntime:
+        settings = self._settings()
+        home = private_dir / "mcode"
+        home.mkdir(mode=0o700)
+        path = home / "config.yaml"
+        path.write_text(yaml.safe_dump(settings, sort_keys=False))
+        path.chmod(0o600)
+        package, binary = _runtime_mount(self.agent.binary, "/opt/mcode")
+        node, node_path = _node_mount()
+        command = shlex.join([node_path, binary, "exec", "--config", "/home/benchmark/mcode/config.yaml",
+                              "--cwd", "/workspace", "--model", settings["defaultModel"],
+                              "--effort", self.agent.reasoning_effort, "--no-ptc", "--permission", "full",
+                              "--output-format", "stream-json", "--input", "-"])
+        return AdapterRuntime(self._wrapped(command + " < /workspace/PROMPT.md", seconds),
+                              (package, node, Mount(home, "/home/benchmark/mcode", False)),
+                              ("MINIMAX_DATA_DIR=/home/benchmark/mcode", "XDG_CONFIG_HOME=/home/benchmark/.config",
+                               "XDG_CACHE_HOME=/home/benchmark/.cache", "XDG_DATA_HOME=/home/benchmark/.local/share"),
+                              home)
+
+    @staticmethod
+    def _live_usage(home: Path, session: str, turn: str) -> dict:
+        # mcode emits the total only at completion. Read its own per-turn counters
+        # during development and after a deadline, without opening the DB for writes.
+        db = home / "v2/sqlite/runtime-state.sqlite"
+        if not db.is_file() or not db.resolve().is_relative_to(home):
+            return {}
+        try:
+            with closing(sqlite3.connect(db.as_uri() + "?mode=ro", uri=True, timeout=0.2)) as connection:
+                return dict(connection.execute("""
+                    SELECT model, SUM(input_tokens + output_tokens + cache_read_tokens + cache_write_tokens)
+                    FROM local_runtime_token_usage WHERE session_id=? AND turn_id=? GROUP BY model
+                """, (session, turn)))
+        except sqlite3.Error:
+            return {}
+
+    def audit(self, task_dir: Path, runtime: AdapterRuntime) -> AuditResult:
+        log = task_dir / "session.jsonl"
+        if not log.is_file():
+            return AuditResult(False, False, None, None, False)
+        # Large stream-json transcripts contain many deltas. Consume each line once.
+        info = log.stat()
+        key = (log, info.st_ino)
+        if getattr(self, "_log_key", None) != key or info.st_size < self._offset:
+            self._log_key, self._offset = key, 0
+            self._session = self._turn = self._total = None
+            self._invalid = self._completed = self._bound = False
+        provider = "custom_provider:" + self.agent.options["provider"]
+        with log.open("rb") as stream:
+            stream.seek(self._offset)
+            for line in stream:
+                if not line.endswith(b"\n"):
+                    break
+                self._offset += len(line)
+                if not any(tag in line for tag in (b'"exec.started"', b'"exec.completed"', b'"model.replaced"')):
+                    continue
+                try:
+                    row = json.loads(line)
+                except ValueError:
+                    continue
+                if not isinstance(row, dict):
+                    continue
+                if row.get("type") == "exec.started":
+                    self._invalid |= self._session is not None
+                    self._session, self._turn = row.get("sessionId"), row.get("turnId")
+                    self._invalid |= not all(isinstance(v, str) and v for v in (self._session, self._turn))
+                elif row.get("type") == "model.replaced":
+                    self._invalid = True
+                elif row.get("type") == "exec.completed":
+                    result = row.get("result")
+                    if not isinstance(result, dict):
+                        self._invalid = True
+                        continue
+                    model = result.get("model")
+                    self._invalid |= (self._bound or not isinstance(model, dict)
+                                      or model.get("providerId") != provider or model.get("modelId") != self.agent.model
+                                      or bool(result.get("modelReplacement")) or not self._session
+                                      or row.get("sessionId") != self._session or row.get("turnId") != self._turn)
+                    self._bound = True
+                    self._completed = result.get("status") == "succeeded"
+                    usage = result.get("usage") or {}
+                    total = usage.get("totalTokens") if isinstance(usage, dict) else None
+                    if type(total) is int and total >= 0 and result.get("usageTotalIncludesCacheRead") is True:
+                        self._total = total
+        total, bound = self._total, self._bound
+        if total is None and not self._invalid and self._session and self._turn and runtime.audit_home:
+            usage = self._live_usage(runtime.audit_home, self._session, self._turn)
+            if usage:
+                selector = provider + "/" + self.agent.model
+                self._invalid |= set(usage) != {selector}
+                bound, total = True, usage.get(selector)
+        failed = self._invalid or (self._bound and not self._completed)
+        return AuditResult(bool(self._session), failed, self._session, total,
+                           bound and not self._invalid, self._completed and not failed)
+
+
 class FakeAdapter(Adapter):
     """Test adapter; its executable receives model, effort and prompt path."""
     name = "fake"
@@ -824,6 +991,7 @@ class FakeAdapter(Adapter):
 
 
 ADAPTER_TYPES = {
+    "mcode": MCodeAdapter,
     "kimi": KimiAdapter,
     "codex": CodexAdapter,
     "claude": ClaudeAdapter,
@@ -831,6 +999,28 @@ ADAPTER_TYPES = {
     "antigravity": AntigravityAdapter,
     "fake": FakeAdapter,
 }
+
+
+def configure_local_cli(agent: dict, adapter: str) -> None:
+    """Only infer executable locations. Do not inspect or replicate account data."""
+    command = "agy" if adapter == "antigravity" else adapter
+    binary = shutil.which(command)
+    agent["binary"] = str(Path(binary).resolve()) if binary else f"/path/to/{command}"
+    if adapter == "kimi":
+        return
+    agent.update(adapter=adapter, model=None, reasoning_effort="high")
+    agent.pop("model_alias")
+    agent["skills"]["builtin"] = False
+    agent["tools"]["allowed"] = []
+    agent["profile"] = {"codex": "~/.codex", "claude": "~/.claude/settings.json",
+                        "antigravity": "/path/to/oauth-file", "mcode": "/path/to/provider.yaml",
+                        "zcode": None}[adapter]
+    if adapter == "zcode":
+        agent["options"] = {"provider_config": "/path/to/provider.json"}
+    elif adapter == "mcode":
+        agent["options"] = {"provider": None}
+    elif adapter == "codex":
+        agent["options"] = {"network_access": False}
 
 
 def make_adapter(config: RunnerConfig) -> Adapter:

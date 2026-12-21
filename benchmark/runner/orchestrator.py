@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import datetime as dt
 import fcntl
+from functools import cached_property, partial
 import hashlib
+import importlib.util
 import json
 import os
 from pathlib import Path
@@ -15,7 +17,7 @@ import tempfile
 import threading
 import time
 import uuid
-from typing import Any
+from typing import Any, Callable
 
 import yaml
 
@@ -27,6 +29,7 @@ from .pipeline import DevelopmentGradingPipeline
 
 
 SNAPSHOT_DIRS = ("benchmark", "evaluator", "env", "vendor")
+DISK_SAMPLE_SECONDS = 10
 
 
 def utc() -> str:
@@ -48,6 +51,16 @@ def inventory(root: Path) -> dict[str, str]:
     return {path.relative_to(root).as_posix(): digest_bytes(path.read_bytes())
             for path in sorted(root.rglob("*"))
             if path.is_file() and "__pycache__" not in path.parts and path.suffix != ".pyc"}
+
+
+def disk_limit_bytes(hardware: dict[str, Any]) -> int:
+    # Trials frozen before the GB policy store their allowance in binary GiB.
+    if ("disk_gb" in hardware) == ("disk_gib" in hardware):
+        raise ValueError("specify exactly one disk limit in GB or GiB")
+    key, unit = ("disk_gb", 10**9) if "disk_gb" in hardware else ("disk_gib", 2**30)
+    if type(hardware[key]) is not int or hardware[key] <= 0:
+        raise ValueError(f"invalid benchmark hardware limit: {key}")
+    return hardware[key] * unit
 
 
 def disk_usage(root: Path) -> int:
@@ -75,6 +88,7 @@ class SuiteRunner:
         self.config = config
         self.root = config.trial_root
         self.frozen = self.root / "frozen/ic_bcmk"
+        self.task_language = config.task_language
         self.adapter = make_adapter(config)
         self._event_lock = threading.RLock()
         self._state: dict[str, dict[str, Any] | None] = {"development": None, "grading": None}
@@ -102,27 +116,31 @@ class SuiteRunner:
     def _freeze(self) -> None:
         if self.frozen.exists():
             return
-        self.frozen.mkdir(parents=True)
-        for name in SNAPSHOT_DIRS:
-            source = self.config.repo_root / name
-            if not source.is_dir():
-                raise ValueError(f"repository snapshot source is missing: {source}")
-            shutil.copytree(source, self.frozen / name,
-                            ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
+        self.frozen.parent.mkdir(parents=True, exist_ok=True)
+        # A failed copy must not look like a complete snapshot on the next preflight.
+        with tempfile.TemporaryDirectory(dir=self.frozen.parent) as staging:
+            snapshot = Path(staging) / "ic_bcmk"
+            for name in SNAPSHOT_DIRS:
+                source = self.config.repo_root / name
+                if not source.is_dir():
+                    raise ValueError(f"repository snapshot source is missing: {source}")
+                shutil.copytree(source, snapshot / name,
+                                ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
+            snapshot.rename(self.frozen)
 
-    def initialize(self) -> None:
+    def initialize(self, *, check_environment: bool = False) -> None:
         if self.root.exists() and not self.root.is_dir():
             raise ValueError(f"trial_root is not a directory: {self.root}")
         self.root.mkdir(parents=True, exist_ok=True)
-        self.config.private_root.mkdir(parents=True, exist_ok=True, mode=0o700)
         self._freeze()
         manifest = yaml.safe_load((self.frozen / "benchmark/manifest.yaml").read_text())
         if manifest.get("token_usage_policy") != "record_only":
             raise ValueError("official runner requires record-only token accounting")
         hardware = manifest.get("hardware_limit", {})
-        for key in ("vcpu", "ram_gib", "disk_gib"):
+        for key in ("vcpu", "ram_gib"):
             if type(hardware.get(key)) is not int or hardware[key] <= 0:
                 raise ValueError(f"invalid benchmark hardware limit: {key}")
+        disk_limit_bytes(hardware)
         by_id = {task["id"]: task for task in manifest.get("tasks", [])}
         order = self.config.task_order or tuple(by_id)
         if any(task not in by_id for task in order):
@@ -138,7 +156,16 @@ class SuiteRunner:
             existing = json.loads(run_manifest.read_text())
             if existing.get("config_sha256") != config_sha or existing.get("frozen_sha256") != frozen_sha:
                 raise ValueError("trial configuration or frozen inputs changed after launch")
-        else:
+            # A config without task_language used to default to the original language.
+            self.task_language = existing.get("task_language", "original")
+            if self.task_language not in ("original", "en"):
+                raise ValueError("invalid task language in trial manifest")
+        elif self.config.temporary_private and self.config.private_root.exists():
+            raise ValueError("temporary CLI state exists without a trial manifest. Choose a new trial name")
+        if check_environment:
+            # Bind a new configuration only after its local dependencies pass.
+            self.preflight()
+        if not run_manifest.is_file():
             try:
                 commit = subprocess.check_output(
                     ["git", "-C", str(self.config.repo_root), "rev-parse", "HEAD"],
@@ -153,7 +180,7 @@ class SuiteRunner:
                 "schema_version": 1, "suite_id": manifest.get("suite_id"),
                 "model": self.config.agent.model,
                 "reasoning_effort": self.config.agent.reasoning_effort,
-                "task_language": self.config.task_language,
+                "task_language": self.task_language,
                 "proxy_url": self.config.proxy_url,
                 "adapter": self.config.agent.adapter,
                 "agent_binary": str(self.config.agent.binary),
@@ -173,6 +200,15 @@ class SuiteRunner:
     def preflight(self) -> None:
         assert self.manifest is not None
         self.adapter.preflight()
+        if not self.config.grader.command:
+            if not (self.frozen / "evaluator/grade.py").is_file():
+                raise ValueError("built-in grading requires evaluator/grade.py in the trial snapshot")
+            if not self.config.orfs_root:
+                raise ValueError("built-in PPA grading requires orfs_root")
+            compiler = self.config.grader.t10_compiler_root
+            if compiler and any(task["id"] == "T10" for task in self.tasks):
+                if not os.access(compiler / "bin/verilator", os.X_OK):
+                    raise ValueError("grader.t10_compiler_root lacks an executable bin/verilator")
         if not self.config.orfs_root and any(task["id"] in ("T08", "T09", "T10") for task in self.tasks):
             raise ValueError("T08/T09/T10 require orfs_root for the public EDA kit")
         if self.config.orfs_root is not None and not (self.config.orfs_root / "flow/Makefile").is_file():
@@ -184,6 +220,25 @@ class SuiteRunner:
                 raise ValueError("the host repository must never be mounted into a candidate container")
         if not self.config.grader.lock.parent.exists():
             self.config.grader.lock.parent.mkdir(parents=True, exist_ok=True)
+
+    def _check_temporary_root(self) -> None:
+        root = self.config.private_root
+        info = root.lstat()
+        if (root.is_symlink() or not root.is_dir() or (root / self.root.name).is_symlink()
+                or info.st_uid != os.getuid() or info.st_mode & 0o077):
+            raise ValueError(f"unsafe temporary CLI directory: {root}")
+
+    def _discard_temporary_state(self, task_id: str) -> None:
+        root = self.config.private_root
+        if not self.config.temporary_private or not root.exists():
+            return
+        self._check_temporary_root()
+        directory = root / self.root.name / task_id
+        if directory.exists():
+            shutil.rmtree(directory)
+        if all((self.root / "tasks" / t["id"] / "agent_result.json").is_file() for t in self.tasks):
+            # The final task has handed off its submission. Drop the authentication chain too.
+            shutil.rmtree(root)
 
     def _prepare_task(self, task: dict[str, Any]) -> tuple[Path, AdapterRuntime]:
         task_id = task["id"]
@@ -212,8 +267,11 @@ class SuiteRunner:
         directory.mkdir(parents=True)
         for name in ("agent_home", "empty_skills", "tmp"):
             (directory / name).mkdir(mode=0o700)
-        command = [sys.executable, str(self.frozen / "benchmark/prepare_trial.py"),
-                   task_id, str(directory / "workspace"), "--language", self.config.task_language]
+        preparer = self.frozen / "benchmark/runner/prepare_trial.py"
+        if not preparer.is_file():  # Frozen trials created before the runner package move.
+            preparer = self.frozen / "benchmark/prepare_trial.py"
+        command = [sys.executable, str(preparer),
+                   task_id, str(directory / "workspace"), "--language", self.task_language]
         if task_id in ("T08", "T09", "T10"):
             assert self.config.orfs_root is not None
             command += ["--orfs-root", str(self.config.orfs_root)]
@@ -240,11 +298,20 @@ class SuiteRunner:
                          ("enabled" if self.config.agent.tools.web else "disabled") +
                          "; multi-Agent delegation is " +
                          ("enabled" if self.config.agent.tools.multi_agent else "disabled") + ".\n")
-        private_dir = self.config.private_root / self.root.name / task_id
+        private_root = self.config.private_root
+        private_root.mkdir(parents=True, exist_ok=True, mode=0o700)
+        if self.config.temporary_private:
+            self._check_temporary_root()
+        private_dir = private_root / self.root.name / task_id
         if private_dir.exists():
             raise RuntimeError(f"private task state already exists without a recorded attempt: {private_dir}")
         private_dir.mkdir(parents=True, mode=0o700)
-        runtime = self.adapter.prepare(directory, private_dir, int(task["time_limit_minutes"]) * 60)
+        try:
+            runtime = self.adapter.prepare(directory, private_dir, int(task["time_limit_minutes"]) * 60)
+        except Exception:
+            if self.config.temporary_private:
+                shutil.rmtree(private_dir)
+            raise
         atomic_json(runtime_path, {"shell": runtime.shell,
                                   "mounts": [{"source": str(mount.source),
                                               "target": mount.target,
@@ -264,6 +331,8 @@ class SuiteRunner:
                         *, recovered: bool = False) -> Path:
         task_id = task["id"]
         private_dir = self.config.private_root / self.root.name / task_id
+        if self.config.temporary_private and self.config.private_root.exists():
+            self._check_temporary_root()
         audit = self.adapter.audit(directory, runtime)
         if not audit.initialized or not audit.binding_verified:
             raise RuntimeError(f"{task_id} did not prove the requested model/effort binding")
@@ -285,6 +354,8 @@ class SuiteRunner:
                                          and audit.completed and not audit.failed)
         if state.get("OOMKilled") and not completed_after_child_oom:
             raise RuntimeError(f"{task_id} candidate container exceeded the benchmark RAM limit")
+        if self.adapter.requires_completion_event is True and not deadline and not audit.completed:
+            raise RuntimeError(f"{task_id} Agent log has no successful completion event")
         if audit.failed and not deadline:
             raise RuntimeError(f"{task_id} Agent/API failed before the task deadline")
         if exit_code not in (0, 124) and not deadline:
@@ -292,7 +363,7 @@ class SuiteRunner:
         self.adapter.finalize(directory, private_dir, runtime)
         submission = directory / "submission"
         if not submission.exists():
-            from evaluator.delivery_check import GENERATED_ROOT_ENTRIES
+            from evaluator.common.delivery_check import GENERATED_ROOT_ENTRIES
 
             workspace = directory / "workspace"
             generated = GENERATED_ROOT_ENTRIES - {"results.json"}
@@ -320,15 +391,29 @@ class SuiteRunner:
         }
         atomic_json(directory / "container_exit.json", state)
         atomic_json(directory / "agent_result.json", record)
+        self._discard_temporary_state(task_id)
         self.event("AGENT_RECOVERED" if recovered else "AGENT_FINISH", **record)
         self._summary()
         return directory
+
+    def _check_disk(self, directory: Path, container: str | None = None) -> int:
+        """Count only candidate-writable files, excluding host logs and read-only kits."""
+        assert self.manifest is not None
+        limit = disk_limit_bytes(self.manifest["hardware_limit"])
+        used = sum(disk_usage(directory / name) for name in ("workspace", "agent_home", "tmp"))
+        used += disk_usage(self.config.private_root / self.root.name / directory.name)
+        if used > limit:
+            if container is not None:
+                subprocess.run(["docker", "stop", "--time", "10", container], capture_output=True)
+            raise RuntimeError(f"{directory.name} exceeded the benchmark disk limit ({used} > {limit} bytes)")
+        return used
 
     def _recover_agent(self, task: dict[str, Any], directory: Path,
                        runtime: AdapterRuntime) -> Path | None:
         if (directory / "agent_result.json").is_file():
             if not (directory / "submission").is_dir():
                 raise RuntimeError(f"{task['id']} is marked complete without a submission")
+            self._discard_temporary_state(task["id"])
             return directory
         run = directory / "run_manifest.json"
         clock_path = directory / "workspace/TRIAL_CLOCK.json"
@@ -340,7 +425,11 @@ class SuiteRunner:
             raise RuntimeError(f"{task['id']} started but its container evidence is missing")
         clock = json.loads(clock_path.read_text())
         deadline = float(clock["deadline_epoch"])
+        next_sample = 0.0
         while state.get("Running"):
+            if time.monotonic() >= next_sample:
+                self._check_disk(directory, metadata["container"])
+                next_sample = time.monotonic() + DISK_SAMPLE_SECONDS
             if time.time() > deadline + 30:
                 subprocess.run(["docker", "stop", "--time", "10", metadata["container"]],
                                capture_output=True)
@@ -348,6 +437,7 @@ class SuiteRunner:
             state = self._container_state(metadata["container"])
             if state is None:
                 raise RuntimeError("candidate container vanished during recovery")
+        self._check_disk(directory)
         recovered_log = directory / "session.recovered.jsonl"
         with recovered_log.open("w") as stream:
             subprocess.run(["docker", "logs", metadata["container"]], stdout=stream,
@@ -367,6 +457,8 @@ class SuiteRunner:
         if recovered is not None:
             return recovered
         private_dir = self.config.private_root / self.root.name / task_id
+        if self.config.temporary_private:
+            self._check_temporary_root()
         self.adapter.before_start(directory, private_dir, runtime)
         container = f"ic-bcmk-{self.config.agent.adapter}-{self.root.name[-8:]}-{task_id.lower()}-{uuid.uuid4().hex[:6]}"
         hardware = self.manifest["hardware_limit"]  # type: ignore[index]
@@ -406,23 +498,15 @@ class SuiteRunner:
                 self.event("AGENT_START", task=task_id, model=self.config.agent.model,
                            reasoning_effort=self.config.agent.reasoning_effort,
                            limit_minutes=task["time_limit_minutes"], container=container)
-                heartbeat = disk_sample = 0.0
+                heartbeat = next_sample = 0.0
                 peak_disk = 0
                 while process.poll() is None:
                     now = time.monotonic()
                     audit = self.adapter.audit(directory, runtime)
-                    if now - disk_sample >= 10:
-                        # Count candidate-writable state only. The read-only public EDA
-                        # kit and host-side logs are infrastructure, not candidate disk.
-                        current_disk = sum(disk_usage(directory / name)
-                                           for name in ("workspace", "agent_home", "tmp"))
-                        current_disk += disk_usage(private_dir)
+                    if now >= next_sample:
+                        current_disk = self._check_disk(directory, container)
                         peak_disk = max(peak_disk, current_disk)
-                        if current_disk > hardware["disk_gib"] * 1024 ** 3:
-                            subprocess.run(["docker", "stop", "--time", "10", container],
-                                           capture_output=True)
-                            raise RuntimeError(f"{task_id} exceeded the benchmark disk limit")
-                        disk_sample = now
+                        next_sample = now + DISK_SAMPLE_SECONDS
                     atomic_json(directory / "telemetry.json", {
                         "utc": utc(), "elapsed_seconds": time.time() - started,
                         "tokens": audit.tokens, "disk_bytes": current_disk,
@@ -440,6 +524,7 @@ class SuiteRunner:
             # Polling logs and sampling disk usage can finish well after Docker.
             finished = dt.datetime.fromisoformat(state["FinishedAt"].replace("Z", "+00:00")).timestamp()
             elapsed = max(0.0, finished - started)
+            self._check_disk(directory)
             return self._finalize_agent(task, directory, runtime, state, elapsed)
         finally:
             subprocess.run(["docker", "stop", "--time", "2", container], capture_output=True)
@@ -447,6 +532,9 @@ class SuiteRunner:
                 process.wait(timeout=30)
 
     def _grader_command(self, task: dict[str, Any], directory: Path, output: Path) -> list[str]:
+        if not self.config.grader.command:
+            return [sys.executable, "-B", str(self.frozen / "evaluator/grade.py"),
+                    "--config", str(self.config.path), "--task", task["id"], "--worker"]
         result = json.loads((directory / "agent_result.json").read_text())
         values = {
             "task_id": task["id"], "trial_root": str(self.root),
@@ -518,8 +606,23 @@ class SuiteRunner:
             raise RuntimeError(f"grader failed for {task_id} with exit {returncode} ({phase or 'unknown phase'})")
         return report
 
+    @cached_property
+    def _suite_scorer(self) -> Callable[[dict], dict]:
+        # The scorer resolves score_rules.json relative to its own file. A
+        # resumed trial must use the same snapshot as its host grading jobs.
+        path = self.frozen / "evaluator/common/scoring.py"
+        if not path.is_file():
+            path = self.frozen / "evaluator/score_run.py"  # Existing trial snapshots.
+        spec = importlib.util.spec_from_file_location("frozen_score_run", path)
+        if spec is None or spec.loader is None:
+            raise ImportError(f"cannot load frozen suite scorer from {path}")
+        scorer = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(scorer)
+        return partial(scorer.weighted_suite_score, rules=scorer.load_rules())
+
     def _summary(self) -> dict[str, Any]:
         with self._event_lock:
+            score_suite = self._suite_scorer
             rows = []
             scores = {}
             developed = 0
@@ -531,7 +634,15 @@ class SuiteRunner:
                 report = reusable_grade_report(output / "report.json", self.config.grader.cpu_weight)
                 if report is not None and report.get("task_id") == task_id:
                     if is_final_report(report):
-                        scores[task_id] = report.get("display_score")
+                        score = report.get("display_score")
+                        try:
+                            score_suite({task_id: score})
+                        except (ValueError, OverflowError):
+                            score = None
+                        if score is None:
+                            report = {**report, "status": "invalid_score", "display_score": None}
+                        else:
+                            scores[task_id] = score
                     else:
                         report = {**report, "display_score": None}
                     rows.append(report)
@@ -540,11 +651,7 @@ class SuiteRunner:
                     rows.append({"task_id": task_id, "status": status,
                                  "functional_total": None, "ppa_score": None,
                                  "time_score": None, "display_score": None})
-            try:
-                from evaluator.score_run import weighted_suite_score
-                aggregate = weighted_suite_score(scores)
-            except (ImportError, ValueError, TypeError):
-                aggregate = {}
+            aggregate = score_suite(scores)
             summary = {
                 "model": self.config.agent.model,
                 "reasoning_effort": self.config.agent.reasoning_effort,
@@ -557,8 +664,7 @@ class SuiteRunner:
     def run(self) -> None:
         if (self.root / "AWAITING_USER_CONFIRMATION").exists():
             raise RuntimeError("trial is awaiting explicit user confirmation; no model session started")
-        self.initialize()
-        self.preflight()
+        self.initialize(check_environment=True)
         self._summary()
         pipeline = DevelopmentGradingPipeline(
             self.tasks, self.develop, self.grade,
@@ -581,8 +687,7 @@ class SuiteRunner:
         with (self.root / "controller.lock").open("a") as lock:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
             if preflight_only:
-                self.initialize()
-                self.preflight()
+                self.initialize(check_environment=True)
                 self.event("PREFLIGHT_PASS")
             else:
                 self.run()

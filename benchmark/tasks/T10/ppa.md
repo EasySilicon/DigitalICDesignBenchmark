@@ -1,6 +1,6 @@
 # T10 PPA 评测契约（v16：全设计成本、PE 内部时序）
 
-T10 的面积和能耗覆盖完整 16×16 DUT；时序仅使用候选自身单 PE 内部寄存器到寄存器的布线后结果。根据最新 AI 前沿能力更新 [v16 参考实现](../../../evaluator/reference/T10_v16/README.md)。数值精度仍为 V1 严格的 `exact-dot-v1`，功能、结构、持续吞吐、背压和复位门禁不变。机器口径见 [ppa-policy-v16.json](ppa-policy-v16.json)。
+T10 的面积和能耗覆盖完整 16×16 DUT；时序仅使用候选自身单 PE 内部寄存器到寄存器的布线后结果。根据最新 AI 前沿能力更新 v16 参考实现。数值精度仍为 V1 严格的 `exact-dot-v1`，功能、结构、持续吞吐、背压和复位门禁不变。机器口径见 [ppa-policy-v16.json](ppa-policy-v16.json)。
 
 ## 识别与物理范围
 
@@ -46,4 +46,4 @@ v16 的三种子中位参考值为 **1,637,022.2795989416 µm²、0.945415 ns、
 **+0.052721 / +0.0718 ns**，三种子 DRC 均为零，因此参考自评分为 **35/70**。
 机器计算以权威基线中的完整精度数值为准。
 
-当前 v16 PPA 使用 `evaluator/t10_hybrid_measure.py`，报告明确标记 `measurement_scope: whole_design_cost_pe_internal_timing` 和 `full_design_routed: false`。原单 PE 流程及冻结资格材料保留用于复现历史结果，不可作为 v16 基线。v16 参考已通过三种子资格，正式值登记在唯一的 `benchmark/ppa-baselines.json` 的 `tasks.T10`；通用 `score_run.py` 会核对 v16 范围和逐种子账目。不同口径的历史结果须重新测量，不能直接更换分母后发布。大体积证据和运行输出全部放在仓库外。
+当前 v16 PPA 使用 `evaluator/physical/T10/measure.py`，报告明确标记 `measurement_scope: whole_design_cost_pe_internal_timing` 和 `full_design_routed: false`。v16 参考已通过三种子资格，正式值登记在唯一的 `benchmark/ppa-baselines.json` 的 `tasks.T10`；通用 `evaluator/common/scoring.py` 会核对 v16 范围和逐种子账目。不同口径的历史结果须重新测量，不能直接更换分母后发布。大体积证据和运行输出全部放在仓库外。

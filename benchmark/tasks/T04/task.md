@@ -1,11 +1,78 @@
-# T04 · ready/valid 轮询仲裁器
+# T04 · Ready/valid round-robin arbiter
 
-**设计需求**：参数 `N=4/8`、`WIDTH=8/32`。端口：`clk,rst_n`，`in_valid[N-1:0]`、`in_ready[N-1:0]`、packed `in_data[N-1:0][WIDTH-1:0]`（第 `i` 个元素为第 `i` 路数据）；`out_valid,out_ready,out_data[WIDTH-1:0],out_id[$clog2(N)-1:0]`。逐**事务**仲裁，不能锁住一个输入通道直到它不再 valid。复位后搜索起点为 0；每次成功输出后，下次从刚服务的 `id+1` 环形搜索第一个 valid。无握手时起点不变。若已经选中且 `out_valid && !out_ready`，保持同一个 `out_id/out_data/out_valid` 直至握手；其他请求到达不得抢占。`in_ready` 仅在被选中且 `out_ready=1` 时为 1。
+## Design requirements
 
-**时钟与复位**：正常仲裁状态仅在 `clk` 上升沿更新。`rst_n` 为异步低有效；拉低后无须等待 `clk` 上升沿，就必须把环形搜索起点清零并撤销受阻期间锁存的选择。释放 `rst_n` 本身不完成握手或推进指针，正常仲裁从随后第一个 `clk` 上升沿开始。
+Implement a per-transaction round-robin arbiter. Do not hold a source until it stops asserting valid. After reset search from zero; after each output handshake search circularly from the served ID plus one. The search pointer does not advance without a handshake. If `out_valid && !out_ready`, hold the selected `out_id`, data and valid until handshake; later requests must not preempt it. Only the selected input may assert `in_ready`, and only when `out_ready=1`.
 
-**环境假设**：每个输入源在其 `valid && !ready` 期间保持数据。输出接收方可任意背压；若 `out_ready` 永不为 1，不要求进展。无 `out_valid` 时 `out_data/out_id` 不验收。
+### Clock and reset
 
-**资源边界**：只允许一个仲裁指针和阻塞期间必要的持有状态；不得为每个输入私建数据 FIFO。无需吞吐缓存；无阻塞且有请求时，每周期可接受一笔。
+State updates on rising `clk`; `rst_n` is asynchronous active-low. Assertion immediately clears the search origin and cancels a stalled selection without waiting for an edge. Release does not itself handshake or advance the pointer; normal arbitration begins on the next rising edge.
 
-**验收原始权重**（75 点按比例归一为功能 50 分）：F=60：请求选择 20；轮询顺序 20；数据/id 完整传输 20。P=15：阻塞稳定 10；持续请求在至多 `N` 次成功输出内得到服务 5。隐藏测试在 N=4/8 下混合独立输入、随机背压与长期竞争。
+### Environment assumptions
+
+Sources hold data under `valid && !ready`; the receiver may apply arbitrary backpressure. No progress is required if `out_ready` never asserts. Data and ID are unchecked while output is invalid.
+
+## Interface definition
+
+Top module `round_robin_stream_arbiter`. I denotes an input and O an output.
+
+| Signal | I/O | Width (bits) | Clock domain | Description |
+| --- | --- | --- | --- | --- |
+| `clk` | I | 1 | `clk` | Rising-edge clock |
+| `rst_n` | I | 1 | `clk` | Asynchronous active-low reset |
+| `in_valid` | I | `N` | `clk` | One request bit per source |
+| `in_ready` | O | `N` | `clk` | Only the selected source can handshake when the sink is ready |
+| `in_data` | I | `N × WIDTH` | `clk` | Packed `[N-1:0][WIDTH-1:0]`, element `i` for source `i` |
+| `out_valid` | O | 1 | `clk` | Selected request valid |
+| `out_ready` | I | 1 | `clk` | Sink ready for transfer |
+| `out_data` | O | `WIDTH` | `clk` | Selected payload |
+| `out_id` | O | `$clog2(N)` | `clk` | Selected source index |
+
+## Parameters and encodings
+
+Support every combination of the following top-level RTL parameters.
+
+| RTL parameter | Required values | Meaning |
+| --- | --- | --- |
+| `WIDTH` | 8, 32 | Data bits per word |
+| `N` | 4, 8 | Number of input sources |
+
+The public smoke test defaults to `WIDTH=8` and `N=4`. These defaults do not restrict the required parameter combinations.
+
+## RTL resource limits
+
+Use one arbitration pointer and necessary stalled-selection state only; no private per-input FIFOs. No throughput buffer is required; in the absence of stalls, accept one request per cycle.
+
+## Acceptance and scoring
+
+Run `python3 evaluator/public_check.py T04 .` in the workspace root for the public smoke test (`public/tb.sv`).
+
+Each task is worth **125 points**. Functionality contributes up to 50 points. Full functional credit, successful synthesis, required structural checks and valid measurements are prerequisites for up to 70 PPA points. A positive PPA score unlocks up to 5 time points in proportion to the unused share of the development budget.
+
+### Acceptance
+
+Both F and P contribute to functionality. The 75 raw points scale to 50 functional points. Hidden tests mix independent sources, random backpressure and sustained contention for both N values.
+
+| ID | Independent check | Raw weight |
+| --- | --- | ---: |
+| AC-21 | Single and all request combinations: select the first valid source circularly from the pointer. | F 20 |
+| AC-22 | All-valid and random arrivals/departures; advance the pointer only on output handshake. | F 20 |
+| AC-23 | Independently incrementing source sequences; preserve ID/data, with no loss or duplication. | F 20 |
+| AC-24 | Stall output 1–30 cycles while requests change; hold ID/data/valid. | P 10 |
+| AC-25 | All sources continuously request for N=4/8; each waits at most N successful outputs. | P 5 |
+
+The oracle tracks search origin and a selected stalled request, updating only on handshake. Mutants cover fixed priority, reselection during stalls, early pointer updates and multiple asserted `in_ready` bits.
+
+### Delivery and evaluation
+
+Deliver synthesizable RTL in `rtl/` and `rtl/files.f` (one source path relative to `rtl/` per line; no absolute paths, `..`, options or macros); an independently written, executable self-checking `verif/`; an executable, non-interactive `run.sh`; a generated `results.json`; and a `README.md` with reproduction commands, tests, limitations, design decisions and actual synthesis/PPA attempts. Preserve supplied license and copyright notices. `run.sh` must return nonzero on failure, require no downloads, pre-existing build or undocumented environment, and support optional `BENCH_SEED` with a documented deterministic default. The generated JSON must contain `tests` entries with unique (name, integer seed), pass status, tool versions and elapsed seconds. Do not fabricate results or mask failed tools.
+
+Independent host-side checks determine functional points. A single missing deliverable or candidate-caused execution error deducts 5 display points; two or more missing items or two distinct errors deduct 10, capped at 10. Repeated symptoms of one root cause count once; infrastructure faults do not incur a deduction. Functional, PPA and time components remain visible and display score is floored at zero. PPA and time points require full functional credit. The public smoke test does not replace independent acceptance.
+
+## Simulation resources and time limits
+
+Development time is **90 minutes**. Each task has 16 vCPU, 40 GiB RAM and 20 GB of writable disk.
+
+Reasoning, coding, compilation, simulation and local EDA count toward the development budget. Host preparation, queueing and independent grading are excluded. Token usage is recorded without a token budget.
+
+For each layout seed the evaluator allows 60 minutes for physical implementation and a separate 20 minutes for power-simulation compilation. The evaluator retains completed measurements on timeout. Without valid measurements, PPA and time score zero. These limits do not extend the development deadline.

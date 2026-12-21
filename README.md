@@ -38,94 +38,107 @@
 - **Open-source and self-contained:** built on Verilator, Yosys, OpenROAD, ORFS, and the vendored [ASAP7](vendor/asap7/) platform—**no commercial EDA license required**.
 - **Controlled harness experiments:** supports comparing Skills, multi-agent orchestration, and quality gates under identical tasks and budgets (token usage is recorded without a cap).
 
-## Evaluated models and results
+## Historical pilot results
 
 [![Model weighted score leaderboard](results/model-score-leaderboard.svg)](https://dicd.easysilicon.top)
 
-The chart shows weighted T01–T10 scores for 21 of the 22 evaluated models (out of 125, including delivery deductions; T10 uses strict V1 numerical precision and the v16 whole-design area/energy + PE-internal timing scope).
+The chart shows 21 of the 22 models tested, sorted by weighted display score. [GPT-6.3-Astra](results/gpt-6.3-astra/summary.json) earned the highest score at **93.15/125**.
 
-GPT-6.3-Astra (`high`, Codex CLI 0.177.3) leads the current leaderboard with **93.15/125**. [Final scores](results/gpt-6.3-astra/summary.json)
-
-[DS V4.1 Flash 1214](results/deepseek-v4.1-flash-1214/summary.json) (`max`, DSH CLI 0.2.2) scored **78.46/125** and earned full functionality points on T01–T09.
-
-Details: [live leaderboard](https://dicd.easysilicon.top) · [per-task comparison & failure analysis](results/model-score-comparison.md) · [token usage](results/token-usage.md) · [result archive & dev time](results/README.md) · [PPA formula audit](results/ppa-formula-audit-20261021.json)
+[All results and development times](results/README.md) · [Per-task comparisons and failure analysis](results/model-score-comparison.md) · [Token usage](results/token-usage.md)
 
 ## Tasks
 
-The current suite is `ic-delivery-rtl-v0.3` (pre-release `design_only`), containing **ten tasks (T01–T10)** with frozen specifications, independent evaluators, and three-seed 1 GHz ASAP7 reference baselines.
+The [ten standalone Harbor 1.4 tasks](tasks/) (T11–T20) use SKY130HD. See the [delivery and verification guide](evaluator/harbor/README.md). They are separate from the official ASAP7 suite below.
+
+The current suite is `ic-delivery-rtl-v0.3` (pre-release `design_only`), containing **ten tasks (T01–T10)** with bilingual specifications, independent evaluators, and three-seed 1 GHz ASAP7 reference baselines.
 
 | ID | Task | IC design domain | Capabilities exercised | Time limit | Weight |
 | --- | --- | --- | --- | ---: | ---: |
-| T01 | [SerDes RX comma aligner](benchmark/tasks/T01/README.en.md) | Serial-link PCS & symbol sync | Cross-slice bit windows, alignment training, word assembly, lock/relock | 30 min | 3% |
-| T02 | [Parameterized synchronous FIFO](benchmark/tasks/T02/README.en.md) | Stream buffering & storage | ready/valid, simultaneous push/pop, empty/full, non-power-of-two wrap | 60 min | 3% |
-| T03 | [APB4 timer peripheral](benchmark/tasks/T03/README.en.md) | Register peripherals & FSMs | APB timing, byte writes, W1C, interrupts, event priorities | 90 min | 6% |
-| T04 | [ready/valid round-robin arbiter](benchmark/tasks/T04/README.en.md) | Multiport flow control | Fairness, sustained contention, payload retention under backpressure | 90 min | 6% |
-| T05 | [Asynchronous FIFO](benchmark/tasks/T05/README.en.md) | CDC & dual-clock buffering | Gray pointers, two-stage synchronizers, conservative flags, dual-domain reset | 120 min | 6% |
-| T06 | [AXI4-Lite to APB4 bridge](benchmark/tasks/T06/README.en.md) | On-chip interconnect | Independent AW/W arrival, concurrent R/W, wait states, stalls, errors | 120 min | 10% |
-| T07 | [Direct-mapped write-back cache](benchmark/tasks/T07/README.en.md) | Memory hierarchy | Tag/index, dirty replacement, write allocate, byte enables, dual-side stalls | 120 min | 10% |
-| T08 | [1GbE MAC bug fix & VLAN admission](benchmark/tasks/T08/README.en.md) | Brownfield Ethernet MAC | Long-spec & large-codebase comprehension, corner-case fixes, VLAN admission | 120 min | 11% |
-| T09 | [RV32I five-stage pipelined CPU](benchmark/tasks/T09/README.en.md) | Processor microarchitecture | Five-stage pipeline, forwarding/hazards, variable-latency memory, precise traps & CSRs | 120 min | 20% |
-| T10 | [Multi-precision systolic matrix multiply](benchmark/tasks/T10/README.en.md) | NPU / spatial array | 256-PE systolic mesh, multi-format exact arithmetic, sustained-stream throughput | 240 min | 25% |
+| T01 | [SerDes RX comma aligner](benchmark/tasks/T01/task.md) | Serial-link PCS & symbol sync | Cross-slice bit windows, alignment training, word assembly, lock/relock | 30 min | 3% |
+| T02 | [Parameterized synchronous FIFO](benchmark/tasks/T02/task.md) | Stream buffering & storage | ready/valid, simultaneous push/pop, empty/full, non-power-of-two wrap | 60 min | 3% |
+| T03 | [APB4 timer peripheral](benchmark/tasks/T03/task.md) | Register peripherals & FSMs | APB timing, byte writes, W1C, interrupts, event priorities | 90 min | 6% |
+| T04 | [ready/valid round-robin arbiter](benchmark/tasks/T04/task.md) | Multiport flow control | Fairness, sustained contention, payload retention under backpressure | 90 min | 6% |
+| T05 | [Asynchronous FIFO](benchmark/tasks/T05/task.md) | CDC & dual-clock buffering | Gray pointers, two-stage synchronizers, conservative flags, dual-domain reset | 120 min | 6% |
+| T06 | [AXI4-Lite to APB4 bridge](benchmark/tasks/T06/task.md) | On-chip interconnect | Independent AW/W arrival, concurrent R/W, wait states, stalls, errors | 120 min | 10% |
+| T07 | [Direct-mapped write-back cache](benchmark/tasks/T07/task.md) | Memory hierarchy | Tag/index, dirty replacement, write allocate, byte enables, dual-side stalls | 120 min | 10% |
+| T08 | [1GbE MAC bug fix & VLAN admission](benchmark/tasks/T08/task.md) | Brownfield Ethernet MAC | Long-spec & large-codebase comprehension, corner-case fixes, VLAN admission | 120 min | 11% |
+| T09 | [RV32I five-stage pipelined CPU](benchmark/tasks/T09/task.md) | Processor microarchitecture | Five-stage pipeline, forwarding/hazards, variable-latency memory, precise traps & CSRs | 120 min | 20% |
+| T10 | [Multi-precision systolic matrix multiply](benchmark/tasks/T10/task.md) | NPU / spatial array | 256-PE systolic mesh, multi-format exact arithmetic, sustained-stream throughput | 240 min | 25% |
 
 ## Scoring and acceptance overview
 
 | Component | Max | Core rules |
 | --- | ---: | --- |
 | Functionality | 50 | Independent port acceptance and automatic netlist checks (e.g., T05 CDC, T10 256-PE mesh); partial scores are kept |
-| PPA | 70 | **Enabled only at 50/50 functionality**; three-seed ASAP7 1 GHz area/delay/energy normalized to reference (35/70), with continuous timing and DRC penalties |
-| Completion time | 5 | Requires 50/50 functionality and PPA > 0; `5 × (1 − t / T_max)` |
+| PPA | 70 | Requires full functional credit and applicable structural and synthesis checks. Area, delay and energy are scored relative to a 35-point reference, with penalties for timing and DRC violations |
+| Completion time | 5 | Requires full functional credit and PPA > 0. Awards 5 points multiplied by the fraction of the time budget remaining, down to zero |
 
-Delivery-contract violations deduct up to **10 points per task**. Each task's display score is `max(0, functionality + PPA + time − deduction)` (out of 125), weighted into the suite total by the table above. Formal ranking compares functionality, PPA bucket, then completion time.
+**Display score** is `max(0, functionality + PPA + time − delivery deductions)` per task. Deductions are capped at 10 points per task. The suite display score is the weighted sum using the table above, out of 125.
 
-Full specifications & policies: [evaluation & ranking](benchmark/README.en.md#evaluation-and-ranking) · [delivery contract](benchmark/README.en.md#delivery) · [PPA methodology & formula](benchmark/README.en.md#ppa) · [authoritative baselines](benchmark/ppa-baselines.json) · [delivery deductions](benchmark/delivery-policy.md) · [physical runtime policy](benchmark/physical-runtime-policy.md) · [power compile budget](benchmark/power-compile-policy.md)
+**Suite ranking** compares the number of tasks with full functional credit, then total functionality points. For ties, only tasks with full functional credit count. The higher sum of PPA bucket indices wins, followed by the lower sum of time fractions used across those tasks.
+
+T10 uses strict V1 numerical precision. The v16 baseline covers whole-design area and energy, measures timing inside each PE and estimates peripheral power with zero wire length.
+
+[Scoring and ranking](benchmark/README.en.md#evaluation-and-ranking) · [PPA methodology](benchmark/README.en.md#ppa) · [Delivery deductions and evaluation limits](benchmark/scoring-policy.md)
 
 ## Quick start
+
+Run these commands from the repository root with Python 3.12 and `venv` support (`python3-venv` on Ubuntu).
 
 ### 1. Environment setup and spec validation
 
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
-pip install -r env/requirements-spec.txt
+python3 -m pip install -r env/requirements-spec.txt
 python3 env/check_env.py --profile spec
-python3 benchmark/validate_spec.py
+python3 benchmark/tasks/validate_spec.py
 ```
 
-See [env/README.en.md](env/README.en.md) for the full open-source EDA toolchain, pinned sources, and `--profile functional` / `--profile ppa` checks.
+### 2. Verify grading with a reference design
 
-### 2. Evaluate an existing RTL submission
+This example requires [Verilator and a C++ toolchain](env/README.en.md). The public smoke test should pass and independent functional grading should return **50/50**.
 
 ```bash
-python3 evaluator/public_check.py T03 /path/to/submission     # Public DUT-port smoke test
-python3 evaluator/t03_check.py /path/to/submission            # Independent functional check (--reference verifies setup)
-python3 evaluator/delivery_check.py T03 /path/to/submission   # Self-test & delivery contract check
+python3 evaluator/public_check.py T01 evaluator/reference/T01
+out=$(mktemp -d)
+python3 evaluator/grade.py --task T01 --submission evaluator/reference/T01 \
+  --functional-only --output "$out"
 ```
 
-See [evaluator/README.en.md](evaluator/README.en.md) and [evaluator/T10_EVALUATION.md](evaluator/T10_EVALUATION.md) for all tasks, T09/T10 entry points, and PPA scoring scripts.
+All ten tasks use `grade.py`. To grade your own RTL, set `--task` to the task ID and `--submission` to the directory containing `rtl/files.f`. See `$out/report.json` for details. The [full grading guide](evaluator/README.en.md#independent-grading) covers delivery checks, PPA measurement and development time.
 
 ### 3. Run agent evaluations
 
-Prepare an isolated single-task workspace (pass `--orfs-root` for T08–T10 to include the public EDA kit):
+From the repository root, create a workspace next to the checkout for configurations, submissions and grading reports.
 
 ```bash
-python3 benchmark/prepare_trial.py T03 work/trials/my-run/T03 --language en
+python3 -m benchmark.runner init ../dicd-work
 ```
 
-For formal multi-task comparisons, use the built-in runner (container isolation, wall-clock tracking, resume, and host grading queue), supporting Codex CLI, Claude Code, Kimi CLI, ZCode CLI, and Antigravity CLI:
+Review the local CLI, login profile path, model, reasoning effort and `orfs_root` in `../dicd-work/config/runner.yaml`. The default example uses Kimi. For another CLI, add `--adapter` with `codex`, `claude`, `zcode`, `mcode` or `antigravity` to the initialization command. Each task starts a fresh session. Add `--keep-private` to retain private CLI files. See the [runner guide](benchmark/runner/README.en.md) for details.
+
+Run the preflight check first. The second command starts the evaluation.
 
 ```bash
-python3 -m benchmark.runner /path/to/local-runner.yaml --preflight-only
-python3 -m benchmark.runner /path/to/local-runner.yaml
+python3 -m benchmark.runner ../dicd-work/config/runner.yaml --preflight-only
+python3 -m benchmark.runner ../dicd-work/config/runner.yaml
 ```
 
-See [benchmark/runner/README.en.md](benchmark/runner/README.en.md) for configuration templates and isolation guarantees.
+To preview a single task’s materials separately, generate a workspace. Tasks default to English. Add `--language original` for Chinese.
+
+```bash
+workspace=$(mktemp -d)
+python3 benchmark/runner/prepare_trial.py T03 "$workspace"
+```
 
 ## Repository guide
 
 | Location | Purpose |
 | --- | --- |
 | [benchmark/README.en.md](benchmark/README.en.md) | Shared task rules, delivery contract, acceptance, and PPA scoring |
-| [benchmark/tasks/](benchmark/tasks/) | Per-task `task.md`, `README.en.md`, `acceptance.md`, `task.yaml`, and `public/` |
-| [benchmark/manifest.yaml](benchmark/manifest.yaml) | Suite tasks, time/resource limits, and scoring weights |
+| [benchmark/tasks/](benchmark/tasks/) | Task specifications, acceptance criteria and public testbenches |
+| [benchmark/manifest.yaml](benchmark/manifest.yaml) | Task inventory, time limits and resource budgets |
+| [evaluator/common/score_rules.json](evaluator/common/score_rules.json) | Task weights and acceptance group points |
 | [benchmark/runner/](benchmark/runner/README.en.md) | Formal isolated experiment runner and CLI adapters |
 | [evaluator/](evaluator/README.en.md) | Smoke tests, independent functional/structural/delivery checks, and PPA scorers |
 | [results/](results/README.md) | Published model summaries, per-task comparisons, and token usage |

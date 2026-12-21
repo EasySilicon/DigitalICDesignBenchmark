@@ -8,6 +8,8 @@ or tighten a benchmark limit.
 from __future__ import annotations
 
 from dataclasses import dataclass
+import hashlib
+import os
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
@@ -15,7 +17,7 @@ from urllib.parse import urlsplit
 import yaml
 
 
-ADAPTERS = {"kimi", "codex", "claude", "zcode", "antigravity", "fake"}
+ADAPTERS = {"kimi", "codex", "claude", "zcode", "antigravity", "mcode", "fake"}
 _FORBIDDEN_LIMIT_KEYS = {
     "token_limit", "token_cap", "max_tokens", "max_output_tokens",
     "turn_limit", "max_turns", "cost_limit", "max_budget_usd",
@@ -94,6 +96,7 @@ class GraderConfig:
     command: tuple[str, ...]
     lock: Path
     cpu_weight: int | None = None
+    t10_compiler_root: Path | None = None
 
 
 @dataclass(frozen=True)
@@ -115,8 +118,9 @@ class RunnerConfig:
     readonly_mounts: tuple[MountConfig, ...]
     agent: AgentConfig
     grader: GraderConfig
-    task_language: str = "original"
+    task_language: str = "en"
     proxy_url: str | None = None
+    temporary_private: bool = False
 
 
 def _skills(raw: Any) -> SkillPolicy:
@@ -140,6 +144,22 @@ def _tools(raw: Any) -> ToolPolicy:
     if len(allowed) != len(set(allowed)):
         raise ValueError("agent.tools.allowed contains duplicates")
     return ToolPolicy(data["web"], data["multi_agent"], tuple(allowed))
+
+
+def readonly_mounts(data: dict, base: Path) -> tuple[MountConfig, ...]:
+    mounts_raw = data.get("readonly_mounts", [])
+    if not isinstance(mounts_raw, list):
+        raise ValueError("readonly_mounts must be a list")
+    mounts: list[MountConfig] = []
+    for index, item in enumerate(mounts_raw):
+        item = _mapping(item, f"readonly_mounts[{index}]")
+        _only(item, {"source", "target"}, f"readonly_mounts[{index}]")
+        target = _required_string(item, "target", f"readonly_mounts[{index}]")
+        if not target.startswith("/"):
+            raise ValueError(f"readonly_mounts[{index}].target must be absolute")
+        mounts.append(MountConfig(_path(item.get("source"), base,
+                                               f"readonly_mounts[{index}].source"), target))
+    return tuple(mounts)
 
 
 def load_config(path: Path) -> RunnerConfig:
@@ -176,27 +196,21 @@ def load_config(path: Path) -> RunnerConfig:
         options=dict(options),
     )
     grader_raw = _mapping(data.get("grader"), "grader")
-    _only(grader_raw, {"command", "lock", "cpu_weight"}, "grader")
+    _only(grader_raw, {"command", "lock", "cpu_weight", "t10_compiler_root"}, "grader")
     cpu_weight = grader_raw.get("cpu_weight")
     if cpu_weight is not None and (type(cpu_weight) is not int or not 1 <= cpu_weight <= 10000):
         raise ValueError("grader.cpu_weight must be an integer from 1 to 10000")
-    command = grader_raw.get("command")
-    if not isinstance(command, list) or not command or any(not isinstance(item, str) or not item for item in command):
-        raise ValueError("grader.command must be a nonempty argv list")
-    if not any("{task_id}" in item for item in command):
-        raise ValueError("grader.command must contain {task_id}")
-    mounts_raw = data.get("readonly_mounts", [])
-    if not isinstance(mounts_raw, list):
-        raise ValueError("readonly_mounts must be a list")
-    mounts: list[MountConfig] = []
-    for index, item in enumerate(mounts_raw):
-        item = _mapping(item, f"readonly_mounts[{index}]")
-        _only(item, {"source", "target"}, f"readonly_mounts[{index}]")
-        target = _required_string(item, "target", f"readonly_mounts[{index}]")
-        if not target.startswith("/"):
-            raise ValueError(f"readonly_mounts[{index}].target must be absolute")
-        mounts.append(MountConfig(_path(item.get("source"), base,
-                                               f"readonly_mounts[{index}].source"), target))
+    command = grader_raw.get("command", ())
+    if "command" in grader_raw:
+        if not isinstance(command, list) or not command or any(not isinstance(item, str) or not item for item in command):
+            raise ValueError("grader.command must be a nonempty argv list")
+        if not any("{task_id}" in item for item in command):
+            raise ValueError("grader.command must contain {task_id}")
+    compiler = grader_raw.get("t10_compiler_root")
+    if compiler is not None:
+        compiler = _path(compiler, base, "grader.t10_compiler_root")
+        if command:
+            raise ValueError("grader.t10_compiler_root applies only to the built-in grader")
     task_order = data.get("task_order")
     if task_order is not None:
         if not isinstance(task_order, list) or not task_order or any(
@@ -207,7 +221,14 @@ def load_config(path: Path) -> RunnerConfig:
         task_order = tuple(task_order)
     trial_root = _path(data.get("trial_root"), base, "trial_root")
     repo_root = _path(data.get("repo_root", "."), base, "repo_root")
-    private_root = _path(data.get("private_root"), base, "private_root")
+    temporary_private = data.get("private_root") is None
+    if temporary_private:
+        # A stable host-only path lets a restarted controller find an active CLI.
+        # The trial's TMPDIR may be inside the trial, so never stage logins there.
+        key = hashlib.sha256(os.fsencode(trial_root)).hexdigest()[:24]
+        private_root = Path("/tmp") / f"dicd-{os.getuid()}-{key}"
+    else:
+        private_root = _path(data["private_root"], base, "private_root")
     if trial_root.is_relative_to(repo_root) or repo_root.is_relative_to(trial_root):
         raise ValueError("trial_root and repo_root must not overlap")
     if private_root.is_relative_to(trial_root) or trial_root.is_relative_to(private_root):
@@ -219,7 +240,7 @@ def load_config(path: Path) -> RunnerConfig:
     if not isinstance(image, str) or not image or not isinstance(tool_path, str) or not tool_path:
         raise ValueError("image and tool_path must be nonempty strings")
     orfs = data.get("orfs_root")
-    language = data.get("task_language", "original")
+    language = data.get("task_language", "en")
     if language not in {"original", "en"}:
         raise ValueError("task_language must be original or en")
     proxy = data.get("proxy_url")
@@ -236,9 +257,10 @@ def load_config(path: Path) -> RunnerConfig:
         image=image,
         task_order=task_order,
         tool_path=tool_path,
-        readonly_mounts=tuple(mounts),
+        readonly_mounts=readonly_mounts(data, base),
         agent=agent,
-        grader=GraderConfig(tuple(command), _path(grader_raw.get("lock"), base, "grader.lock"), cpu_weight),
+        grader=GraderConfig(tuple(command), _path(grader_raw.get("lock"), base, "grader.lock"), cpu_weight, compiler),
         task_language=language,
         proxy_url=proxy,
+        temporary_private=temporary_private,
     )

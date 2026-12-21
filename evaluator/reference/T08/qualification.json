@@ -1,0 +1,12 @@
+{
+  "task_id": "T08",
+  "frozen_at_utc": "2026-10-08T10:40:21.622906+00:00",
+  "source_sha256": "3886697e2b4ab256de5853afbcf3fd7a4e805a2cafe4a748c67fc503abd2d5ad",
+  "functional_total_normalized": 50,
+  "functional_runs": 111,
+  "mapped_functional_runs": 111,
+  "stress_runs": 270,
+  "mapped_stress_runs": 270,
+  "original_freeze_manifest_sha256": "5455e2dfa5ab99830e08a423a8a074036d658107585d784887570ad72c24a74b",
+  "ppa_baseline_sha256": "e4ed0be52b6b7bbac7aab1c1a0e1c0c5ac9c7f86cd5dad033894f5b4cb7f5b2d"
+}

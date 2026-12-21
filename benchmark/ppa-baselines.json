@@ -710,12 +710,12 @@
             "vendor/lambdapdk_fakeram7/upstream/nldm/fakeram7_tdp_4096x32.lib": "2d7dc6e54dec2eae35db27a812d79a5d29faa5c2867c85a5fab9bbbdc037781a",
             "vendor/lambdapdk_fakeram7/upstream/lef/fakeram7_tdp_4096x32.lef": "f0795e22e0e7c464e197eef5423fbfbfb826c8528685d00dfd6fe8f1afd01127",
             "vendor/lambdapdk_fakeram7/sim/fakeram7_tdp_4096x32.v": "e9de7756dfa3a68c4cd055915a41eca4ace81f8a77715d3facb92f32341bcf2a",
-            "evaluator/fixtures/t11_mac/sram_libmap.txt": "45dd6f689a6f619db5fa1be9d4909161d76c55bae9e9bcb79526192edf114917",
-            "evaluator/fixtures/t11_mac/sram_map.v": "7b5baad56d0ae0c8face110065b7f4e7344a4d1b831dbe3aa95ddb465e8399e9",
-            "evaluator/fixtures/t11_mac/sram_stub.v": "ea181d3136fcd8f2039378da6158fa795630c6a17e954bada2ede87c11eb33a6",
-            "evaluator/t11_sram.py": "7ba31a7bfdf7941be3b25ee2f862e06037a9194c5ecdb79f059f31ec85c273a8"
+            "evaluator/physical/T08/sram_libmap.txt": "45dd6f689a6f619db5fa1be9d4909161d76c55bae9e9bcb79526192edf114917",
+            "evaluator/physical/T08/sram_map.v": "7b5baad56d0ae0c8face110065b7f4e7344a4d1b831dbe3aa95ddb465e8399e9",
+            "evaluator/physical/T08/sram_stub.v": "ea181d3136fcd8f2039378da6158fa795630c6a17e954bada2ede87c11eb33a6",
+            "evaluator/physical/T08/sram.py": "3cc57ba6b8dfe9f7a4d6cbc7cc332867de9a1915c7527b8f4b946d40a60653c8"
           },
-          "contract_sha256": "937fe4c8f528cd6bd9a00985276f4a829c271d1c630ee9ca4279b1ba4bdd5f08",
+          "contract_sha256": "edae8077e93778faa9e9ae304b358f7537554c81fc1338403a30ea6249d77dff",
           "corner_policy": {
             "setup_standard_cells": "WC",
             "hold_standard_cells": "WC",
@@ -1049,8 +1049,8 @@
       "qualification_status": "qualified_1ghz",
       "reference_id": "T10_v16",
       "precision": "exact-dot-v1",
-      "frozen_reference_path": "evaluator/reference/T10_v16",
-      "workload_sha256": "455db278312d5d8c30ee706216f5f446bca7f36aed42273bd172010c8f98cc2a",
+      "frozen_reference_path": "evaluator/reference/T10",
+      "workload_sha256": "5e3c392ace4ec80389ca3bc8471b5f516a95d5aab5b6f2a9ce8fdd2c049647e5",
       "workload_parameters": {
         "seed": 20260925,
         "case_count": 200,

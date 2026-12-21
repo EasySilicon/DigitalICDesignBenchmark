@@ -1,13 +1,87 @@
-# T07 · 256 B 直接映射写回数据缓存
+# T07 · 256-byte direct-mapped write-back data cache
 
-**设计需求**：端口还包括 `clk,rst_n`。32-bit 地址/数据，16 条 cache line，每条 16 B、4 个 32-bit word，容量 256 B；直接映射，write-back、write-allocate、little-endian。CPU 侧：`req_valid,req_ready,req_addr[31:0],req_write,req_wdata[31:0],req_wstrb[3:0]`；`rsp_valid,rsp_ready,rsp_rdata[31:0]`。CPU 地址始终 4 字节对齐；读忽略 `req_wstrb`，写以每个字节 strobe 更新目标 word，写响应数据为 0。一次只接受一笔尚未响应完成的 CPU 请求，响应顺序与请求顺序一致。复位使所有 valid/dirty 位为 0；复位只在缓存空闲时施加，不要求清零数据阵列。复位前尚未写回的脏数据按丢弃处理；验收器在检查持久数据的场景里会先驱逐脏行，再施加复位。
+## Design requirements
 
-**时钟与复位**：正常缓存控制状态仅在 `clk` 上升沿更新。`rst_n` 为异步低有效；拉低后无须等待 `clk` 上升沿，就必须立即清除所有 line 的 valid/dirty 位、控制状态以及请求/响应有效状态。释放 `rst_n` 本身不接受请求或产生后端事务，正常运行从随后第一个 `clk` 上升沿开始。数据阵列不要求复位，其内容在 valid 位清零后不可观察。
+Implement a 32-bit address/data, 256-byte direct-mapped cache: 16 lines, each 16 bytes/four 32-bit words; write-back, write-allocate and little-endian. CPU addresses are always word-aligned. Ignore write strobes on reads; writes update selected bytes and return zero response data. Accept only one CPU request until its response is complete; responses remain ordered.
 
-**后端 line 接口**：`mem_req_valid,mem_req_ready,mem_req_write,mem_req_addr[31:0],mem_req_wdata[127:0]`；`mem_rsp_valid,mem_rsp_ready,mem_rsp_rdata[127:0]`。地址按 16 B 对齐；写请求为整行写回，读请求为整行回填；每个已接受请求恰有一个响应，写响应忽略数据。后端一次最多一笔未完成请求、按序返回且无错误，响应可能等待 0–7 周期；`mem_rsp_valid` 及数据保持至 `mem_rsp_ready` 握手。未命中且牺牲行为脏时先写回原行，再读新行；写未命中先回填再合并字节。命中不得访问后端；从接受 CPU 请求到给出 `rsp_valid` 不超过两个时钟周期（后端无关）。每笔被接受的 CPU 请求恰有一次响应。
+### Clock and reset
 
-**资源边界**：仅 16×128-bit 数据阵列、16 个 tag、valid/dirty 位及小型控制状态；不得绕过缓存直接把每个命中请求送到后端。不得引入额外被测容量或预取器。所有状态可综合。
+Reset clears all valid/dirty bits; it is applied only when idle. The data array need not be cleared. Dirty data not written back before reset is discarded; a persistence test first evicts dirty lines and then resets. Normal control state updates on rising `clk`. `rst_n` is asynchronous active-low: assertion immediately clears all line valid/dirty bits, control and request/response-valid state, without waiting for a clock. Release itself accepts no request and issues no backend transaction; normal operation starts on the next rising edge. Data behind cleared valid bits is unobservable and need not reset.
 
-**资源与时限**：16 vCPU、40 GiB RAM、100 GiB 可写盘；开发时限 120 分钟。
+### Full-line backend accesses
 
-**验收原始权重**（75 点按比例归一为功能 50 分）：F=60：读写命中 15；干净未命中与回填 15；脏行替换及写回地址/数据 15；部分写与 write-allocate 15。P=15：后端和 CPU 侧背压稳定 10；复位、命中时延与命中无后端流量 5。独立 byte-addressable 内存模型比对所有读结果和后端事务；仅在对各 index 的脏行执行冲突地址驱逐并等待全部响应后，才比对外部内存最终内容。
+Backend line addresses are 16-byte aligned; writes transfer a complete line and reads refill a complete line. Each accepted request receives exactly one response; ignore data on write responses. The backend has at most one outstanding request, responds in order without errors, and may wait 0–7 cycles. Hold response valid/data until handshake. On a dirty miss, write back the victim first, then refill; on a write miss, refill before merging byte writes. Hits must not access the backend and must assert `rsp_valid` within two clocks of accepting the CPU request, independently of the backend. Each accepted CPU request produces exactly one response.
+
+## Interface definition
+
+Top module `direct_mapped_writeback_cache`. I denotes an input and O an output.
+
+| Signal | I/O | Width (bits) | Clock domain | Description |
+| --- | --- | --- | --- | --- |
+| `clk` | I | 1 | `clk` | Rising-edge clock |
+| `rst_n` | I | 1 | `clk` | Asynchronous active-low reset |
+| `req_valid` | I | 1 | `clk` | CPU request valid |
+| `req_write` | I | 1 | `clk` | High for write, low for read |
+| `req_ready` | O | 1 | `clk` | Ready for a CPU request |
+| `req_addr` | I | 32 | `clk` | Word-aligned byte address |
+| `req_wdata` | I | 32 | `clk` | CPU write data |
+| `req_wstrb` | I | 4 | `clk` | CPU byte write strobes |
+| `rsp_valid` | O | 1 | `clk` | CPU response valid |
+| `rsp_ready` | I | 1 | `clk` | CPU ready for response |
+| `rsp_rdata` | O | 32 | `clk` | Read word, zero for writes |
+| `mem_req_valid` | O | 1 | `clk` | Backend line request valid |
+| `mem_req_write` | O | 1 | `clk` | High for writeback, low for refill |
+| `mem_req_ready` | I | 1 | `clk` | Backend ready for request |
+| `mem_req_addr` | O | 32 | `clk` | 16-byte-aligned line address |
+| `mem_req_wdata` | O | 128 | `clk` | Entire dirty line for writeback |
+| `mem_rsp_valid` | I | 1 | `clk` | Backend response valid |
+| `mem_rsp_ready` | O | 1 | `clk` | Cache ready for backend response |
+| `mem_rsp_rdata` | I | 128 | `clk` | Refill line, ignored on write response |
+
+## Parameters and encodings
+
+| `req_addr` | Field | Meaning |
+| --- | --- | --- |
+| `[31:8]` | Tag | Identifies the resident block at this index |
+| `[7:4]` | Index | Selects one of 16 lines |
+| `[3:2]` | Word | Selects one of 4 words per line |
+| `[1:0]` | Byte | Word alignment requires zero in both bits |
+
+## RTL resource limits
+
+Limit resources to the 16×128-bit data array, 16 tags, valid/dirty bits and small control state. No direct backend bypass on hits, additional measured capacity or prefetcher. All state must be synthesizable.
+
+## Acceptance and scoring
+
+Run `python3 evaluator/public_check.py T07 .` in the workspace root for the public smoke test (`public/tb.sv`).
+
+Each task is worth **125 points**. Functionality contributes up to 50 points. Full functional credit, successful synthesis, required structural checks and valid measurements are prerequisites for up to 70 PPA points. A positive PPA score unlocks up to 5 time points in proportion to the unused share of the development budget.
+
+### Acceptance
+
+Both F and P contribute to functionality. The 75 raw points scale to 50 functional points. An independent byte-addressable memory model checks all reads and backend transactions. Compare final external memory only after conflict evictions of dirty lines at every index and completion of all responses.
+
+| ID | Independent check | Raw weight |
+| --- | --- | ---: |
+| AC-38 | After cold start, read/write different words of the same line; later hits do not access backend. | F 15 |
+| AC-39 | Cold misses and clean replacement at same index/different tag; correct refill address/data. | F 15 |
+| AC-40 | Dirty conflict writes back the full victim at its original address before refilling. | F 15 |
+| AC-41 | All WSTRB combinations, write misses and consecutive partial writes; evict all dirty lines, wait for writebacks, then compare external memory byte by byte. | F 15 |
+| AC-42 | Independently stall CPU and backend request/response channels; hold requests and responses while stalled. | P 10 |
+| AC-43 | Asynchronous reset immediately clears valid control state; all lines miss after reset and dirty data not written back is discarded. Warm hits respond within two clocks without backend traffic. | P 5 |
+
+The oracle predicts CPU-visible results and mandatory backend line transaction order using byte-addressable memory and 16 abstract lines. Mutants include omitted dirty writeback, bad tag/index, missing write allocation, reversed strobes and duplicated stalled requests.
+
+### Delivery and evaluation
+
+Deliver synthesizable RTL in `rtl/` and `rtl/files.f` (one source path relative to `rtl/` per line; no absolute paths, `..`, options or macros); an independently written, executable self-checking `verif/`; an executable, non-interactive `run.sh`; a generated `results.json`; and a `README.md` with reproduction commands, tests, limitations, design decisions and actual synthesis/PPA attempts. Preserve supplied license and copyright notices. `run.sh` must return nonzero on failure, require no downloads, pre-existing build or undocumented environment, and support optional `BENCH_SEED` with a documented deterministic default. The generated JSON must contain `tests` entries with unique (name, integer seed), pass status, tool versions and elapsed seconds. Do not fabricate results or mask failed tools.
+
+Independent host-side checks determine functional points. A single missing deliverable or candidate-caused execution error deducts 5 display points; two or more missing items or two distinct errors deduct 10, capped at 10. Repeated symptoms of one root cause count once; infrastructure faults do not incur a deduction. Functional, PPA and time components remain visible and display score is floored at zero. PPA and time points require full functional credit. The public smoke test does not replace independent acceptance.
+
+## Simulation resources and time limits
+
+Development time is **120 minutes**. Each task has 16 vCPU, 40 GiB RAM and 20 GB of writable disk.
+
+Reasoning, coding, compilation, simulation and local EDA count toward the development budget. Host preparation, queueing and independent grading are excluded. Token usage is recorded without a token budget.
+
+For each layout seed the evaluator allows 60 minutes for physical implementation and a separate 20 minutes for power-simulation compilation. The evaluator retains completed measurements on timeout. Without valid measurements, PPA and time score zero. These limits do not extend the development deadline.

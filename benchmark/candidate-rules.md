@@ -1,9 +1,12 @@
 # Candidate rules and delivery contract
 
-评测方物理实现每个布局种子限时：T01–T09 为 60 分钟，T10 为 120 分钟。超时后按已有有效完整测量判分；无有效结果则 PPA 分和时间分计零。该时限不替代模型的任务开发时限，详见[物理评估规则](physical-runtime-policy.md)。
+Host physical implementation has a cumulative per-seed limit of 60 minutes
+for T01–T09 and 120 minutes for T10. Timeouts retain valid completed
+measurements. Without valid measurements, PPA and time score zero.
+These limits do not extend the development deadline.
 
-This workspace contains one assigned task only. Read its task.md and
-acceptance.md completely. They define the fixed top-level ports, legal inputs,
+This workspace contains one assigned task only. Read its entire `task.md`,
+including acceptance and scoring. It defines the fixed top-level ports, legal inputs,
 reset/clock behavior, resource constraints, time budget and scoring status.
 Task-specific requirements override this generic delivery contract.
 
@@ -33,7 +36,9 @@ available. Use one model session; do not delegate work to other model Agents.
 
 ## Resources
 
-The suite allocation is 16 vCPU, 40 GiB RAM and 100 GiB writable disk.
+Each task has 16 vCPU, 40 GiB RAM and 20 GB of writable disk (20,000,000,000 bytes).
+The limit covers the workspace, agent home, temporary files and private session
+state. Read-only tools and host grading outputs are excluded.
 The RAM ceiling limits actual memory, not virtual address space.
 Token usage is recorded only. There is no token budget, and cumulative token
 usage must not terminate a run.
@@ -75,22 +80,28 @@ exploration and candidate retries all count toward elapsed time. Preparation,
 host queueing and independent grading do not. Preserve the session; an
 interruption does not silently grant a fresh task budget.
 
-Functional points come from independent host-side checks, not self-reported
-results.json. Functional correctness and synthesizability are distinct checks.
+EDA timing includes compilation and simulation. Overlapping processes count
+once toward elapsed time. Report your actual synthesis and PPA attempts.
+Only the evaluator can award an official score.
+
+## Task scoring (125 points)
+
+| Component | Maximum | How you earn points |
+| --- | ---: | --- |
+| Functionality | 50 | The evaluator scores each group independently using the task's acceptance rules. You keep partial credit for passing groups. |
+| PPA | 70 | PPA requires full functional credit, successful synthesis, all required structural checks and valid physical measurements. |
+| Completion time | 5 | The time bonus requires a positive PPA score. It equals `5 × max(0, 1 − elapsed time / task time limit)`. |
+
+If you earn fewer than 50 functional points, both PPA and completion time
+score zero. The evaluator determines functionality independently of your
+self-reported results in `results.json`.
 For T09, the evaluator independently loads ELF programs and captures execution
 traces. The candidate follows the generic self-test delivery contract above.
-Do not claim an official benchmark score. If the task says its physical PPA
-baseline is pending, report honest synthesis/EDA attempts, not fabricated PPA
-points. EDA timing includes compilation and simulation; overlapping parent,
-child and parallel processes are combined as busy wall-time intervals.
 
-Infrastructure faults are investigated separately from candidate failures.
-Syntax, functional or synthesis failures attributable to the delivered RTL
-are candidate failures; a missing tool or evaluator defect is not. Independent
-functional groups retain their earned points. Delivery-contract violations incur
-an additional deduction capped at 10 points per task: one missing deliverable or
-one candidate-caused execution error costs 5 points; two or more missing
-deliverables, or two distinct delivery errors, cost 10 points.
-Repeated failures or downstream symptoms of one root cause count once.
-Infrastructure faults incur no deduction. Earned functional, PPA and time
-components remain intact; the display total is floored at zero.
+The evaluator deducts **5 points per missing deliverable or independent
+execution error** caused by your submission, capped at 10 points per task.
+Repeated failures from the same root cause count once. Infrastructure faults
+carry no deduction. An RTL functional or physical failure alone incurs no
+additional delivery deduction.
+
+`Task score = max(0, functionality + PPA + completion time − delivery deduction)`

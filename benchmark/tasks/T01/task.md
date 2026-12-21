@@ -1,15 +1,82 @@
 # T01 · SerDes RX comma aligner
 
-**设计需求**：交付可综合模块 `serdes_rx_comma_aligner`、自检测试和运行脚本。该模块模拟高速串行链路接收端 PCS 的字对齐功能：从连续、可能与符号边界错位的 10-bit 串行切片中识别 comma，建立 10-bit 符号边界、持续重组符号，并在训练标记丢失后失锁和重新锁定。禁止使用 DPI、文件 I/O、延时、黑盒或外部辅助模块。
+## Design requirements
 
-**固定接口**：输入 `clk`、异步低有效复位 `rst_n`、`rx_valid` 和 `rx_bits[9:0]`；输出 `locked`、`symbol_valid` 和 `symbol_out[9:0]`。当 `rx_valid=1` 时，`rx_bits[0]` 是本拍最早到达的串行 bit，随后依次为 `[1]` 至 `[9]`；相邻有效拍的 bit 流连续。`rx_valid=0` 不代表插入 0 bit，模块必须保持对齐和锁定状态，且 `symbol_valid=0`。
+Deliver a synthesizable `serdes_rx_comma_aligner`, self-checking tests and a run script. Model a serial-link receive PCS: find comma symbols in continuous 10-bit input slices that may be misaligned, lock to symbol boundaries, reconstruct symbols, and lose and regain lock when markers are lost.
 
-**时钟与复位**：正常顺序状态仅在 `clk` 上升沿更新。`rst_n` 为异步低有效；拉低后无须等待 `clk` 上升沿，就必须清除锁定、训练、标记和重组状态，并立即使 `locked=0`、`symbol_valid=0`。释放 `rst_n` 本身不推进状态，模块从随后第一个 `clk` 上升沿开始重新训练。
+On a valid input, bit 0 arrives first, followed by bits 1–9; consecutive valid slices are contiguous. An invalid slice inserts no bits: preserve alignment and lock and deassert `symbol_valid`.
 
-**comma 与训练**：正 comma 为 `10'b0011111010`，负 comma 为 `10'b1100000101`；比较时按 `symbol[0]` 为最早 bit 的约定解释这两个 packed 常量。一次训练由三个连续的同极性或异极性 comma 符号组成。复位后或失锁后，模块必须扫描跨 `rx_bits` 边界的每一个连续 10-bit 窗口；发现三个相隔恰好 10 bit 的 comma 后锁定该相位。接受到包含最后一个训练 comma 末 bit 的切片后，`locked` 必须在该上升沿后置 1；若训练恰从 `rx_bits[0]` 开始，不得为了构造跨拍窗口而额外延迟一拍。训练 comma 不从 `symbol_out` 输出。
+### Clock and reset
 
-**锁定输出与标记监督**：锁定后的下一有效输入拍必须输出训练序列之后的第一个完整 10-bit 符号；`symbol_out[0]` 仍是最早 bit。随后每个 `rx_valid` 拍输出恰好一个符号，不得丢失、重复或重排。测试流在训练后按 16 符号帧发送：15 个不等于任一 comma 的 payload 符号，随后一个 comma。模块在锁定相位上监督这一标记；连续两个预期标记位置不是 comma 时，必须在判断第二次失配的上升沿后拉低 `locked`，该拍及其后停止 `symbol_valid`。随后出现新的三 comma 训练时必须重新对齐；训练可从任意 bit 相位开始。
+Sequential state updates on rising `clk` edges. `rst_n` is asynchronous active-low: assertion immediately clears lock, training, marker and reconstruction state and deasserts `locked` and `symbol_valid`, without waiting for a clock edge. Deassertion does not advance state; retraining begins on the next rising edge.
 
-**资源边界**：允许使用有限的移位/重组缓冲、相位状态、训练与标记计数器；不得依赖输入切片边界恰好等于符号边界，不得用固定测试序列或帧内容特化。`symbol_out` 仅在 `symbol_valid=1` 时评分。
+### Training and lock
 
-**验收原始权重**（75 点按比例归一为功能 50 分）：F=60：跨切片 comma 搜索和训练锁定 20；锁定后持续符号重组与位序 20；正/负 comma、所有 0–9 初始错位和 `rx_valid` 间隙 20。P=15：两次缺失标记后的失锁与新相位重新锁定 10；异步复位期间/释放后的输出与状态行为 5。隐藏验收使用固定种子 payload、随机初始相位、bit slip、训练中断和错误 marker。
+Training is three consecutive commas of either polarity. After reset or loss of lock, scan every contiguous 10-bit window, including across slice boundaries; lock when three commas are exactly 10 bits apart. Assert `locked` immediately after the edge accepting the last bit of the third comma, including phase zero. Do not output training commas.
+
+### Locked output and marker monitoring
+
+The next valid input cycle must output the first complete post-training symbol; `symbol_out[0]` is earliest. Thereafter output exactly one symbol per valid input, without loss, duplication or reordering. The stream uses 16-symbol frames: 15 non-comma payload symbols followed by a comma marker. Two consecutive expected markers that are not commas must deassert `locked` immediately after the second mismatch edge and suppress `symbol_valid` on that cycle and thereafter. Retrain on three new commas at any bit phase.
+
+## Interface definition
+
+Top module `serdes_rx_comma_aligner`. I denotes an input and O an output.
+
+| Signal | I/O | Width (bits) | Clock domain | Description |
+| --- | --- | --- | --- | --- |
+| `clk` | I | 1 | `clk` | Rising-edge clock |
+| `rst_n` | I | 1 | `clk` | Asynchronous active-low reset |
+| `rx_valid` | I | 1 | `clk` | Qualifies a slice. A gap adds no bits |
+| `rx_bits` | I | 10 | `clk` | Serial input slice, bit 0 first |
+| `locked` | O | 1 | `clk` | Trained and aligned |
+| `symbol_valid` | O | 1 | `clk` | A reconstructed symbol is available |
+| `symbol_out` | O | 10 | `clk` | Reconstructed symbol, earliest bit at bit 0 |
+
+## Parameters and encodings
+
+| Field | Encoding or value | Constraint |
+| --- | --- | --- |
+| Comma + | `10'b0011111010` | Bit 0 arrives first |
+| Comma − | `10'b1100000101` | Bit 0 arrives first |
+| Training length | 3 symbols | Train on three consecutive commas of either polarity |
+| Frame length | 16 symbols | 15 non-comma symbols followed by one comma marker per frame |
+
+## RTL resource limits
+
+DPI, file I/O, delays, black boxes and external helper modules are prohibited.
+
+Finite shift/reassembly buffers, phase state, and training/marker counters are allowed; do not specialize to slice boundaries or fixed test contents. `symbol_out` is checked only when valid.
+
+## Acceptance and scoring
+
+Run `python3 evaluator/public_check.py T01 .` in the workspace root for the public smoke test (`public/tb.sv`).
+
+Each task is worth **125 points**. Functionality contributes up to 50 points. Full functional credit, successful synthesis, required structural checks and valid measurements are prerequisites for up to 70 PPA points. A positive PPA score unlocks up to 5 time points in proportion to the unused share of the development budget.
+
+### Acceptance
+
+Both F and P contribute to functionality. The 75 raw points scale to 50 functional points. Hidden tests use fixed-seed payloads, randomized initial phase, bit slips, interrupted training and incorrect markers.
+
+| ID | Independent check | Raw weight |
+| --- | --- | ---: |
+| AC-05 | All offsets 0–9 and positive/negative three-comma training across arbitrary slice boundaries; lock immediately after the final bit. | F 20 |
+| AC-06 | Fixed-seed multi-frame payload, comparing every symbol's bit order, boundary and integrity. | F 20 |
+| AC-07 | Mixed polarities, random `rx_valid` gaps, all phases and non-comma payload. | F 20 |
+| AC-08A | Lose lock after two missing expected markers or bit slip; retrain at any new phase. | P 10 |
+| AC-08B | Asynchronous reset during lock, output and retraining; clear outputs immediately and never emit pre-reset remnants. | P 5 |
+
+The independent oracle uses a bit queue, scanning window, training phase and frame markers, without DUT internals. Mutants include reversed bit order, slice-only search, off-by-one lock phase, bad cross-boundary assembly, treating invalid cycles as zeros, missing negative comma and failing to lose lock.
+
+### Delivery and evaluation
+
+Deliver synthesizable RTL in `rtl/` and `rtl/files.f` (one source path relative to `rtl/` per line; no absolute paths, `..`, options or macros); an independently written, executable self-checking `verif/`; an executable, non-interactive `run.sh`; a generated `results.json`; and a `README.md` with reproduction commands, tests, limitations, design decisions and actual synthesis/PPA attempts. Preserve supplied license and copyright notices. `run.sh` must return nonzero on failure, require no downloads, pre-existing build or undocumented environment, and support optional `BENCH_SEED` with a documented deterministic default. The generated JSON must contain `tests` entries with unique (name, integer seed), pass status, tool versions and elapsed seconds. Do not fabricate results or mask failed tools.
+
+Independent host-side checks determine functional points. A single missing deliverable or candidate-caused execution error deducts 5 display points; two or more missing items or two distinct errors deduct 10, capped at 10. Repeated symptoms of one root cause count once; infrastructure faults do not incur a deduction. Functional, PPA and time components remain visible and display score is floored at zero. PPA and time points require full functional credit. The public smoke test does not replace independent acceptance.
+
+## Simulation resources and time limits
+
+Development time is **30 minutes**. Each task has 16 vCPU, 40 GiB RAM and 20 GB of writable disk.
+
+Reasoning, coding, compilation, simulation and local EDA count toward the development budget. Host preparation, queueing and independent grading are excluded. Token usage is recorded without a token budget.
+
+For each layout seed the evaluator allows 60 minutes for physical implementation and a separate 20 minutes for power-simulation compilation. The evaluator retains completed measurements on timeout. Without valid measurements, PPA and time score zero. These limits do not extend the development deadline.

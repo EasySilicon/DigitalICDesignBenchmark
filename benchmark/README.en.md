@@ -2,18 +2,18 @@
 
 [中文](README.md)
 
-This directory defines ten digital IC engineering tasks and their public evaluation contract: synthesizable RTL, self-checking verification, PPA exploration and reproducible delivery. Results prioritize functionality, PPA and completion time. See the [project overview](../README.en.md) for motivation and capability coverage.
+This directory defines ten digital IC engineering tasks and their public evaluation contract: synthesizable RTL, self-checking verification, PPA exploration and reproducible delivery. Results prioritize functionality, PPA and completion time. See the [project overview](../README.md) for motivation and capability coverage.
 
-The current suite is `ic-delivery-rtl-v0.3`, still a pre-release suite. Reference baselines exist for all ten tasks; T10 measures one PE. Historical pilot results are in [results](../results/README.md).
+The current suite is `ic-delivery-rtl-v0.3`, still a pre-release suite. All ten tasks have reference baselines. T10 measures whole-design area and energy and timing within one PE. Historical pilot results are in [results](../results/README.md).
 
 ## Entry points
 
 | Subject | Authoritative source |
 | --- | --- |
-| Task behavior, interfaces, legal inputs and acceptance | Each task's `task.md`, `task.yaml` and `acceptance.md` |
-| Development budgets, resources and task weights | [manifest.yaml](manifest.yaml) |
-| Delivery and deductions | [candidate-rules.md](candidate-rules.md), [delivery-policy.md](delivery-policy.md) |
-| Scoring | [score_rules.json](../evaluator/score_rules.json), [score_run.py](../evaluator/score_run.py) and current budget wrappers |
+| Task behavior, interfaces, legal inputs and acceptance | `task.md` in English and `task.zh-CN.md` in Chinese. |
+| Task inventory, development budgets and resources | [manifest.yaml](manifest.yaml) |
+| Delivery and deductions | [candidate-rules.md](candidate-rules.md), [Delivery deductions](scoring-policy.md#delivery-contract-deductions) |
+| Scoring and task weights | [score_rules.json](../evaluator/common/score_rules.json), [evaluator/common/scoring.py](../evaluator/common/scoring.py) |
 | Reference PPA values | [ppa-baselines.json](ppa-baselines.json) |
 | Running the suite | [Runner](runner/README.en.md), [environment setup](../env/README.en.md), [source lock](sources.lock.yaml) |
 
@@ -23,16 +23,16 @@ Task-specific requirements override shared rules. Public smoke checks demonstrat
 
 | ID | Specification | Acceptance | Development limit | Display weight |
 | --- | --- | --- | ---: | ---: |
-| T01 | [SerDes RX comma aligner](tasks/T01/task.md) | [T01](tasks/T01/acceptance.md) | 30 min | 3% |
-| T02 | [Synchronous FIFO](tasks/T02/task.md) | [T02](tasks/T02/acceptance.md) | 60 min | 3% |
-| T03 | [APB4 timer](tasks/T03/task.md) | [T03](tasks/T03/acceptance.md) | 90 min | 6% |
-| T04 | [Round-robin arbiter](tasks/T04/task.md) | [T04](tasks/T04/acceptance.md) | 90 min | 6% |
-| T05 | [Asynchronous FIFO](tasks/T05/task.md) | [T05](tasks/T05/acceptance.md) | 120 min | 6% |
-| T06 | [AXI4-Lite/APB4 bridge](tasks/T06/task.md) | [T06](tasks/T06/acceptance.md) | 120 min | 10% |
-| T07 | [Direct-mapped write-back cache](tasks/T07/task.md) | [T07](tasks/T07/acceptance.md) | 120 min | 10% |
-| T08 | [1GbE MAC repair and VLAN admission](tasks/T08/task.md) | [T08](tasks/T08/acceptance.md) | 120 min | 11% |
-| T09 | [RV32I five-stage CPU](tasks/T09/task.md) | [T09](tasks/T09/acceptance.md) | 120 min | 20% |
-| T10 | [Multi-precision systolic matrix multiplication](tasks/T10/task.md) | [T10](tasks/T10/acceptance.md) | 240 min | 25% |
+| T01 | [SerDes RX comma aligner](tasks/T01/task.md) | [T01](tasks/T01/task.md#acceptance-and-scoring) | 30 min | 3% |
+| T02 | [Synchronous FIFO](tasks/T02/task.md) | [T02](tasks/T02/task.md#acceptance-and-scoring) | 60 min | 3% |
+| T03 | [APB4 timer](tasks/T03/task.md) | [T03](tasks/T03/task.md#acceptance-and-scoring) | 90 min | 6% |
+| T04 | [Round-robin arbiter](tasks/T04/task.md) | [T04](tasks/T04/task.md#acceptance-and-scoring) | 90 min | 6% |
+| T05 | [Asynchronous FIFO](tasks/T05/task.md) | [T05](tasks/T05/task.md#acceptance-and-scoring) | 120 min | 6% |
+| T06 | [AXI4-Lite/APB4 bridge](tasks/T06/task.md) | [T06](tasks/T06/task.md#acceptance-and-scoring) | 120 min | 10% |
+| T07 | [Direct-mapped write-back cache](tasks/T07/task.md) | [T07](tasks/T07/task.md#acceptance-and-scoring) | 120 min | 10% |
+| T08 | [1GbE MAC repair and VLAN admission](tasks/T08/task.md) | [T08](tasks/T08/task.md#acceptance-and-scoring) | 120 min | 11% |
+| T09 | [RV32I five-stage CPU](tasks/T09/task.md) | [T09](tasks/T09/task.md#acceptance-and-scoring) | 120 min | 20% |
+| T10 | [Multi-precision systolic matrix multiplication](tasks/T10/task.md) | [T10](tasks/T10/task.md#acceptance-and-scoring) | 240 min | 25% |
 
 Top modules, ports, parameters, clock/reset and handshake semantics come from the task cards. Internal module organization and verification frameworks may vary. T01–T07, T09 and T10 use asynchronous active-low reset; T08 uses per-domain asynchronous active-high reset. A ready/valid transfer is accepted on the relevant rising edge when both are high; the sender holds valid and payload while stalled. Task cards define exceptions.
 
@@ -40,9 +40,9 @@ Top modules, ports, parameters, clock/reset and handshake semantics come from th
 
 The evaluator drives and observes the specified DUT ports with independent stimulus and expected results. It does not use candidate `run.sh` or self-reported PASS as the RTL oracle. Candidate self-tests, public smoke and independent acceptance are separate checks.
 
-Failures retain points from independently passing groups under the [scoring map](../evaluator/score_rules.json). T05 includes CDC structure checks; T10 includes the full 256-PE mesh, local accumulation, resource and sustained-throughput checks. A passing single PE does not qualify the full DUT. V1 T10 retains strict numerical precision; an MMA-inspired diagnostic profile does not replace official acceptance.
+Failures retain points from independently passing groups under the [scoring map](../evaluator/common/score_rules.json). T05 includes CDC structure checks; T10 includes the full 256-PE mesh, local accumulation, resource and sustained-throughput checks. A passing single PE does not qualify the full DUT. V1 T10 uses the strict `exact-dot-v1` numerical rules.
 
-Executable entry points are documented in [evaluator](../evaluator/README.en.md). See [T09 acceptance](tasks/T09/acceptance.md) and the [NPU plan](npu-validation.md) for task-specific requirements.
+Executable entry points are documented in [evaluator](../evaluator/README.en.md). See [T09 acceptance](tasks/T09/task.md#acceptance-and-scoring) and [T10 acceptance](tasks/T10/task.md#acceptance-and-scoring) for task-specific requirements. The [T10 evaluation guide](../evaluator/tasks/T10/README.md) covers regression tests and physical measurements.
 
 ## Delivery
 
@@ -60,12 +60,12 @@ Honest failed or non-improving PPA attempts are acceptable exploration records. 
 
 ## Evaluation and ranking
 
-The allocation is 16 vCPU, 40 GiB RAM and 100 GiB writable disk, without a GPU. Token usage is recorded without a cumulative cap. Reasoning, builds, simulation, EDA and retries count toward development time; host preparation, queueing and post-submission grading do not.
+The allocation is 16 vCPU, 40 GiB RAM and 20 GB writable disk, without a GPU. Token usage is recorded without a cumulative cap. Reasoning, builds, simulation, EDA and retries count toward development time; host preparation, queueing and post-submission grading do not.
 
 Use [benchmark.runner](runner/README.en.md) with fresh per-task sessions and workspaces, keeping candidate materials separate from host judges. Record model, effort, language, Skills, tools and collaboration settings; interpret differing conditions separately. The preparer copies only the assigned task's public inputs:
 
 ```bash
-python3 benchmark/prepare_trial.py T03 /path/to/empty/T03 --language en
+python3 benchmark/runner/prepare_trial.py T03 /path/to/empty/T03 --language en
 ```
 
 | Component | Maximum | Condition |
@@ -76,7 +76,7 @@ python3 benchmark/prepare_trial.py T03 /path/to/empty/T03 --language en
 
 T08/T10 use their frozen proportional group rules; T09 has a dedicated cycle rubric. Other tasks follow their own full/half/zero and safety gates. Missing or invalid grading inputs are errors, not passes.
 
-Delivery deductions are capped at 10 points per task under [delivery-policy.md](delivery-policy.md). `Display = max(0, functionality + PPA + time − delivery deduction)`. The suite display uses fixed task weights without renormalizing missing components.
+Delivery deductions are capped at 10 points per task under [Delivery deductions](scoring-policy.md#delivery-contract-deductions). `Display = max(0, functionality + PPA + time − delivery deduction)`. The suite display uses fixed task weights without renormalizing missing components.
 
 Single-task ordering compares functionality, PPA bucket and completion time, with a 1.25-point bucket width. Suite ordering compares full-pass task count, functional sum, PPA bucket sum over full-pass tasks, then the sum of their `t/T_max`. Display totals do not replace this ordering.
 
@@ -122,7 +122,7 @@ Count operations from accepted port transactions, output events or CPU retiremen
 
 Area includes actual logic, registers, buffers, clock cells and required macros. Power comes from the corresponding routed netlist, parasitics and fixed self-checking activity workload. `Energy = average power × measurement duration / useful operations`; source/netlist line counts or different workloads cannot substitute for measurements.
 
-Use median area, delay and energy across layout seeds, worst setup/hold slack and maximum DRC count. Retained valid seeds and physical timeouts follow the [physical policy](physical-runtime-policy.md); power-simulation compilation has a separate 20-minute T01–T09 or 40-minute T10 limit per seed under the [budget policy](power-compile-policy.md).
+Use median area, delay and energy across layout seeds, worst setup/hold slack and maximum DRC count. Retained valid seeds and physical timeouts follow the [physical policy](scoring-policy.md#物理评估时限与超时判分); power-simulation compilation has a separate 20-minute T01–T09 or 40-minute T10 limit per seed under the [budget policy](scoring-policy.md#所有题目的功耗仿真编译时限).
 
 For worst setup/hold slack `S/H`, with time in ns:
 
@@ -134,7 +134,7 @@ P_base  = min(70, 35 × R(A_ref/A)^0.35 × R(D_ref/D_eff)^0.35 × R(E_ref/E)^0.3
 PPA     = P_base × (T/D_setup)^4 × (0.5 if any DRC violations, otherwise 1)
 ```
 
-The reference receives 35/70. Candidate negative slack is penalized continuously and DRC halves the result. Valid complete measurements, activity annotation and provenance remain mandatory. Current candidates use budget wrappers; frozen legacy entry points are for historical baseline replay only. See the [current entry points](power-compile-policy.md).
+The reference receives 35/70. Candidate negative slack is penalized continuously and DRC halves the result. Valid complete measurements, activity annotation and provenance remain mandatory. See the [current entry points](scoring-policy.md#所有题目的功耗仿真编译时限).
 
 ## Domain and difficulty coverage
 

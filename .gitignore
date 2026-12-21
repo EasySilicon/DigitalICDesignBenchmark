@@ -11,7 +11,7 @@ logs/
 /archived/
 # Locally generated model-evaluation articles are not release artifacts.
 /articles/
-# Local-only T10 reference-RTL iteration notes; release criteria live in tasks/T10/acceptance.md.
+# Local-only T10 reference-RTL iteration notes; release criteria live in tasks/T10/task.md.
 benchmark/npu-quality-gates.md
 
 # Publish final result records and compact summaries only.

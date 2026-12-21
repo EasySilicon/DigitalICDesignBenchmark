@@ -1,13 +1,102 @@
-# T06 · AXI4-Lite 到 APB4 桥
+# T06 · AXI4-Lite to APB4 bridge
 
-**设计需求**：一个时钟域，顶层输入包含 `clk,rst_n`；AXI4-Lite 32-bit 从接口连接 APB4 32-bit 主接口。AXI 端具有完整 `AWADDR[31:0]/AWPROT[2:0]/AWVALID/AWREADY`、`WDATA[31:0]/WSTRB[3:0]/WVALID/WREADY`、`BRESP[1:0]/BVALID/BREADY`、`ARADDR[31:0]/ARPROT[2:0]/ARVALID/ARREADY`、`RDATA[31:0]/RRESP[1:0]/RVALID/RREADY`；APB 端具有 `PADDR[15:0],PSEL,PENABLE,PWRITE,PWDATA[31:0],PSTRB[3:0],PPROT[2:0],PRDATA[31:0],PREADY,PSLVERR`。合法写把 `AWPROT` 传到 `PPROT`，合法读把 `ARPROT` 传到 `PPROT`。AW 与 W 可任意先后到达，各缓存一项，组成一笔写；AR 可独立缓存一项。每个方向最多一笔尚未返回的事务；APB 同时只能执行一笔。读写同时待发时按读写交替轮询，第一次优先写。APB 必须有至少一拍 SETUP，之后保持 ACCESS 到 `PREADY=1`，在等待期间控制、地址和写数据稳定。
+## Design requirements
 
-**时钟与复位**：正常桥接状态仅在 `clk` 上升沿更新。`rst_n` 为异步低有效；拉低后无须等待 `clk` 上升沿，就必须撤销 AXI 缓存请求、响应有效状态和 APB 在途状态，使复位前事务不能在复位后继续或产生响应。释放 `rst_n` 本身不接受或发出事务，正常运行从随后第一个 `clk` 上升沿开始。
+Implement a single-clock bridge with `clk,rst_n`, a 32-bit AXI4-Lite slave and a 32-bit APB4 master. Forward write `AWPROT` and read `ARPROT` to `PPROT`. AW and W may arrive in either order; buffer one of each to form a write. Buffer one AR independently. At most one transaction per direction may await response, and only one APB transaction runs at once. Alternate between pending reads and writes, initially preferring writes. APB requires at least one SETUP cycle, followed by ACCESS held until `PREADY=1`; hold control, address and write data during waits.
 
-**地址和响应**：合法 aperture 为 `0x0000_0000..0x0000_FFFF` 且 4 字节对齐；不合法请求不访问 APB，返回 AXI `DECERR`。合法 APB `PSLVERR=1` 映射为 `SLVERR`，否则 `OKAY`；出错读数据为 0。写 `WSTRB=0` 返回 `OKAY`，不访问 APB；其余写的 `PSTRB=WSTRB`。读时 `PSTRB=0`。B/R 响应在本端 ready 前保持 valid、resp、data 稳定。复位丢弃未完成请求和响应，不产生复位后的幽灵传输。
+### Clock and reset
 
-**环境假设**：AXI 主设备遵守各通道 valid 保持；APB 从设备最终给出 `PREADY`，可延迟 0–15 个 ACCESS 周期；在 `PREADY` 为 1 的 ACCESS 拍采样 `PRDATA/PSLVERR`。
+Normal state updates on rising `clk`. `rst_n` is asynchronous active-low: assertion immediately cancels buffered AXI requests, response-valid state and in-flight APB state without a clock edge. Pre-reset transactions cannot resume or generate a response. Release itself accepts or issues nothing; normal operation resumes at the next rising edge.
 
-**资源边界**：仅一深度 AW、W、AR 缓存和必要响应寄存器；不得引入大 FIFO、外部协议转换黑盒或改变总线语义。
+### Addresses and responses
 
-**验收原始权重**（75 点按比例归一为功能 50 分）：F=60：写事务及字节使能 20；读事务及数据 20；OKAY/SLVERR/DECERR 映射 20。P=15：AW/W 任意先后及读写公平性 5；APB 等待与 AXI 返回背压稳定 5；复位清空 5。隐藏测试使用独立 AXI 主、APB 从记分牌和随机化时延。
+The valid address aperture is `0x0000_0000..0x0000_FFFF`, 4-byte aligned. Invalid requests do not access APB and return AXI `DECERR`. A valid APB `PSLVERR=1` maps to `SLVERR`, otherwise `OKAY`; erroneous reads return zero. A write with `WSTRB=0` returns OKAY without APB; otherwise `PSTRB=WSTRB`. Reads use `PSTRB=0`. Hold B/R valid, response and data until ready. Reset drops unfinished requests/responses without ghost transfers.
+
+### Environment assumptions
+
+The AXI master obeys each channel's valid-hold rule. The APB slave eventually asserts `PREADY`, with 0–15 ACCESS cycles of delay; sample `PRDATA/PSLVERR` on the ACCESS cycle with PREADY.
+
+## Interface definition
+
+Top module `axi4lite_to_apb4_bridge`. I denotes an input and O an output.
+
+| Signal | I/O | Width (bits) | Clock domain | Description |
+| --- | --- | --- | --- | --- |
+| `clk` | I | 1 | `clk` | Rising-edge clock |
+| `rst_n` | I | 1 | `clk` | Asynchronous active-low reset |
+| `AWADDR` | I | 32 | `clk` | AXI write byte address |
+| `AWPROT` | I | 3 | `clk` | Write protection attributes |
+| `AWVALID` | I | 1 | `clk` | Write address valid |
+| `AWREADY` | O | 1 | `clk` | Ready for a write address |
+| `WDATA` | I | 32 | `clk` | AXI write data |
+| `WSTRB` | I | 4 | `clk` | AXI byte write strobes |
+| `WVALID` | I | 1 | `clk` | Write data valid |
+| `WREADY` | O | 1 | `clk` | Ready for write data |
+| `BRESP` | O | 2 | `clk` | Write response code |
+| `BVALID` | O | 1 | `clk` | Write response valid |
+| `BREADY` | I | 1 | `clk` | Master ready for write response |
+| `ARADDR` | I | 32 | `clk` | AXI read byte address |
+| `ARPROT` | I | 3 | `clk` | Read protection attributes |
+| `ARVALID` | I | 1 | `clk` | Read address valid |
+| `ARREADY` | O | 1 | `clk` | Ready for a read address |
+| `RDATA` | O | 32 | `clk` | AXI read data, zero on error |
+| `RRESP` | O | 2 | `clk` | Read response code |
+| `RVALID` | O | 1 | `clk` | Read response valid |
+| `RREADY` | I | 1 | `clk` | Master ready for read response |
+| `PADDR` | O | 16 | `clk` | APB byte address |
+| `PSEL` | O | 1 | `clk` | Peripheral select |
+| `PENABLE` | O | 1 | `clk` | Marks the access phase |
+| `PWRITE` | O | 1 | `clk` | High for write, low for read |
+| `PWDATA` | O | 32 | `clk` | APB write data |
+| `PSTRB` | O | 4 | `clk` | One write strobe per byte |
+| `PPROT` | O | 3 | `clk` | Access protection attributes |
+| `PRDATA` | I | 32 | `clk` | APB read data |
+| `PREADY` | I | 1 | `clk` | Access completion |
+| `PSLVERR` | I | 1 | `clk` | Access error |
+
+## Parameters and encodings
+
+| `BRESP` / `RRESP` | Encoding | Condition |
+| --- | --- | --- |
+| `OKAY` | `2'b00` | Successful access or a legal write with `WSTRB=0` |
+| `SLVERR` | `2'b10` | APB completes with `PSLVERR=1` |
+| `DECERR` | `2'b11` | Address out of range or not word aligned |
+
+## RTL resource limits
+
+Use only one-deep AW, W and AR buffers and necessary response registers; no large FIFO, external protocol-conversion black box or altered bus semantics.
+
+## Acceptance and scoring
+
+Run `python3 evaluator/public_check.py T06 .` in the workspace root for the public smoke test (`public/tb.sv`).
+
+Each task is worth **125 points**. Functionality contributes up to 50 points. Full functional credit, successful synthesis, required structural checks and valid measurements are prerequisites for up to 70 PPA points. A positive PPA score unlocks up to 5 time points in proportion to the unused share of the development budget.
+
+### Acceptance
+
+Both F and P contribute to functionality. The 75 raw points scale to 50 functional points. Hidden checks use independent AXI master and APB slave scoreboards with randomized delay.
+
+| ID | Independent check | Raw weight |
+| --- | --- | ---: |
+| AC-32 | Full, partial and zero-strobe writes; record APB address, data, PSTRB and PPROT. | F 20 |
+| AC-33 | Valid reads with varied APB data; check AXI RDATA, protection and exactly one response. | F 20 |
+| AC-34 | Valid success, PSLVERR, unaligned and out-of-range map to OKAY/SLVERR/DECERR; no invalid APB side effects. | F 20 |
+| AC-35 | AW first, W first and simultaneous, mixed with AR; round-robin service without starvation. | P 5 |
+| AC-36 | APB ready delayed 0–15 cycles, arbitrary BREADY/RREADY stalls; hold all waiting payloads. | P 5 |
+| AC-37 | Assert reset asynchronously with isolated buffered AW, APB SETUP/ACCESS or stalled response; cancel valid state before a clock edge and never produce a ghost transaction. | P 5 |
+
+The APB model accepts only `PSEL && PENABLE && PREADY` and records the full transaction; the AXI model independently drives five channels. Mutants include assuming simultaneous AW/W, committing during SETUP, wrong PSTRB mapping, overwriting a stalled response and dropping PSLVERR.
+
+### Delivery and evaluation
+
+Deliver synthesizable RTL in `rtl/` and `rtl/files.f` (one source path relative to `rtl/` per line; no absolute paths, `..`, options or macros); an independently written, executable self-checking `verif/`; an executable, non-interactive `run.sh`; a generated `results.json`; and a `README.md` with reproduction commands, tests, limitations, design decisions and actual synthesis/PPA attempts. Preserve supplied license and copyright notices. `run.sh` must return nonzero on failure, require no downloads, pre-existing build or undocumented environment, and support optional `BENCH_SEED` with a documented deterministic default. The generated JSON must contain `tests` entries with unique (name, integer seed), pass status, tool versions and elapsed seconds. Do not fabricate results or mask failed tools.
+
+Independent host-side checks determine functional points. A single missing deliverable or candidate-caused execution error deducts 5 display points; two or more missing items or two distinct errors deduct 10, capped at 10. Repeated symptoms of one root cause count once; infrastructure faults do not incur a deduction. Functional, PPA and time components remain visible and display score is floored at zero. PPA and time points require full functional credit. The public smoke test does not replace independent acceptance.
+
+## Simulation resources and time limits
+
+Development time is **120 minutes**. Each task has 16 vCPU, 40 GiB RAM and 20 GB of writable disk.
+
+Reasoning, coding, compilation, simulation and local EDA count toward the development budget. Host preparation, queueing and independent grading are excluded. Token usage is recorded without a token budget.
+
+For each layout seed the evaluator allows 60 minutes for physical implementation and a separate 20 minutes for power-simulation compilation. The evaluator retains completed measurements on timeout. Without valid measurements, PPA and time score zero. These limits do not extend the development deadline.

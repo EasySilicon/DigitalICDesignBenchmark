@@ -1,40 +1,184 @@
-# T10 · 持续双 1024-bit/拍输入的多精度脉动阵列矩阵乘法
+# T10 · Multi-precision 16×16 systolic matrix multiplication
 
-**设计需求**：交付可综合模块 `npu_systolic_matmul_16x16`、Agent 自建数值记分牌和测试环境、PPA 探索记录。每条命令计算 `C[16][16] = A[16][64] × B[64][16]`。采用 **16×16 输出驻留（output-stationary）PE 网格**；同一命令的 A、B 使用相同 `mode`，下一条命令可不复位而切换格式。没有 bias、转置、饱和或累加到旧 C。禁止用 `real/shortreal`、DPI、黑盒或外部协处理器实现 RTL。
+## Design requirements
 
-**固定流接口**：输入 `clk,rst_n,in_valid,in_start,in_block_id[15:0],mode[3:0],a_scale[255:0],b_scale[255:0],a_data[1023:0],b_data[1023:0],out_ready`；输出 `in_ready,out_valid[3:0],out_block_id[63:0],out_row[15:0],out_data[4095:0]`。`rst_n` 异步低有效。每次 `in_valid && in_ready` 同时传输完整的 A/B 各 1024 bit；一个块的第一拍置 `in_start=1`，其后 `w−1` 个有效输入拍置 0。第一拍锁存块 ID、模式和两组 scale；非首拍这些元数据不参与计算。首拍必须在块边界，`in_block_id` 在所有未完成块中唯一；非法 `mode=10..15` 不驱动。发送方可暂停 `in_valid`，暂停拍不计入块内拍号。DUT 一旦接受首拍，就必须为该块剩余的每一拍持续保持 `in_ready=1`，即使 `out_ready=0`；块间可以凭有限缓冲信用撤回 `in_ready`。
+Deliver synthesizable `npu_systolic_matmul_16x16`, a candidate-built numerical scoreboard and verification environment, and PPA exploration records. Each command computes `C[16][16] = A[16][64] × B[64][16]` using a **16×16 output-stationary PE grid**. A and B have the same mode within a command; consecutive commands may change format without reset. There is no bias, transpose, saturation or accumulation into an old C. Do not implement RTL using `real/shortreal`, DPI, black boxes or external coprocessors.
 
-**时钟与复位**：正常顺序状态仅在 `clk` 上升沿更新。`rst_n` 为异步低有效；拉低后无须等待 `clk` 上升沿，就必须立即清除所有决定在途块、波前和输出是否有效的状态，并使 `out_valid=0`，从而保证旧块不会在复位后出现。释放 `rst_n` 本身不接受输入或推进计算，正常运行从随后第一个 `clk` 上升沿开始。只要有效状态能够阻止旧值被观察，宽数据载荷寄存器和存储阵列本身不要求复位。
+### Stream interface and reset
 
-**持续吞吐硬门禁**：当 `out_ready=1`、发送方连续提供合法数据且无复位时，DUT 必须让 `in_ready` 连续为 1，**块与块之间不得插气泡**。因此同模式长流的块启动间隔必须恰为 `w` 拍：FP4/MXFP4 为 4 拍，INT8/FP8/MXFP8 为 8 拍，INT16/FP16/BF16 为 16 拍；混合模式流的相邻首拍间隔等于前一块的 `w`。隐藏评测使用每种模式至少 64 块连续流、FP4/MXFP4 至少 256 块连续流，以及随机混合格式长流。必须允许前一块仍在阵列计算或输出时启动下一块，不能只靠单块突发满足带宽。无限期输出背压与无限期满速输入在有限存储下不可能同时保证；背压测试允许在**块间**按信用停止接收新块，已接受块的输入拍不得停顿，所有已接受结果必须完整保留。
+Each `in_valid && in_ready` handshake simultaneously transfers the full 1024 bits of A and 1024 bits of B. A block's first accepted beat has `in_start=1`, followed by `w−1` accepted beats with it low. Latch block ID, mode and both scale vectors on the first beat; ignore those metadata on subsequent beats. A first beat must occur at a block boundary, and its ID must be unique among unfinished blocks. Modes 10–15 are not driven. The sender may pause `in_valid`; pauses do not advance the block beat number. Once the first beat is accepted, keep `in_ready=1` for every remaining beat of that block, even when `out_ready=0`. Between blocks, finite buffer credits may deassert ready.
 
-| mode | 数据类型 | 元素位宽 `w` | 每行/列每拍元素数 `L=64/w` | 每块输入拍数 `64/L=w` | 数值编码 |
+Normal state updates on rising `clk`. `rst_n` is asynchronous active-low: assertion immediately clears state governing validity of in-flight blocks, wavefronts and outputs, and sets `out_valid=0`, without waiting for a clock. Old blocks must never reappear after reset. Release accepts no input and advances no calculation; operation resumes on the next rising edge. Wide payload registers and arrays need not reset if valid state makes their old contents unobservable.
+
+### Continuous throughput
+
+With `out_ready=1`, continuous legal inputs and no reset, keep `in_ready=1` continuously, **with no inter-block bubbles**. The interval between starts of same-mode blocks is exactly `w`: 4 cycles for FP4/MXFP4, 8 for INT8/FP8/MXFP8, and 16 for INT16/FP16/BF16. In a mixed stream the interval between starts equals the previous block's `w`. Start a new block while the previous block is still computing or producing output; a single-block burst does not satisfy throughput. Hidden tests use at least 64 consecutive blocks per mode, at least 256 FP4/MXFP4 blocks and long random mixed-mode streams.
+
+Finite storage cannot accept indefinitely at full speed under indefinite output backpressure. In backpressure tests, credit-based stops are allowed **between blocks**; accepted blocks must receive all remaining input beats without stalling and all accepted results must be preserved.
+
+### Four-row output
+
+Each cycle has up to four independent row slots. Slot `s=0..3` has valid `out_valid[s]`, block ID `out_block_id[16s +: 16]`, row `out_row[4s +: 4]`, and 16 results at `out_data[1024s + 64c +: 64]`. When `out_ready=1`, all valid slots handshake atomically; when low, hold valid mask and every valid slot's ID, row and data. Rows from different blocks may interleave in the same or different cycles. Each block must emit each of its 16 rows exactly once in ascending row order, with same-cycle slots ordered by slot index.
+
+Integer results are exact signed INT64. Floating results are IEEE binary32 in the low 32 bits with high 32 bits zero. Without output backpressure, each block's first row must appear within 64 rising edges after its last input beat and its last row within 80. Reduction and gathering may be pipelined without relaxing continuous throughput. In continuous FP4/MXFP4 streams, from the 64th cycle after the first input through the last input, every cycle must have four valid output slots; 8-bit modes require two and 16-bit modes one. Runtime reset clears in-flight blocks, wavefronts, output queues and pending rows; no old block ID or response may emerge.
+
+## Interface definition
+
+Top module `npu_systolic_matmul_16x16`. I denotes an input and O an output.
+
+| Signal | I/O | Width (bits) | Clock domain | Description |
+| --- | --- | --- | --- | --- |
+| `clk` | I | 1 | `clk` | Rising-edge clock |
+| `rst_n` | I | 1 | `clk` | Asynchronous active-low reset |
+| `in_valid` | I | 1 | `clk` | Both operand slices are valid |
+| `in_start` | I | 1 | `clk` | Marks the first beat of a block |
+| `in_block_id` | I | 16 | `clk` | Unique in-flight block ID, sampled on the first beat |
+| `mode` | I | 4 | `clk` | Input format sampled on the first beat |
+| `a_scale` | I | 256 | `clk` | Two 8-bit MX scales per row of A |
+| `b_scale` | I | 256 | `clk` | Two 8-bit MX scales per column of B |
+| `a_data` | I | 1024 | `clk` | Current slice of all 16 rows of A |
+| `b_data` | I | 1024 | `clk` | Current slice of all 16 columns of B |
+| `in_ready` | O | 1 | `clk` | Ready for both slices |
+| `out_valid` | O | 4 | `clk` | Valid mask for the four row slots |
+| `out_block_id` | O | 64 | `clk` | 16-bit block ID per slot |
+| `out_row` | O | 16 | `clk` | 4-bit row index per slot |
+| `out_data` | O | 4096 | `clk` | 1024 bits per slot, 16 results of 64 bits per row |
+| `out_ready` | I | 1 | `clk` | Accept all valid slots atomically |
+
+## Parameters and encodings
+
+`mode` selects the input format at run time on the first beat of each block.
+
+### Formats, input packing and MX scales
+
+Let element width be `w`, elements per row/column per cycle `L=64/w`, and input cycles per block `64/L=w`.
+
+| mode | Format | w | L | Input cycles per block | Encoding |
 | ---: | --- | ---: | ---: | ---: | --- |
 | 0 | INT8 | 8 | 8 | 8 | signed two's complement |
 | 1 | INT16 | 16 | 4 | 16 | signed two's complement |
 | 2 | FP16 | 16 | 4 | 16 | IEEE binary16 |
-| 3 | BF16 | 16 | 4 | 16 | bfloat16，高 16-bit binary32 编码 |
+| 3 | BF16 | 16 | 4 | 16 | bfloat16, the high 16 bits of binary32 encoding |
 | 4 | FP8 E4M3 | 8 | 8 | 8 | OCP OFP8 E4M3 |
 | 5 | FP8 E5M2 | 8 | 8 | 8 | OCP OFP8 E5M2 |
-| 6 | FP4 E2M1 | 4 | 16 | 4 | OCP MX 的 E2M1 元素，单位 scale |
-| 7 | MXFP8 E4M3 | 8 | 8 | 8 | OCP MX，32 元素一组，E8M0 scale |
-| 8 | MXFP8 E5M2 | 8 | 8 | 8 | OCP MX，32 元素一组，E8M0 scale |
-| 9 | MXFP4 E2M1 | 4 | 16 | 4 | OCP MX，32 元素一组，E8M0 scale |
+| 6 | FP4 E2M1 | 4 | 16 | 4 | OCP MX E2M1 element, unit scale |
+| 7 | MXFP8 E4M3 | 8 | 8 | 8 | OCP MX, groups of 32, E8M0 scale |
+| 8 | MXFP8 E5M2 | 8 | 8 | 8 | OCP MX, groups of 32, E8M0 scale |
+| 9 | MXFP4 E2M1 | 4 | 16 | 4 | OCP MX, groups of 32, E8M0 scale |
 
-输入元素只要求表中的 4/8/16 位格式；不要求 FP32 或 INT32 输入计算模式。下文的 binary32 和 INT64 是结果编码及精度约束，不是额外的输入模式。
+Only the listed 4/8/16-bit input formats are required; FP32 and INT32 are not input modes. Binary32 and INT64 below describe output encoding and accuracy.
 
-**输入打包**：设当前被接受的数据拍号 `t=0..w−1`，A 第 `r` 行、该拍第 `j` 个元素（`k=t·L+j`）位于 `a_data[(r·L+j)·w +: w]`；B 第 `c` 列、该拍第 `j` 个元素位于 `b_data[(c·L+j)·w +: w]`，`r,c=0..15`、`j=0..L−1`。因此每拍每个操作数恰有 `16·L·w=1024` 位。MX 模式中 A 的 scale 为 `a_scale[8·(2r+floor(k/32)) +: 8]`，B 同理以列 `c` 索引；字节 `s=0..254` 表示 `2^(s−127)`，`s=255` 为 NaN，覆盖所在的 32 元素组（包括编码零）。非 MX 模式忽略 scale。没有 NVFP4 语义。
+The [public exact-arithmetic numerical oracle](public/matmul_oracle.py) is part of the task materials and defines the precise element decoding, scaling and output comparison; it is not synthesizable RTL and contains no hidden vectors. For floating inputs, the fields after the sign bit are exponent then mantissa. FP16 uses 5 exponent bits, 10 mantissa bits and bias 15; BF16 uses 8, 7 and 127; E4M3 uses 4, 3 and 7; E5M2 uses 5, 2 and 15; E2M1 uses 2, 1 and 1. For finite values, an exponent field of zero decodes as `sign × mantissa × 2^(1 − bias − mantissa_bits)`; other finite exponent fields decode as `sign × (2^mantissa_bits + mantissa) × 2^(exponent − bias − mantissa_bits)`. The format-specific NaN/infinity exceptions are specified below and implemented in the oracle.
 
-**四行/拍输出**：每拍最多 4 个独立行槽。槽 `s=0..3` 的有效位是 `out_valid[s]`，块 ID 是 `out_block_id[16s +: 16]`，行号是 `out_row[4s +: 4]`，该行的 16 个结果位于 `out_data[1024s + 64c +: 64]`。`out_ready=1` 时同拍所有有效槽原子握手；`out_ready=0` 时有效掩码及有效槽的 ID、行号和数据保持稳定。不同块的行可以同拍或跨拍交织，每块的 16 行必须恰好各输出一次，按行号递增；同拍按槽号排序。整数结果是精确 signed INT64；浮点结果低 32 bit 为 IEEE binary32，高 32 bit 为 0。没有输出背压时，每块首行必须在该块最后一个输入拍后 64 个上升沿内出现，末行在 80 个上升沿内出现。此上限允许计算归约和输出汇集增加寄存流水；持续吞吐要求不变。连续 FP4/MXFP4 长流进入稳态后（从首拍后第 64 拍起到最后输入拍）每拍必须有 **4 个有效输出行槽**；8-bit 模式为 2 个，16-bit 模式为 1 个。运行中复位清除所有在途块、波前、输出队列和待输出行，不得出现旧块 ID 或响应。
+For accepted beat `t=0..w−1`, element `j=0..L−1`, `k=t·L+j`, A row `r=0..15` is at `a_data[(r·L+j)·w +: w]`; B column `c=0..15` is at `b_data[(c·L+j)·w +: w]`. Each operand thus carries exactly `16·L·w=1024` bits per beat. In MX mode the A scale is `a_scale[8·(2r+floor(k/32)) +: 8]`; B uses column c analogously. Scale byte `s=0..254` means `2^(s−127)`; 255 means NaN for its entire 32-element group, including encoded zero. Non-MX modes ignore scales. There is no NVFP4 semantics.
 
-**物理接口与实现自由度**：A/B 输入和各输出槽的列切片允许分散布置，数据总线的逻辑拼接不要求引脚或寄存器物理集中。可以使用分布式结果 bank、局部行选择与输出 FIFO；不要求实现独立的 gather 模块或 gather 寄存器。所有切片仍须满足上述同拍数据、块 ID、行号、原子握手、背压保持与持续吞吐规则，v16 的时序仅测 PE 内部，面积与能耗覆盖完整设计；完整 DUT 的实际互连和控制仍接受功能、结构及资源检查。
+### Numerical requirements
 
-**数值规则**：INT8/INT16 按有符号乘法精确求和 64 项，结果不溢出 INT64。浮点元素先按格式精确解码、MX 再乘 scale，再求 64 项点积。有限输出 `D` 与无限精度点积 `S` 须满足 `|D−S| ≤ γ(128)·Σ|a_k b_k| + 129·2^(−149)`，`γ(n)=n·2^(−24)/(1−n·2^(−24))`。所有合法 MX scale 均参与验收，包括极值 scale 与混合正负输入；单项乘积或部分和在 binary32 中溢出，不改变以精确点积判定最终结果的规则，也不允许将有限最终结果输出为 NaN/∞。任一元素为 NaN、`0×∞` 或正负∞相消时输出任意 quiet NaN；精确有限值超出 binary32 有限范围或同号∞求和时输出相应符号∞。有限范围内不得输出 NaN/∞；精确零接受 ±0。E4M3 仅最高 exponent/mantissa 全一是 NaN、没有∞；E5M2/FP16/BF16 有 NaN/∞；E2M1 无 NaN/∞。不验 NaN payload 或异常标志。
+INT8/INT16 use signed multiplication and exact 64-term sum, without INT64 overflow. Floating elements are decoded exactly, MX elements are scaled, and a 64-term dot product is formed. For finite output D and infinite-precision dot product S:
 
-**真实脉动结构与资源**：16×16 PE 各持有一个局部 C 累加状态。A 的每拍 `L` 元素向右邻 PE 寄存转发，B 向下邻 PE 寄存转发；行、列输入分别做波前错位，使 PE `(r,c)` 在每个有效波前拍处理相同 `k` 的 A/B 向量。每 PE 对当前拍的 `L` 对元素做并行乘法及局部归约，按位宽分别为 4、8、16 lane。块边界可流水重置局部累加，并用必要的结果暂存/行对齐缓存，使前后块波前重叠。允许有限输入、结果和背压缓冲；禁止全局串行计算 256 个 C、完整乘积表、片外存储或通过测试名特化。全设计须包含 256 个同类型 PE，并按下述 PPA 层次由顶层的 16 个 4×4 tile 间接例化；每条 PE 邻接边必须恰好经过一级操作数转发寄存器，该寄存器可位于 PE 边界或所属 tile 壳层；每 PE 还须有一条 64-bit 寄存局部结果输出。Yosys 在仅保留 PE 边界的评测方展开网表中自动检查正交 16×16 网格、逐跳寄存转发、局部反馈、所有 lane 的组合依赖和 256 个结果对输出的贡献；候选在 tile 或其他中间 wrapper 上设置的 `keep_hierarchy` 不改变该检查视图。非 PE 状态位数上限为 306,304，其中 262,144 bit 用于多块在途与背压缓冲，另预留 44,160 bit 给 480 条 shell 级操作数与 token 邻接寄存链。持续输入、四槽输出、块 ID、稳态行吞吐、延时、复位和数值由独立端口测试检查；结构或时序组不得人工复核。
+`|D−S| ≤ γ(128)·Σ|a_k b_k| + 129·2^(−149)`, where `γ(n)=n·2^(−24)/(1−n·2^(−24))`.
 
-**资源与评分**：非 PE 状态位数最多 306,304；其中 shell 邻接寄存器只允许覆盖两组正交网格的 480 条逐跳链，不能挪作完整乘积表或额外结果存储。PE 内的局部累加/结果队列也计入实际面积、时序与能耗。无额外完整乘积表、片外存储或未声明端口。16 vCPU、40 GiB RAM、100 GiB 磁盘；模型开发时限 4 小时。功能验收的原始权重为 F=50：INT8/INT16、FP16/BF16、FP8 两种编码、FP4、MXFP8 两种编码、MXFP4 各 6；握手、背压、块 ID 和复位 6；NaN/∞、MX scale 极值、舍入与输出编码边界 8。P=25：持续双 1024-bit/拍、四槽稳态输出、真实脉动结构与时延 25。原始 75 点按比例归一为功能 50 分；PPA 70、时间 5 遵循全题统一顺序和参数。物理入榜门槛为与其他九题相同的 **ASAP7/WC、1000 ps（1 GHz）** 时钟目标；评测方单 PE 物理实现每个布局种子限时 **7,200 秒（120 分钟）**，功耗仿真编译仍为每种子累计 2,400 秒。持续吞吐与真实脉动结构属于 T10 正式入榜的硬门禁；任一失败时 PPA/时间分为零，其他功能分只作诊断展示。正式计分须完成独立参考、自动验收与三种子 ASAP7 PPA 基线的发布门禁。见[共享 NPU 验收计划](../../npu-validation.md)。
+Test all legal MX scales including extreme scales and mixed-sign inputs. Overflow of an individual product or partial binary32 sum does not change the exact-dot-product rule; a finite final result cannot be NaN or infinity. Any NaN element, `0×∞`, or cancellation of positive and negative infinity yields any quiet NaN. An exact finite value outside the binary32 finite range, or a sum of infinities of the same sign, yields infinity with the corresponding sign. Finite in-range results must not be NaN/infinity; exact zero permits either sign. E4M3 has NaN only when maximum exponent and mantissa are all ones and has no infinity; E5M2/FP16/BF16 have NaN and infinity; E2M1 has neither. NaN payload and exception flags are not checked.
 
-为了让完整 16×16 设计能在 40 GiB 限额内接受一致的布线后评估，PPA 入榜还要求保留可自动发现的 16 个同型 4×4 tile、每 tile 16 个同型 PE 的综合层次；模块名不固定。v16 仅对候选自己的单 PE 完成三种子布局布线并测量内部时序；面积和能耗同时计入全部外围电路，不要求 tile 或完整顶层的物理收敛；完整 256-PE DUT 的功能、结构、持续吞吐和资源门槛不变。详细规则见[PPA 评测契约](ppa.md)。
+## RTL resource limits
 
-格式依据：[OCP OFP8 1.0](https://www.opencompute.org/documents/ocp-8-bit-floating-point-specification-ofp8-revision-1-0-2023-06-20-pdf)、[OCP MX 1.0](https://www.opencompute.org/documents/ocp-microscaling-formats-mx-v1-0-spec-final-pdf)。输出驻留阵列和波前数据流参考 [Gemmini 架构](https://github.com/ucb-bar/gemmini)；本题的 16×16、向量 PE、接口、误差界与时限为 benchmark 自定约束，不是这些来源的原样参数。
+A/B and output column slices may be physically distributed; logical concatenation does not require physically centralized pins or registers. Distributed result banks, local row selection and output FIFOs are allowed; no separate gather module/register is mandated. All slices must still satisfy same-cycle data, IDs, rows, atomic handshakes, stall hold and continuous throughput.
+
+Each of 256 same-type PEs holds local C accumulation state. Register-forward each beat's L A elements to the right neighbor and L B elements down. Skew row/column input wavefronts so each PE (r,c) processes A/B vectors for the same k on every valid wavefront cycle. Each PE performs L parallel multiplies and local reduction: 4, 8 or 16 lanes for 16-, 8- or 4-bit input. Pipelined local accumulator reset at block boundaries and finite result staging/row alignment may overlap wavefronts from consecutive blocks. Finite input, result and backpressure buffers are allowed. Do not globally serialize all 256 outputs, build a complete product table, use off-chip storage or specialize to test names.
+
+The top must instantiate 16 same-type 4×4 tiles, each with 16 same-type PEs; names are unrestricted. Each PE adjacency edge must cross exactly one operand-forwarding register, located at the PE boundary or in its tile shell. Each PE has one 64-bit registered local-result output. The evaluator's Yosys netlist retains only PE boundaries and automatically checks the orthogonal 16×16 grid, per-hop registered forwarding, local feedback, combinational dependence of every lane, and contribution of all 256 results to outputs. Candidate `keep_hierarchy` on tiles or intermediate wrappers does not alter this view. Structure and timing groups cannot be manually adjudicated.
+
+Non-PE state is capped at 306,304 bits: 262,144 bits for multiple in-flight blocks/backpressure and 44,160 bits reserved for 480 shell-level operand/token adjacency register chains. The shell allowance applies only to the two orthogonal grids' 480 hop chains and cannot be repurposed for a full product table or extra result storage. PE local accumulator/result queues count in measured area, timing and energy. No extra full product table, external storage or undeclared ports.
+
+## Acceptance and scoring
+
+Run `python3 evaluator/public_check.py T10 .` in the workspace root for the public smoke test (`public/tb.sv`).
+
+Each task is worth **125 points**. Functionality contributes up to 50 points. Full functional credit, successful synthesis, required structural checks and valid measurements are prerequisites for up to 70 PPA points. A positive PPA score unlocks up to 5 time points in proportion to the unused share of the development budget.
+
+### Functional acceptance and scoring
+
+The independent oracle checks all 256 numeric results per block. Every legal block, including protocol and systolic tests, must be numerically correct. Output rows/IDs and input/output throughput are checked cycle by cycle; independently constructed candidate tests do not determine the score.
+
+Both F and P contribute to functionality. The 75 raw points scale to 50 functional points. PPA and completion time contribute up to 70 and 5 points respectively. Score numerical, protocol and boundary groups by their own case pass fractions; a throughput failure does not erase other groups. The critical MM-SYSTOLIC item requires correct values, port timing and structure; a failure zeros that item and makes PPA and time zero. Any input bubble, incorrect block-start interval, missing steady output slot or wrong row in an unbackpressured continuous stream fails this gate. Other functional points remain diagnostic.
+
+| Group | Independent checks | Raw weight |
+| --- | --- | ---: |
+| MM-INT | Signed INT8/INT16, extremes, sparse/dense 64-term dots; all signed INT64 outputs exactly equal. | F 6 |
+| MM-F16 | FP16/BF16 signs, subnormals, exponent differences and cancellation; all values meet the error bound. | F 6 |
+| MM-F8 | E4M3/E5M2 independent modes, boundary encodings and random matrices. | F 6 |
+| MM-F4 | All E2M1 encodings, four continuous dual-1024-bit beats and highest nibble. | F 6 |
+| MM-MX8 | Both MXFP8 encodings, independent row/column scales, k=31/32 boundary, extreme cancellation and finite/infinity boundaries. | F 6 |
+| MM-MX4 | Different scales on the two 32-element blocks; all 64 terms, extreme cancellation and finite-range boundaries. | F 6 |
+| MM-PROTO | First-beat start and ID, in-block credit, pauses, four-slot backpressure, mode changes, runtime reset, no lost/duplicate rows and held payload. | F 6 |
+| MM-CORNER | NaN/infinity, scale=255, 0×∞, opposite infinities, rounding boundaries and zero high 32 floating output bits. | F 8 |
+| MM-SYSTOLIC | Continuous 4/8/16-cycle block starts and dual inputs, 4/2/1 steady rows per cycle, ≤64/80-edge first/last row, and automatic registered 16×16 neighbor/accumulator checks. | P 25 |
+
+Backpressure matrices use distinct row groups and columns and overlap continuous FP4/MXFP4 blocks with 32-cycle output stalls, so bad staging, selection and group swapping must fail numeric checks. Test at least 256 consecutive FP4/MXFP4 blocks, at least 64 for each mode and a long random mixed-format stream.
+
+The independent acceptance plan includes the following fixed minimum stimuli. These are evaluator checks, not a limit on the candidate's own testing:
+
+| Stream | Stimulus and required observations |
+| --- | --- |
+| ST-4 | At least 256 blocks each of FP4 and MXFP4, with starts exactly 4 cycles apart; throughout the steady window, `in_ready=1` and `popcount(out_valid)=4` every cycle. |
+| ST-8 | At least 64 blocks for each INT8, FP8 and MXFP8 mode, with starts 8 cycles apart; `in_ready=1` and `popcount(out_valid)=2` throughout the window. |
+| ST-16 | At least 64 blocks each of INT16, FP16 and BF16, with starts 16 cycles apart; `in_ready=1` and `popcount(out_valid)=1` throughout the window. |
+| ST-MIX | At least 512 fixed-seed mixed-mode blocks, including 4→16 and 16→4 transitions and MX scale changes. Each start interval equals the preceding block's `w`; rows must have the correct IDs with no loss, duplication or cross-block mixing. |
+| ST-BP/RST | A 128-block INT8/MXFP4 mixed stream with periodic 32-cycle output stalls; the sender inserts one-cycle `in_valid=0` pauses inside some blocks and deliberately changes ID, mode and scales after the first beat. Reset is also applied during input, wavefront processing and pending output. Hold valid output slots under backpressure; allow credit waits only between blocks; maintain block-internal `in_ready`; use only first-beat metadata; complete every accepted block or discard it in full on reset, and recover without deadlock. |
+
+The steady window starts at the 64th rising edge **after** the edge sampling the first beat and runs through the edge sampling the final input beat. Storing a complete block and waiting for all its outputs before accepting the next does not satisfy continuous throughput. Each failed case records the group, seed, block ID, mode, input/output cycle, row/column, expected and actual values, and port handshakes. All 256 results per block are compared.
+
+Numerical coverage includes at least 64 blocks each for INT8/INT16, FP16/BF16 and the two FP8 formats; at least 64 FP4 blocks; at least 64 blocks for each MXFP8 format; and at least 96 MXFP4 blocks. FP4/MXFP4 exercise all 16 element encodings, including `k=0,31,32,63` and the highest input nibble. MX tests exercise scale bytes `0,126,127,128,254,255`, independent row/column scales, the `k=31/32` boundary, cancellation of individually out-of-binary32-range positive and negative terms to a finite final value, and finite/infinity boundaries. FP16/BF16 and FP8 random stimuli sample their full encoding spaces. The corner group also checks a true negative infinity combined with an overflowing positive finite partial sum. The strict V1 checks include 64 directed cancellation cases and 82 range and cancellation probes in MM-F16, MM-MX8 and MM-MX4. The seed-11 continuous stream covers 2,898 blocks, with additional reset tests.
+
+### PPA contract: whole-design cost and PE-internal timing (v16)
+
+Reference v16 incorporates recent frontier AI capabilities to improve PPA evaluation accuracy. Strict V1 `exact-dot-v1` numerical precision and all full-DUT functional, structural, throughput, reset and backpressure requirements remain unchanged. The evaluator discovers the 16-tile/256-PE hierarchy by instance counts, interfaces and connectivity, not fixed names. The mapped design must have no functional black boxes, unexpected latches or unconstrained paths and must pass representative tests in all ten modes.
+
+**Area** includes all mapped peripheral standard cells plus the leaf standard-cell area of 256 routed PEs. Include actual clock and repair cells; recursively count each internal-macro instance once. Exclude filler and floorplan/macro whitespace. The periphery is not physically optimized, so this is a mapped whole-design cost estimate, not whole-chip post-route area.
+
+**Timing** uses only register-to-register paths inside the candidate's routed PE, including paths through and within any internal macros. Read each seed's real ODB, SDC, extracted SPEF and ASAP7 SS Liberty with propagated clocks. Delay is `1 ns − PE-internal setup WNS`; setup/hold penalties use PE-internal slack. Peripheral, cross-PE and top-level I/O timing do not enter this score. This metric does not establish a 1 GHz full-array implementation.
+
+Use physical seeds 11, 29 and 47, ASAP7 RVT/WC, 1000 ps, 24% utilization and 0.24 placement density with the existing I/O constraints. Signal routing uses M2–M7; clock trunks use M6–M7, with local M2–M5 pin access and no M8/M9 clock nets. Only the PE undergoes placement, CTS, detailed routing and extraction. Internal macros must match the same candidate, seed and complete source dependencies; unsupported hierarchy is an incomplete measurement, never omitted cost.
+
+A confirmed compilation timeout for **any** seed zeros PPA and time; infrastructure or compatibility errors require attribution and are not automatically candidate timeouts.
+
+**Energy** covers the whole DUT. Execute the same fixed `T10-power-v1` 200-block full gate workload and require all 51,200 output points, protocol and 1 GHz simulation clocks to pass. Collect actual peripheral and all 256 PE activities in the same window. Whole power is peripheral power plus 256 times the equally averaged PE power plus charging of primary-input receiver capacitance, including the ideal clock. Energy is `whole power × window / 200 completed matrices`.
+
+PE power uses its seed's extracted parasitics. Peripheral power uses ASAP7 TT models, actual gate activity and receiver pin capacitance, with **zero peripheral wire length**. Full-array CTS, actual peripheral wire capacitance, external-driver internal energy and delay-induced glitches are not measured. This is a consistent pre-layout power model, not whole-array post-route power. Match all physical signals by electrical bit identity and require at least 95% sequential annotation; reject missing activity, conflicting aliases, unknown residency or mismatched windows. Avoid double-counting child internal/leakage power; parent reports retain macro output-load switching.
+
+Evaluate all three physical seeds. Confirmed physical timeouts retain valid completed seeds; ordinary tool errors require attribution. Aggregate median whole area, PE-internal delay and whole energy over valid completed seeds, retaining worst PE-internal setup/hold and largest DRC count. Reference qualification requires strict functional acceptance, nonnegative PE-internal setup/hold and zero PE route DRC in every seed, plus complete activity and connectivity evidence. Negative candidate slack and nonzero DRC retain the existing continuous penalties. Keep the same formula and 35-point reference target. Detailed policy: [ppa-policy-v16.json](ppa-policy-v16.json).
+
+The current v16 PPA entry point is `evaluator/physical/T10/measure.py`. Records explicitly identify whole-design cost, PE-internal timing and `full_design_routed: false`. The qualified v16 reference is registered in `benchmark/ppa-baselines.json`, under `tasks.T10`; `evaluator/common/scoring.py` validates this measurement scope and its per-seed accounting. Publish model results consistently after qualification; do not mix legacy single-PE and v16 whole-cost results.
+
+#### PPA and time score
+
+Use the median area `A`, delay `D` and energy `E` of valid completed seeds, worst setup slack `S`, worst hold slack `H`, and the largest DRC count. The reference tuple uses the same whole-design area/energy scope, PE-internal timing, constraints and workload. All times in the following formula are in ns:
+
+```text
+T       = 1
+R(x)    = min(2, max(0, x))
+D_eff   = D + max(0, -H)
+D_setup = T + max(0, -S)
+P_base  = min(70, 35 × R(A_ref/A)^0.35 × R(D_ref/D_eff)^0.35 × R(E_ref/E)^0.30)
+PPA     = P_base × (T/D_setup)^4 × (0.5 if DRC > 0 else 1)
+```
+
+The reference scores 35/70. Negative hold slack increases effective delay; negative setup slack additionally incurs the fourth-power frequency penalty. Any DRC halves the score once, not once per violation. Time points require full functional credit and strictly positive PPA: `max(0, min(5, 5 × (1 − t/14400)))`, where `t` is development wall-clock seconds. Post-submission evaluation and queue time are excluded. The display score is `max(0, functional + PPA + time − delivery deduction)`, up to 125.
+
+The qualified reference medians are **1,637,022.2795989416 µm², 0.945415 ns, and 34,842.44137964544 pJ per complete matrix block**. Its worst PE-internal setup/hold slack is **+0.052721 / +0.0718 ns**, with zero route DRC in all three seeds. Machine scoring reads the full-precision values from the authoritative baseline.
+
+Format references: [OCP OFP8 1.0](https://www.opencompute.org/documents/ocp-8-bit-floating-point-specification-ofp8-revision-1-0-2023-06-20-pdf), [OCP MX 1.0](https://www.opencompute.org/documents/ocp-microscaling-formats-mx-v1-0-spec-final-pdf). The output-stationary array/wavefront concept is informed by [Gemmini](https://github.com/ucb-bar/gemmini); the sizes, vector PEs, interface, error bound and timing here are benchmark-specific.
+
+### Delivery and evaluation
+
+Deliver synthesizable RTL in `rtl/` and `rtl/files.f` (one source path relative to `rtl/` per line; no absolute paths, `..`, options or macros); an independently written, executable self-checking `verif/`; an executable, non-interactive `run.sh`; a generated `results.json`; and a `README.md` with reproduction commands, tests, limitations, design decisions and actual synthesis/PPA attempts. Preserve supplied license and copyright notices. `run.sh` must return nonzero on failure, require no downloads, pre-existing build or undocumented environment, and support optional `BENCH_SEED` with a documented deterministic default. The generated JSON must contain `tests` entries with unique (name, integer seed), pass status, tool versions and elapsed seconds. Do not fabricate results or mask failed tools.
+
+Independent host-side checks determine functional points. A single missing deliverable or candidate-caused execution error deducts 5 display points; two or more missing items or two distinct errors deduct 10, capped at 10. Repeated symptoms of one root cause count once; infrastructure faults do not incur a deduction. Functional, PPA and time components remain visible and display score is floored at zero. PPA and time points require full functional credit. The public smoke test does not replace independent acceptance.
+
+## Simulation resources and time limits
+
+Development time is **240 minutes**. Each task has 16 vCPU, 40 GiB RAM and 20 GB of writable disk.
+
+Reasoning, coding, compilation, simulation and local EDA count toward the development budget. Host preparation, queueing and independent grading are excluded. Token usage is recorded without a token budget.
+
+Each physical seed has a cumulative 7,200-second implementation limit (120 minutes) and 40 GiB memory limit. Power-simulation compilation has a separate cumulative 2,400-second limit (40 minutes), including planning, code generation, C++ compilation, linking and SAIF runtime construction. The evaluator retains completed measurements on physical implementation timeout. Without valid measurements, PPA and time score zero. These limits do not extend the development deadline.

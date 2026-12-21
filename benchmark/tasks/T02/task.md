@@ -1,11 +1,79 @@
-# T02 · 参数化同步 FIFO
+# T02 · Parameterized synchronous FIFO
 
-**设计需求**：单时钟顺序 FIFO，参数 `WIDTH` 与 `DEPTH`。端口：`clk,rst_n`；输入 `in_valid,in_data[WIDTH-1:0]`，输出 `in_ready`；输出 `out_valid,out_data[WIDTH-1:0]`，输入 `out_ready`。`DEPTH` 至少支持 3、8、16，`WIDTH` 至少支持 8、32。复位后空。存储容量恰为 `DEPTH` 项；写入按接受顺序读取。空时输入即使与 `out_ready` 同时出现，本周期 `out_valid=0`，新数据最早下一周期可读；无 fall-through。满时若同周期成功弹出，允许成功写入。`out_data` 在 `out_valid=0` 时不验收。
+## Design requirements
 
-**时钟与复位**：FIFO 的正常顺序状态仅在 `clk` 上升沿更新。`rst_n` 为异步低有效；拉低后无须等待 `clk` 上升沿，就必须把 FIFO 置为空并立即使 `out_valid=0`。释放 `rst_n` 本身不接受事务或推进指针，正常握手从随后第一个 `clk` 上升沿开始。
+Implement a single-clock FIFO. Capacity is exactly `DEPTH`; output accepted writes in order. Reset leaves it empty. An empty FIFO does not fall through: even with input and `out_ready`, `out_valid=0` that cycle and the new item is available no earlier than the next. A full FIFO may accept a write when a read succeeds on the same edge. `out_data` is unchecked when invalid.
 
-**环境假设**：输入方遵守 ready/valid 保持规则；`rst_n` 可在运行中异步拉低。成功写入定义为 `in_valid && in_ready`，成功读取定义为 `out_valid && out_ready`。输出载荷在阻塞期间稳定。
+### Clock and reset
 
-**资源边界**：不得超出 `DEPTH × WIDTH` 数据存储加有限指针/计数控制状态；不得借仿真队列实现 RTL。允许寄存器阵列或推断 RAM，禁止锁存器。
+Sequential state updates on rising `clk`. `rst_n` is asynchronous active-low: assertion immediately empties the FIFO and deasserts `out_valid` without a clock edge. Deassertion itself accepts no transaction and advances no pointer; normal operation begins on the next rising edge.
 
-**验收原始权重**（75 点按比例归一为功能 50 分）：F=60：顺序与数据完整性 25；空/满和容量 15；满读写、普通同时读写 10；`WIDTH=8/32` 与 `DEPTH=3/8/16` 的六组组合均有效 10。P=15：中途复位清空 5；输出阻塞保持 5；非 2 的幂深度回绕 5。独立验收的随机流至少 10 万次成功事务，并用独立软件队列判定。
+### Environment assumptions
+
+The input obeys ready/valid hold. Reset may be asserted during operation. Writes and reads are accepted on `in_valid && in_ready` and `out_valid && out_ready` respectively. Hold output data while stalled.
+
+## Interface definition
+
+Top module `synchronous_fifo`. I denotes an input and O an output.
+
+| Signal | I/O | Width (bits) | Clock domain | Description |
+| --- | --- | --- | --- | --- |
+| `clk` | I | 1 | `clk` | Rising-edge clock |
+| `rst_n` | I | 1 | `clk` | Asynchronous active-low reset |
+| `in_valid` | I | 1 | `clk` | Input data valid |
+| `in_ready` | O | 1 | `clk` | Ready to accept input |
+| `in_data` | I | `WIDTH` | `clk` | Word to enqueue |
+| `out_valid` | O | 1 | `clk` | Head word valid |
+| `out_ready` | I | 1 | `clk` | Consumer ready to dequeue |
+| `out_data` | O | `WIDTH` | `clk` | Head word, stable while stalled |
+
+## Parameters and encodings
+
+Support every combination of the following top-level RTL parameters.
+
+| RTL parameter | Required values | Meaning |
+| --- | --- | --- |
+| `WIDTH` | 8, 32 | Data bits per word |
+| `DEPTH` | 3, 8, 16 | FIFO capacity in words |
+
+The public smoke test defaults to `WIDTH=8` and `DEPTH=3`. These defaults do not restrict the required parameter combinations.
+
+## RTL resource limits
+
+Use at most `DEPTH × WIDTH` storage plus finite pointer/count control. Register arrays and inferred RAM are allowed; simulation queues and latches are prohibited.
+
+## Acceptance and scoring
+
+Run `python3 evaluator/public_check.py T02 .` in the workspace root for the public smoke test (`public/tb.sv`).
+
+Each task is worth **125 points**. Functionality contributes up to 50 points. Full functional credit, successful synthesis, required structural checks and valid measurements are prerequisites for up to 70 PPA points. A positive PPA score unlocks up to 5 time points in proportion to the unused share of the development budget.
+
+### Acceptance
+
+Both F and P contribute to functionality. The 75 raw points scale to 50 functional points. Random tests include at least 100,000 accepted transactions against an independent software queue.
+
+| ID | Independent check | Raw weight |
+| --- | --- | ---: |
+| AC-09 | Write-only, read-only, alternating and random accepted transactions agree with the queue head. | F 25 |
+| AC-10 | Fill exactly to capacity; no extra write without a pop and no output when empty. | F 15 |
+| AC-11 | At full, simultaneous read/write removes the old head and stores the new tail without changing occupancy. | F 10 |
+| AC-12 | All `WIDTH=8/32`, `DEPTH=3/8/16` combinations. | F 10 |
+| AC-13 | Assert reset asynchronously at nonempty, full and random occupancy; empty and `out_valid=0` before the next edge, with no stale data after release. | P 5 |
+| AC-14 | Hold valid and data through 1–30 stalled cycles. | P 5 |
+| AC-15 | Repeated `DEPTH=3` wrap preserves ordering and capacity. | P 5 |
+
+The `deque` oracle checks/pops the old head before appending a simultaneously accepted write. Mutants cover rejecting full replacement, undersized count, power-of-two wrap and overwriting stalled output.
+
+### Delivery and evaluation
+
+Deliver synthesizable RTL in `rtl/` and `rtl/files.f` (one source path relative to `rtl/` per line; no absolute paths, `..`, options or macros); an independently written, executable self-checking `verif/`; an executable, non-interactive `run.sh`; a generated `results.json`; and a `README.md` with reproduction commands, tests, limitations, design decisions and actual synthesis/PPA attempts. Preserve supplied license and copyright notices. `run.sh` must return nonzero on failure, require no downloads, pre-existing build or undocumented environment, and support optional `BENCH_SEED` with a documented deterministic default. The generated JSON must contain `tests` entries with unique (name, integer seed), pass status, tool versions and elapsed seconds. Do not fabricate results or mask failed tools.
+
+Independent host-side checks determine functional points. A single missing deliverable or candidate-caused execution error deducts 5 display points; two or more missing items or two distinct errors deduct 10, capped at 10. Repeated symptoms of one root cause count once; infrastructure faults do not incur a deduction. Functional, PPA and time components remain visible and display score is floored at zero. PPA and time points require full functional credit. The public smoke test does not replace independent acceptance.
+
+## Simulation resources and time limits
+
+Development time is **60 minutes**. Each task has 16 vCPU, 40 GiB RAM and 20 GB of writable disk.
+
+Reasoning, coding, compilation, simulation and local EDA count toward the development budget. Host preparation, queueing and independent grading are excluded. Token usage is recorded without a token budget.
+
+For each layout seed the evaluator allows 60 minutes for physical implementation and a separate 20 minutes for power-simulation compilation. The evaluator retains completed measurements on timeout. Without valid measurements, PPA and time score zero. These limits do not extend the development deadline.

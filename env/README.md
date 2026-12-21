@@ -2,7 +2,7 @@
 
 [English](README.en.md)
 
-本页给下载者提供**分阶段**环境准备方法。仓库当前为 `design_only`：规范校验和十题独立端口公开冒烟可运行（T10 为设计稿级公开样例），ACT4 RV32I/Zicsr 的 45 个生成 ELF 也已提供；T01–T09 的独立验收器、参考 RTL、变异体与 1 GHz PPA 基线已随仓库提供并完成本地校准，但尚无正式榜单；T08/T09 任务级冻结已完成；T10 功能验收可运行，但完整 DUT PPA 与整套发布仍待完成。运行 `check_env.py` 只能检查依赖是否存在，不能代替[发布门禁](../benchmark/AGENTS.md#题目与验收发布门禁)。推荐 Linux x86-64、Docker/OCI 与至少 16 vCPU、40 GiB RAM、100 GiB 空间；正式榜单应发布单一镜像 digest，避免依赖用户系统版本。
+本页给下载者提供**分阶段**环境准备方法。仓库当前为 `design_only`：规范校验和十题独立端口公开冒烟可运行（T10 为设计稿级公开样例），ACT4 RV32I/Zicsr 的 45 个生成 ELF 也已提供；T01–T10 的独立验收器、参考 RTL、变异体与 1 GHz PPA 基线已随仓库提供并完成本地校准，但尚无正式榜单。运行 `check_env.py` 只能检查依赖是否存在，不能代替[发布门禁](../benchmark/AGENTS.md#题目与验收发布门禁)。建议在 Linux x86-64 上使用 Docker/OCI。每题分配 16 vCPU、40 GiB RAM 和 20 GB 可写空间。宿主机还要为工具、镜像和验收产物预留空间，建议总可用空间至少 100 GiB。正式榜单应发布单一镜像 digest，避免依赖用户系统版本。
 
 物理设计和 Verilator 层次编译会产生较大的临时结果。运行前可将 `TMPDIR` 指向有足够空间的数据盘，例如 `mkdir -p /data/ic_bcmk_scratch && export TMPDIR=/data/ic_bcmk_scratch`；Python 评测器的临时编译会使用该目录。ORFS 的结果、日志和报告写在其 `flow/` 工作树内，因此也应把 ORFS 检出放在数据盘，并为重复 PPA 迭代预留空间。探索时应保留正在运行的构建；失败或被替代的构建在提取配置、报告和结果摘要后，直接删除其大型结果与编译目录。只有复测需要的基线数据库及宏抽象文件才长期保留。
 
@@ -12,8 +12,8 @@
 | --- | --- | --- |
 | 规范检查 | Python ≥3.10、PyYAML、jsonschema | [requirements-spec.txt](requirements-spec.txt) 锁定了本地已验证版本；现在可用 |
 | RTL 功能预检 | Verilator、Yosys、C++ 编译器、Python/cocotb | 编译/仿真及综合合法性；UVM/SVA 语法须在锁定镜像内按实际测试做冒烟验证；评测器尚未实现 |
-| ASAP7 PPA | Yosys ≥0.58（须有可用的 slang 前端）、OpenROAD、GNU make、ORFS 流程脚本、[仓库内 ASAP7 平台](../vendor/README.md) | 映射、放置、时钟树、布线、RC 与 OpenROAD 自身的时序/功耗报告；不单独安装另一套 STA 工具；T01–T09 参数已校准，T08/T09 已冻结；统一镜像 digest 待发布 |
-| CPU 验收 | RV32 bare-metal GCC ≥15/objdump、Sail RISC-V 0.14.1、ACT4 锁定修订及 uv ≥0.11.33、Ruby ≥3.4.10、Bundler ≥4.0.21 | 编译 ELF、生成适用 ACT4 与参考轨迹；`check_env.py --profile cpu` 检查这些命令，I/Zicsr 配置与生成 ELF 已提供，完整 CPU 功能、22 项周期检查与三种子 1 GHz 参考已冻结 |
+| ASAP7 PPA | Yosys ≥0.58（须有可用的 slang 前端）、OpenROAD、GNU make、ORFS 流程脚本、[仓库内 ASAP7 平台](../vendor/README.md) | 映射、放置、时钟树、布线、RC 与 OpenROAD 自身的时序/功耗报告；不单独安装另一套 STA 工具；T01–T10 参数已校准；统一镜像 digest 待发布 |
+| CPU 验收 | RV32 bare-metal GCC ≥15/objdump、Sail RISC-V 0.14.1、ACT4 锁定修订及 uv ≥0.11.33、Ruby ≥3.4.10、Bundler ≥4.0.21 | 编译 ELF、生成适用 ACT4 与参考轨迹；`check_env.py --profile cpu` 检查这些命令，I/Zicsr 配置与生成 ELF 已提供，完整 CPU 功能、22 项周期检查与三种子 1 GHz 参考已验证 |
 | 可选 | KLayout、波形查看器、综合可视化工具 | 调试或 GDS/DRC；研究 PPA 不要求完整 GDS/LVS；采用 OpenROAD 布线 DRC，候选违例触发 0.5 倍罚因子 |
 
 所有参赛系统在同一预装镜像运行。参赛者的模型 API 与费用配置属于[评测资源规则](../benchmark/README.md#资源约束)，不应写入公开镜像。ASAP7 已随仓库提供，无需另行下载；ACT4、Sail 和 ORFS 的修订见[来源锁定](../benchmark/sources.lock.yaml)；正式版还需锁定二进制、Python/C++ 包及工具镜像 digest。
@@ -26,6 +26,7 @@
 python3 -m venv .venv
 .venv/bin/python -m pip install -r env/requirements-spec.txt
 .venv/bin/python env/check_env.py --profile spec
+.venv/bin/python benchmark/tasks/validate_spec.py
 ```
 
 完整本地依赖报告：
@@ -82,7 +83,7 @@ make DESIGN_CONFIG=./designs/asap7/gcd/config.mk \
 
 本机该流程已成功生成 `5_route.odb`。正式榜单仍需统一约束、十题参考实现和功耗校准（T10 待完成）。
 
-CPU 依赖探索已在 `/tmp` 检出 ACT4 锁定修订 `4a42cbd3756259bbc1f92a7d816bc2fd2bd551cb`，并安装 Sail 0.14.1 的 Linux x86-64 发布包，下载包 SHA-256 为 `de45a89748ca67a8a522b3ac0924c303b5609a16bb50d759bbd08c4d440df0eb`。ACT4 对 GCC 13 报版本错误后，改用 RISC-V GNU Toolchain 上游 `2026.07.15` 的 RV32 裸机 GCC 16.1.0 发布包，SHA-256 为 `ae36abbec394b29643154c1b4a1322e829937d04e82f41b47f9c27d3bd68e543`；其完整 ACT4 I/Zicsr 配置构建已成功。uv 0.11.33 发布包 SHA-256 为 `aa9fca823c03289fb6e3460b3dc864f3ea895cafaf9b99247701a67b17d1b018`，另用 mise 安装 Ruby 3.4.10、Bundler 4.0.21 并安装 ACT4 锁定 Ruby gems。带这些路径的 `check_env.py --profile cpu` 已返回 `ok=true`。45 个生成 ELF 已随[评测器制品](../evaluator/act4_elfs/)提供，且由[Sail 参考运行器](../evaluator/check_act4_sail.py)逐一验证到 `tohost=1`；这些 `/tmp` 工具路径不属于发布制品。
+CPU 依赖探索已在 `/tmp` 检出 ACT4 锁定修订 `4a42cbd3756259bbc1f92a7d816bc2fd2bd551cb`，并安装 Sail 0.14.1 的 Linux x86-64 发布包，下载包 SHA-256 为 `de45a89748ca67a8a522b3ac0924c303b5609a16bb50d759bbd08c4d440df0eb`。ACT4 对 GCC 13 报版本错误后，改用 RISC-V GNU Toolchain 上游 `2026.07.15` 的 RV32 裸机 GCC 16.1.0 发布包，SHA-256 为 `ae36abbec394b29643154c1b4a1322e829937d04e82f41b47f9c27d3bd68e543`；其完整 ACT4 I/Zicsr 配置构建已成功。uv 0.11.33 发布包 SHA-256 为 `aa9fca823c03289fb6e3460b3dc864f3ea895cafaf9b99247701a67b17d1b018`，另用 mise 安装 Ruby 3.4.10、Bundler 4.0.21 并安装 ACT4 锁定 Ruby gems。带这些路径的 `check_env.py --profile cpu` 已返回 `ok=true`。45 个生成 ELF 已随[评测器制品](../evaluator/act4_elfs/)提供，且由[Sail 参考运行器](../evaluator/tasks/T09/check_act4_sail.py)逐一验证到 `tohost=1`；这些 `/tmp` 工具路径不属于发布制品。
 
 ### ORFS 与本机 OpenROAD 26Q2 的探索兼容补丁
 
@@ -93,6 +94,6 @@ git -C third_party/OpenROAD-flow-scripts apply \
   /absolute/path/to/ic_bcmk/env/orfs-26q2-compat.patch
 ```
 
-此补丁只解决本机这组工具的试跑兼容性；正式镜像须锁定补丁 hash 与工具版本，重新完成全题布线、RC、功耗和参考设计回归。探索入口为 `evaluator/ppa_probe.py`，它只产出面积与布线后时序诊断，不产生正式 PPA 分数。
+此补丁只解决本机这组工具的试跑兼容性；正式镜像须锁定补丁 hash 与工具版本，重新完成全题布线、RC、功耗和参考设计回归。探索入口为 `evaluator/physical/route.py`，它只产出面积与布线后时序诊断，不产生正式 PPA 分数。
 
-当前不提供声称“一键安装完整 benchmark”的脚本：T01–T09 的参考实现、独立验收器和 1 GHz PPA 基线已经公开并完成任务级校准，但 T10、统一工具镜像 digest 和整套发布证据仍未冻结。完整镜像须与可执行评测器、锁定配置和复现说明一起发布。
+当前不提供声称“一键安装完整 benchmark”的脚本：T01–T10 的参考实现、独立验收器和 1 GHz PPA 基线已经公开并完成任务级校准，统一工具镜像 digest 和整套发布证据仍待确认。完整镜像须与可执行评测器、锁定配置和复现说明一起发布。

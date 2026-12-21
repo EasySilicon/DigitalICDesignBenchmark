@@ -67,10 +67,10 @@
 
 | 要改什么 | 先检查哪些代码与依赖 |
 | --- | --- |
-| 题面或参赛输入包 | `benchmark/tasks/` → `benchmark/prepare_trial.py` → 准备器及中英文题面测试。核对生成后的实际工作区，不只检查仓库原文。 |
+| 题面或参赛输入包 | `benchmark/tasks/` → `benchmark/runner/prepare_trial.py` → 准备器及中英文题面测试。核对生成后的实际工作区，不只检查仓库原文。 |
 | CLI 行为、认证或事件解析 | `benchmark/runner/adapters.py` 及对应适配器测试；不要把单个 CLI 的特殊处理散落到所有调度路径。 |
 | 队列、恢复或计时 | `benchmark/runner/orchestrator.py`、`config.py`、`container.py` 及 runner 测试；检查状态落盘、异常分支和恢复路径。 |
-| 功能或结构漏检、误判 | 对应任务执行器、向量生成器、oracle、日志解析器；T10 另查 `runner_t10*.py`、`t10_structure_check.py` 和 Slang 适配层。 |
+| 功能或结构漏检、误判 | `evaluator/tasks/Txx/` 中的执行器、向量生成器、oracle 和日志解析器。T10 结构检查见 `evaluator/tasks/T10/structure.py`。 |
 | 工具兼容 | 先查 `env/`、共享前端和 wrapper；确认问题发生在读取、展开、生成、编译还是运行阶段，不把所有失败归给 RTL。 |
 | 计分或预算 | 共享评分/预算模块及其调用者；搜索是否同时存在历史冻结入口和当前 wrapper，避免只改一条路径。 |
 | 发布成绩 | 发布脚本 → summary 内的逐题记录 → 展示文档。查清数据生成关系，不直接编辑一个显示数值了事。 |
