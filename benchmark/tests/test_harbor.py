@@ -10,7 +10,9 @@ import subprocess
 import sys
 from tempfile import TemporaryDirectory
 import tomllib
+from types import SimpleNamespace
 import unittest
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[2]
 TASKS = tuple(f"T{i:02d}" for i in range(1, 11))
@@ -91,6 +93,10 @@ class HarborTests(unittest.TestCase):
                 public = package / "environment"
                 subprocess.run(["bash", public / "setup.sh"], cwd=tmp, check=True)
                 self.assertEqual((public / "rtl/files.f").is_file(), task == "T08")
+                if task in {"T02", "T04"}:
+                    smoke = public / f"evaluator/public/tb_{task}.sv"
+                    self.assertTrue(smoke.is_file(), "the solution would skip its public smoke tests")
+                    self.assertEqual(smoke.read_bytes(), (public / "public/tb.sv").read_bytes())
                 trusted = package / "tests/trusted"
                 self.assertTrue(list((trusted / "functional").glob("*.sv")))
                 subprocess.run([sys.executable, "-IB", trusted / "functional/check.py", "--help"],
@@ -148,6 +154,39 @@ if task == 'T10':
                 digest.update(len(payload).to_bytes(8, "big"))
                 digest.update(payload)
             self.assertEqual(digest.hexdigest(), ref["workload_parameters"]["vectors_sha256"])
+
+    def test_delivery_replay_deadlines(self):
+        # The T08 reference needs over ten minutes for a cold Yosys elaboration.
+        with TemporaryDirectory() as tmp, patch.dict(sys.modules), patch.object(sys, "path", [
+                str(PACKAGES / "T08/tests/trusted"), *sys.path]):
+            from delivery import delivery_check as checks
+
+            submission = Path(tmp) / "submission"
+            submission.mkdir()
+            (submission / "run.sh").touch(mode=0o755)
+
+            def long_run(path, args, seed, timeout):
+                if timeout < 629:
+                    raise subprocess.TimeoutExpired("run.sh", timeout)
+                result = {"tests": [dict(name="smoke", seed=seed, passed=True)],
+                          "tool_versions": {"sim": "1"}, "elapsed_seconds": 629}
+                return 0, result, ""
+
+            with patch.object(checks, "inspect_contract", return_value=checks.assessment()), \
+                    patch.object(checks, "run_entry", side_effect=long_run) as run:
+                report = checks.check_seeds("T08", submission)
+                self.assertTrue(report["delivery_qualified"], report["findings"])
+                self.assertEqual([call.args[2] for call in run.call_args_list], [11, 11, 29, 29, 47, 47])
+                total = sum(call.args[3] for call in run.call_args_list)
+                short = checks.check_seeds("T08", submission, seeds=[11], timeout=1)
+                self.assertFalse(short["delivery_qualified"])
+                self.assertEqual(short["delivery_assessment"]["errors"][0]["attribution"], "pending")
+
+            reply = subprocess.CompletedProcess([], 0, json.dumps(report))
+            trial = SimpleNamespace(task="T08", submission=submission)
+            with patch.object(shutil, "chown"), patch.object(subprocess, "run", return_value=reply) as launch:
+                api["replay"](trial)
+                self.assertGreater(launch.call_args.kwargs["timeout"], total)
 
     def test_incomplete_transport_is_not_an_empty_answer(self):
         with TemporaryDirectory() as tmp:

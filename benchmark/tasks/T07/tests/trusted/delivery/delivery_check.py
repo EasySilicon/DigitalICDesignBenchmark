@@ -44,6 +44,11 @@ GENERATED_ROOT_ENTRIES = {
     "results.json",
 }
 DEFAULT_DELIVERY_SEEDS = (11, 29, 47)
+REPLAYS_PER_SEED = 2
+# A replay includes a cold build and simulation, outside the agent clock.
+DEFAULT_REPLAY_TIMEOUT = 3600
+# Allow the worker time to stage submissions, terminate children and report.
+DELIVERY_TIMEOUT = len(DEFAULT_DELIVERY_SEEDS) * REPLAYS_PER_SEED * DEFAULT_REPLAY_TIMEOUT + 400
 
 
 def stage_submission(source: Path, destination: Path) -> None:
@@ -177,7 +182,7 @@ def check(task: str, submission: Path, seed: int, timeout: int) -> dict:
         with tempfile.TemporaryDirectory(prefix=f"ic_bcmk_delivery_{task}_") as directory:
             staged = Path(directory) / "submission"
             stage_submission(submission, staged)
-            for index in range(2):
+            for index in range(REPLAYS_PER_SEED):
                 root, attribution = "self_check_execution", "pending"
                 code, result, output = run_entry(staged, [], seed, timeout)
                 if code != 0:
@@ -185,7 +190,7 @@ def check(task: str, submission: Path, seed: int, timeout: int) -> dict:
                         f"self-check run {index + 1} exited {code}; output tail:\n{output}")
                 root, attribution = "results_format", "candidate"
                 rows.append(check_normal(result))
-            if rows[0] != rows[1]:
+            if any(row != rows[0] for row in rows[1:]):
                 root = "self_check_determinism"
                 raise ValueError("same-seed self-check results changed")
     except (OSError, ValueError, json.JSONDecodeError, subprocess.TimeoutExpired) as exc:
@@ -205,7 +210,7 @@ def delivery_report(task, report, rows):
 
 
 def check_seeds(task: str, submission: Path, seeds=DEFAULT_DELIVERY_SEEDS,
-                timeout: int = 600) -> dict:
+                timeout: int = DEFAULT_REPLAY_TIMEOUT) -> dict:
     """Replay each agreed seed twice through the ordinary delivery contract."""
     seeds = tuple(seeds)
     if not seeds or any(type(seed) is not int for seed in seeds) or len(set(seeds)) != len(seeds):
@@ -223,7 +228,7 @@ def check_seeds(task: str, submission: Path, seeds=DEFAULT_DELIVERY_SEEDS,
             else:
                 errors[key]["affected_seeds"].append(report["bench_seed"])
     combined = delivery_report(task, assessment(missing, list(errors.values())), [])
-    combined.update(delivery_seeds=list(seeds), replays_per_seed=2, per_seed=reports,
+    combined.update(delivery_seeds=list(seeds), replays_per_seed=REPLAYS_PER_SEED, per_seed=reports,
                     self_check_tests=sum(report["self_check_tests"] for report in reports))
     return combined
 
@@ -235,7 +240,8 @@ def main() -> int:
     selected = parser.add_mutually_exclusive_group()
     selected.add_argument("--seed", type=int, help="explicit single-seed diagnostic replay")
     selected.add_argument("--seeds", type=int, nargs="+", help="delivery seeds (default: 11 29 47)")
-    parser.add_argument("--timeout", type=int, default=600)
+    parser.add_argument("--timeout", type=int, default=DEFAULT_REPLAY_TIMEOUT,
+                        help="wall-clock seconds per run.sh invocation, including compilation")
     args = parser.parse_args()
     seeds = [args.seed] if args.seed is not None else (args.seeds or DEFAULT_DELIVERY_SEEDS)
     result = check_seeds(args.task, args.submission, seeds, args.timeout)

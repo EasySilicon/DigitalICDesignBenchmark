@@ -21,7 +21,10 @@ def stage(args, root):
     for item in ('usr/bin/openroad', 'usr/lib', 'opt/or-tools/lib'):
         install(args.openroad / item, 'opt/openroad/' + item)
     install(args.sta, 'usr/local/bin/sta')
-    for item in ('bin/yosys', 'bin/yosys-abc', 'bin/yosys-config', 'libexec/yosys',
+    for item in ('license/LICENSE.iverilog', 'bin/iverilog', 'bin/iverilog-vpi', 'bin/vvp', 'include/iverilog',
+                 'libexec/iverilog', 'libexec/ivl', 'libexec/ivlpp', 'libexec/vhdlpp', 'libexec/vvp',
+                 'lib/ivl', 'lib/libvvp.so.1', 'lib/libvpi.a', 'lib/libbz2.so.1.0',
+                 'bin/yosys', 'bin/yosys-abc', 'bin/yosys-config', 'libexec/yosys',
                  'libexec/yosys-abc', 'share/yosys', 'lib/tcl8.6', 'lib/ld-linux-x86-64.so.2',
                  'lib/libffi.so.8', 'lib/libz.so.1', 'lib/libtcl8.6.so', 'lib/libreadline.so.8',
                  'lib/libstdc++.so.6', 'lib/libm.so.6', 'lib/libgcc_s.so.1', 'lib/libc.so.6',
@@ -31,9 +34,7 @@ def stage(args, root):
         install(args.verilator / item, 'usr/local/' + item)
     for item in ('bin', 'include'):
         install(args.netlist / item, 'opt/netlist/' + item)
-    for item in ('bin/iverilog', 'bin/vvp', 'bin/iverilog-vpi', 'include/iverilog',
-                 'lib/x86_64-linux-gnu/ivl', 'lib/python3/dist-packages/yaml'):
-        install(Path('/usr') / item, 'usr/' + item)
+    install(Path('/usr/lib/python3/dist-packages/yaml'), 'usr/lib/python3/dist-packages/yaml')
     for item in ('Makefile', 'scripts', 'util', 'platforms/common'):
         install(args.orfs / 'flow' / item, 'opt/orfs/flow/' + item)
     for item in ('vendor/asap7', 'vendor/lambdapdk_fakeram7', 'vendor/LICENSES', 'env/asap7_seq_sim.v'):

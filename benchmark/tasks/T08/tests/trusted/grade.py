@@ -52,7 +52,7 @@ def reward(report, task):
 
 def replay(trial):
     """Run candidate self-checks without access to tests, logs or the grading workspace."""
-    from delivery.delivery_check import DEFAULT_DELIVERY_SEEDS
+    from delivery.delivery_check import DEFAULT_DELIVERY_SEEDS, DELIVERY_TIMEOUT, REPLAYS_PER_SEED
     with tempfile.TemporaryDirectory() as directory:
         base = Path(directory)
         base.chmod(0o755)
@@ -66,7 +66,7 @@ def replay(trial):
         for path in work.rglob("*"):
             shutil.chown(path, user="candidate")
         result = subprocess.run([sys.executable, "-EsB", check / "delivery_check.py", trial.task, work],
-                                cwd=work, stdout=subprocess.PIPE, text=True, timeout=4000,
+                                cwd=work, stdout=subprocess.PIPE, text=True, timeout=DELIVERY_TIMEOUT,
                                 user="candidate", group="candidate", extra_groups=[],
                                 env={**{k: os.environ[k] for k in ("PATH", "VERILATOR_ROOT", "OBJCACHE", "LANG")
                                         if k in os.environ}, "HOME": "/home/candidate"})
@@ -74,7 +74,8 @@ def replay(trial):
             result.check_returncode()
         report = json.loads(result.stdout)
         if (report["task_id"] != trial.task or report["delivery_qualified"] is not (result.returncode == 0)
-                or tuple(report["delivery_seeds"]) != DEFAULT_DELIVERY_SEEDS or report["replays_per_seed"] != 2):
+                or tuple(report["delivery_seeds"]) != DEFAULT_DELIVERY_SEEDS
+                or report["replays_per_seed"] != REPLAYS_PER_SEED):
             raise ValueError("invalid delivery replay result")
         return report
 

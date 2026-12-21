@@ -32,6 +32,9 @@ RUN --mount=type=tmpfs,target=/download \
     echo 'fec0e57d9e2a87f218f4ed83f1e10a495c5263fb20e3b40dd8b57fe5ec563197  oss.tgz' | sha256sum -c - && \
     mkdir -p /stage/opt/oss && \
     tar -xzf oss.tgz -C /stage/opt/oss --strip-components=1 \
+        oss-cad-suite/bin/{iverilog,iverilog-vpi,vvp} oss-cad-suite/include/iverilog \
+        oss-cad-suite/libexec/{iverilog,ivl,ivlpp,vhdlpp,vvp} \
+        oss-cad-suite/lib/{ivl,libvvp.so.1,libvvp.so.1.14.0,libvpi.a,libbz2.so.1.0} \
         oss-cad-suite/bin/{yosys,yosys-abc,yosys-config} oss-cad-suite/libexec/{yosys,yosys-abc} \
         oss-cad-suite/{share/yosys,license} oss-cad-suite/lib/{tcl8.6,ld-linux-x86-64.so.2} \
         oss-cad-suite/lib/{libffi.so.8,libz.so.1,libtcl8.6.so,libreadline.so.8,libstdc++.so.6} \
@@ -62,11 +65,9 @@ RUN --mount=type=tmpfs,target=/download \
     cp -a unpacked/opt/or-tools/lib /stage/opt/or-tools/
 RUN --mount=type=tmpfs,target=/download \
     cd /download && \
-    curl -fsSL --http1.1 --retry 5 --retry-all-errors --connect-timeout 30 https://archive.ubuntu.com/ubuntu/pool/universe/i/iverilog/iverilog_12.0-2build2_amd64.deb -o ivl.deb && \
     curl -fsSL --http1.1 --retry 5 --retry-all-errors --connect-timeout 30 https://archive.ubuntu.com/ubuntu/pool/main/p/pyyaml/python3-yaml_6.0.1-2build2_amd64.deb -o yaml.deb && \
-    echo 'f19394cee05ad526e0eb3873bc6c17a5828f56df17fbe2db40cb66513a2d4667  ivl.deb' | sha256sum -c - && \
     echo '315e59500af855f23ee4e95525b99009bd798c4d2658af8eb4b2d66a8a91ec23  yaml.deb' | sha256sum -c - && \
-    dpkg-deb -x ivl.deb /stage && dpkg-deb -x yaml.deb /stage
+    dpkg-deb -x yaml.deb /stage
 
 FROM base AS eda
 COPY --from=synthesis /stage/ /
@@ -99,7 +100,8 @@ RUN --network=none --mount=type=tmpfs,target=/smoke \
     echo 'module smoke(input logic a,b, output logic q); assign q=a^b; endmodule' > smoke.sv && \
     yosys -Q -m slang -p 'read_slang smoke.sv; synth -top smoke; check -assert' >synth.log && \
     grep -q 'ABC RESULTS' synth.log && \
-    iverilog -g2012 -o smoke.vvp smoke.sv && vvp smoke.vvp && \
+    echo "module array_smoke; int p[0:1] = '{3,5}; initial if (p[1] !== 5) \$fatal; endmodule" > array.sv && \
+    iverilog -g2012 -o array.vvp array.sv && vvp array.vvp && \
     verilator --lint-only smoke.sv && \
     VERILATOR_ROOT=/opt/netlist /opt/netlist/bin/verilator --lint-only smoke.sv && \
     echo 'import odb' > check.py && openroad -no_init -exit -python check.py && sta -version && \

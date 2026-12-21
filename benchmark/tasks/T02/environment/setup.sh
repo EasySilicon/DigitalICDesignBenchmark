@@ -2,8 +2,10 @@
 set -eu
 cd "$(dirname "$0")"
 task=benchmark/tasks/T02
-mkdir -p "$task" rtl verif
+mkdir -p "$task" rtl verif evaluator/public
 cp -r public "$task/"
+# The bundled solution looks for the public bench under its original name.
+cp public/tb.sv evaluator/public/tb_T02.sv
 if [ -d starter ]; then
     cp -r starter starter.sha256 "$task/"
     cp -r starter/rtl starter/LICENSE.upstream .

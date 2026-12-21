@@ -8,7 +8,7 @@ On Linux x86-64, run this command at the repository root with Docker BuildKit an
 docker build -f env/harbor/Dockerfile.full_setup -t dicd/eda:v1 .
 ```
 
-The [full build](Dockerfile.full_setup) pins the Ubuntu development image by digest, checks SHA-256 for downloads and compiles the YVS fork of Verilator from source. It installs OpenROAD with OpenSTA, Yosys with slang and ABC, Icarus Verilog and PyYAML from binary releases. It applies the [ORFS compatibility patch](../orfs-26q2-compat.patch) and copies the repository's ASAP7 and SRAM views. Offline smoke checks run before the image is tagged. Use `--build-arg JOBS=2` to reduce compiler parallelism on smaller machines.
+The [full build](Dockerfile.full_setup) pins the Ubuntu development image by digest, checks SHA-256 for downloads and compiles the YVS fork of Verilator from source. It installs OpenROAD with OpenSTA, Yosys with slang and ABC, Icarus Verilog 14 and PyYAML from binary releases. It applies the [ORFS compatibility patch](../orfs-26q2-compat.patch) and copies the repository's ASAP7 and SRAM views. Offline smoke checks run before the image is tagged. Use `--build-arg JOBS=2` to reduce compiler parallelism on smaller machines.
 
 ### T10 gate simulation
 
@@ -27,7 +27,7 @@ rm "$src/netlist.tar" && rmdir "$src"
 
 ## Package existing tools
 
-For an offline build with existing Ubuntu 24.04 EDA installations, use Python 3.12 and the original [packaging script](build.py). The builder uses Ubuntu 24.04 paths for the system packages `iverilog` and `python3-yaml`. Set `TMPDIR` to a directory with space for the temporary build context. The default base is the OpenROAD Ubuntu 24.04 development image. To use an offline mirror, pass its local tag with `--base-image`.
+For an offline build with existing Ubuntu 24.04 EDA installations, use Python 3.12 and the original [packaging script](build.py). The builder takes Icarus Verilog and Yosys from the same OSS CAD Suite and uses the Ubuntu 24.04 path for `python3-yaml`. Set `TMPDIR` to a directory with space for the temporary build context. The default base is the OpenROAD Ubuntu 24.04 development image. To use an offline mirror, pass its local tag with `--base-image`.
 
 ```bash
 python3 env/harbor/build.py \
@@ -40,7 +40,7 @@ python3 env/harbor/build.py \
 | `--orfs` | Git checkout of OpenROAD-flow-scripts with the V1 compatibility patch and `flow/Makefile` |
 | `--openroad` | Extracted OpenROAD distribution containing `usr/bin/openroad`, `usr/lib` and `opt/or-tools/lib` |
 | `--sta` | OpenSTA executable |
-| `--oss` | OSS CAD Suite with Yosys, ABC and the slang plugin |
+| `--oss` | OSS CAD Suite 2026-09-24 with Icarus Verilog 14, Yosys, ABC and the slang plugin |
 | `--verilator` | Installation prefix with `bin/verilator`, `bin/verilator_bin` and `share/verilator` |
 | `--netlist` | T10 gate simulator build with `bin/verilator`, `bin/verilator_bin` and `include/` |
 

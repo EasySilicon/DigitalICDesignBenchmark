@@ -12,5 +12,7 @@ RUN printf '%s\n' '#!/bin/sh' 'export LD_LIBRARY_PATH=/opt/openroad/opt/or-tools
     useradd -m -s /bin/bash candidate
 RUN python3 -c 'import yaml' && yosys -m slang -p 'help read_slang' >/dev/null && \
     openroad -version && sta -version && verilator --version && iverilog -V && vvp -V && \
+    echo "module array_smoke; int p[0:1] = '{3,5}; initial if (p[1] !== 5) \$fatal; endmodule" > /tmp/array.sv && \
+    iverilog -g2012 -o /tmp/array.vvp /tmp/array.sv && vvp /tmp/array.vvp && rm /tmp/array.sv /tmp/array.vvp && \
     VERILATOR_ROOT=/opt/netlist /opt/netlist/bin/verilator --version
 WORKDIR /workspace
