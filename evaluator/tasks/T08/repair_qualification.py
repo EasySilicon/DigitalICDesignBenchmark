@@ -82,7 +82,7 @@ def qualify(baseline: Path, output: Path, *, jobs: int = 2) -> dict:
     original = (baseline / "rtl/axis_async_fifo.v").read_text()
     variants = {name: inject(original, faults) for name, (faults, _) in VARIANTS.items()}
     variants["coalescing_control"] = inject(original, frozenset())
-    starter = ROOT / "benchmark/tasks/T08/starter/rtl/axis_async_fifo.v"
+    starter = ROOT / "benchmark/tasks/T08/environment/starter/rtl/axis_async_fifo.v"
     if variants["starter_regression"] != starter.read_text():
         raise ValueError("injected full regression does not exactly match published starter FIFO")
     positive = evaluate(baseline, output / "baseline.json")
@@ -121,7 +121,7 @@ def qualify(baseline: Path, output: Path, *, jobs: int = 2) -> dict:
             hashlib.sha256(p.read_bytes()).hexdigest()
             for p in sorted((baseline / "rtl").rglob("*")) if p.is_file()},
         "judge_sha256": {str(p.relative_to(ROOT)): hashlib.sha256(p.read_bytes()).hexdigest()
-            for p in (ROOT / "evaluator/tasks/T08/check.py", ROOT / "benchmark/tasks/T08/public/tb.sv",
+            for p in (ROOT / "evaluator/tasks/T08/check.py", ROOT / "benchmark/tasks/T08/environment/public/tb.sv",
                       ROOT / "evaluator/hidden/T08/tb_acceptance.sv")},
         "starter_fifo_sha256": hashlib.sha256(starter.read_bytes()).hexdigest(),
         "coalescing_positive_control": control,

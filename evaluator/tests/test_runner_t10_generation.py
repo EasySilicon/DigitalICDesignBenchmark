@@ -13,7 +13,7 @@ from evaluator.tasks.T10.vectors import (Case, GROUP_COUNTS, LEGACY_GROUP_COUNTS
                         cancellation_cases, parse_output)
 from evaluator.tasks.T10.score_evidence import systolic_passed
 from evaluator.tasks.T10.check import compile_hierarchical, stream_cases, functional_passed
-from benchmark.tasks.T10.public.matmul_oracle import MAX_F32, dot_terms, expected_dot
+from benchmark.tasks.T10.environment.public.matmul_oracle import MAX_F32, dot_terms, expected_dot
 from evaluator.common.scoring import load_rules, score_functional
 from evaluator.tasks.T10.structure import _paths
 from evaluator.tasks.T10.fast_oracle import check_output_fast

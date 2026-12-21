@@ -83,15 +83,15 @@ certification.
 
 ### T08 Ethernet MAC fixture
 
-The eight upstream Verilog modules in benchmark/tasks/T08/starter/rtl/ are
+The eight upstream Verilog modules in benchmark/tasks/T08/environment/starter/rtl/ are
 derived from Alex Forencich's MIT-licensed verilog-ethernet, revision
 77320a9471d19c7dd383914bc049e02d9f4f1ffb (including its lib/axis contents).
 They retain their individual copyright and MIT permission notices, including
 the task-modified FIFO/TX files. The complete upstream license is
-[benchmark/tasks/T08/starter/LICENSE.upstream](benchmark/tasks/T08/starter/LICENSE.upstream).
+[benchmark/tasks/T08/environment/starter/LICENSE.upstream](benchmark/tasks/T08/environment/starter/LICENSE.upstream).
 The fixture is deliberately defective and is not a production MAC distribution.
 Source mapping and task modifications are described in
-[benchmark/tasks/T08/PROVENANCE.md](benchmark/tasks/T08/PROVENANCE.md).
+[benchmark/tasks/T08/environment/PROVENANCE.md](benchmark/tasks/T08/environment/PROVENANCE.md).
 Original task specification, wrapper, admission stub and verification code
 are project-owned Apache-2.0 material unless a specific notice says otherwise.
 

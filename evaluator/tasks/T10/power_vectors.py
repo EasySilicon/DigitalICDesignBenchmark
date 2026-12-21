@@ -17,7 +17,7 @@ from pathlib import Path
 
 DEFAULT_BENCHMARK_ROOT = Path(__file__).resolve().parents[3]
 from evaluator.tasks.T10.vectors import Case, WIDTH, pack_rows, write_vectors
-from benchmark.tasks.T10.public.matmul_oracle import dot_terms, expected_dot
+from benchmark.tasks.T10.environment.public.matmul_oracle import dot_terms, expected_dot
 
 FINITE_CODES = {
     0: (1, 2, 3, 0x7f, 0xff, 0x80),
@@ -92,8 +92,7 @@ def check_oracle(cases: list[Case], phases: list[int]) -> dict:
                 mode_output_points[case.mode] += 1
     if result_classes != {"finite": len(cases) * 16 * 16}:
         raise AssertionError(f"power workload contains nonfinite results: {result_classes}")
-    oracle = (DEFAULT_BENCHMARK_ROOT / "benchmark" / "tasks" / "T10" /
-              "public" / "matmul_oracle.py")
+    oracle = DEFAULT_BENCHMARK_ROOT / "benchmark/tasks/T10/environment/public/matmul_oracle.py"
     return {
         "status": "pass",
         "matrix_blocks": len(cases),
@@ -105,7 +104,7 @@ def check_oracle(cases: list[Case], phases: list[int]) -> dict:
         "phase_counts": {
             str(phase): count for phase, count in sorted(Counter(phases).items())
         },
-        "oracle_path": "benchmark/tasks/T10/public/matmul_oracle.py",
+        "oracle_path": str(oracle.relative_to(DEFAULT_BENCHMARK_ROOT)),
         "oracle_sha256": sha256(oracle),
     }
 

@@ -10,7 +10,7 @@
 
 | 内容 | 权威入口 |
 | --- | --- |
-| 任务行为、接口、合法输入和专属验收 | 英文 `task.md`，中文 `task.zh-CN.md` |
+| 任务行为、接口、合法输入和专属验收 | 英文 `instruction.md`，中文 `instruction.zh-CN.md` |
 | 任务清单、开发预算和资源 | [manifest.yaml](manifest.yaml) |
 | 参赛规则与交付扣分 | [candidate-rules.md](candidate-rules.md)、[交付扣分规则](scoring-policy.md#交付契约扣分规则) |
 | 功能及 PPA 计分、任务权重 | [score_rules.json](../evaluator/common/score_rules.json)、[evaluator/common/scoring.py](../evaluator/common/scoring.py) |
@@ -23,16 +23,16 @@
 
 | 任务 | 题面 | 验收计划 | 开发时限 | 显示分权重 |
 | --- | --- | --- | ---: | ---: |
-| T01 | [SerDes RX comma aligner](tasks/T01/task.zh-CN.md) | [T01](tasks/T01/task.zh-CN.md#验收与评分规则) | 30 分钟 | 3% |
-| T02 | [同步 FIFO](tasks/T02/task.zh-CN.md) | [T02](tasks/T02/task.zh-CN.md#验收与评分规则) | 60 分钟 | 3% |
-| T03 | [APB4 定时器](tasks/T03/task.zh-CN.md) | [T03](tasks/T03/task.zh-CN.md#验收与评分规则) | 90 分钟 | 6% |
-| T04 | [轮询仲裁器](tasks/T04/task.zh-CN.md) | [T04](tasks/T04/task.zh-CN.md#验收与评分规则) | 90 分钟 | 6% |
-| T05 | [异步 FIFO](tasks/T05/task.zh-CN.md) | [T05](tasks/T05/task.zh-CN.md#验收与评分规则) | 120 分钟 | 6% |
-| T06 | [AXI4-Lite/APB4 桥](tasks/T06/task.zh-CN.md) | [T06](tasks/T06/task.zh-CN.md#验收与评分规则) | 120 分钟 | 10% |
-| T07 | [直接映射写回缓存](tasks/T07/task.zh-CN.md) | [T07](tasks/T07/task.zh-CN.md#验收与评分规则) | 120 分钟 | 10% |
-| T08 | [1GbE MAC 修复与 VLAN 准入](tasks/T08/task.zh-CN.md) | [T08](tasks/T08/task.zh-CN.md#验收与评分规则) | 120 分钟 | 11% |
-| T09 | [RV32I 五级流水线 CPU](tasks/T09/task.zh-CN.md) | [T09](tasks/T09/task.zh-CN.md#验收与评分规则) | 120 分钟 | 20% |
-| T10 | [多精度脉动阵列矩阵乘法](tasks/T10/task.zh-CN.md) | [T10](tasks/T10/task.zh-CN.md#验收与评分规则) | 240 分钟 | 25% |
+| T01 | [SerDes RX comma aligner](tasks/T01/instruction.zh-CN.md) | [T01](tasks/T01/instruction.zh-CN.md#验收与评分规则) | 30 分钟 | 3% |
+| T02 | [同步 FIFO](tasks/T02/instruction.zh-CN.md) | [T02](tasks/T02/instruction.zh-CN.md#验收与评分规则) | 60 分钟 | 3% |
+| T03 | [APB4 定时器](tasks/T03/instruction.zh-CN.md) | [T03](tasks/T03/instruction.zh-CN.md#验收与评分规则) | 90 分钟 | 6% |
+| T04 | [轮询仲裁器](tasks/T04/instruction.zh-CN.md) | [T04](tasks/T04/instruction.zh-CN.md#验收与评分规则) | 90 分钟 | 6% |
+| T05 | [异步 FIFO](tasks/T05/instruction.zh-CN.md) | [T05](tasks/T05/instruction.zh-CN.md#验收与评分规则) | 120 分钟 | 6% |
+| T06 | [AXI4-Lite/APB4 桥](tasks/T06/instruction.zh-CN.md) | [T06](tasks/T06/instruction.zh-CN.md#验收与评分规则) | 120 分钟 | 10% |
+| T07 | [直接映射写回缓存](tasks/T07/instruction.zh-CN.md) | [T07](tasks/T07/instruction.zh-CN.md#验收与评分规则) | 120 分钟 | 10% |
+| T08 | [1GbE MAC 修复与 VLAN 准入](tasks/T08/instruction.zh-CN.md) | [T08](tasks/T08/instruction.zh-CN.md#验收与评分规则) | 120 分钟 | 11% |
+| T09 | [RV32I 五级流水线 CPU](tasks/T09/instruction.zh-CN.md) | [T09](tasks/T09/instruction.zh-CN.md#验收与评分规则) | 120 分钟 | 20% |
+| T10 | [多精度脉动阵列矩阵乘法](tasks/T10/instruction.zh-CN.md) | [T10](tasks/T10/instruction.zh-CN.md#验收与评分规则) | 240 分钟 | 25% |
 
 顶层名、端口、参数域、握手和时钟/复位行为以题卡为准；内部模块组织和验证框架可自由选择。T01–T07、T09、T10 使用异步低有效复位；T08 使用分域异步高有效复位。ready/valid 传输在相应上升沿同时有效时接受，阻塞期间发送方保持有效信号与载荷。具体例外见各题。
 
@@ -42,7 +42,7 @@
 
 功能失败按[计分映射](../evaluator/common/score_rules.json)保留已取得的子项分。T05 包含 CDC 结构检查；T10 包含完整 256-PE 的网格、局部累加、资源和持续吞吐检查，单 PE 正确不能代替整机验收。v1 T10 采用严格的 `exact-dot-v1` 数值规则。
 
-执行器和公开冒烟入口见 [evaluator](../evaluator/README.md)。CPU 专项与 NPU 测试要求分别见 [T09 验收](tasks/T09/task.zh-CN.md#验收与评分规则)及 [T10 验收](tasks/T10/task.zh-CN.md#验收与评分规则)。[T10 评测指南](../evaluator/tasks/T10/README.md)介绍功能回归与物理测量。
+执行器和公开冒烟入口见 [evaluator](../evaluator/README.md)。CPU 专项与 NPU 测试要求分别见 [T09 验收](tasks/T09/instruction.zh-CN.md#验收与评分规则)及 [T10 验收](tasks/T10/instruction.zh-CN.md#验收与评分规则)。[T10 评测指南](../evaluator/tasks/T10/README.md)介绍功能回归与物理测量。
 
 ## 验证与交付契约
 
@@ -88,7 +88,7 @@ T08/T10 按其冻结的组内比例计分；T09 周期组有专属分档；其�
 
 ## PPA 测量与评分
 
-使用锁定的 Yosys、ASAP7 和 OpenROAD，目标为 1000 ps / 1 GHz。T01–T09 测完整 DUT；T10 v16 的面积和能耗覆盖全设计，时序只看 PE 内部，整机仍须通过功能、结构和吞吐验收。外围功耗采用零线长的布局前模型。T08 包含固定 SRAM 模型，T10 有单 PE 专属物理参数；参考与候选必须采用同题相同测量范围和参数，详见 [T08 契约](tasks/T08/task.zh-CN.md)、[T10 PPA 契约](tasks/T10/ppa.md)、[来源锁定](sources.lock.yaml)及[参考基线](ppa-baselines.json)。
+使用锁定的 Yosys、ASAP7 和 OpenROAD，目标为 1000 ps / 1 GHz。T01–T09 测完整 DUT；T10 v16 的面积和能耗覆盖全设计，时序只看 PE 内部，整机仍须通过功能、结构和吞吐验收。外围功耗采用零线长的布局前模型。T08 包含固定 SRAM 模型，T10 有单 PE 专属物理参数；参考与候选必须采用同题相同测量范围和参数，详见 [T08 契约](tasks/T08/instruction.zh-CN.md)、[T10 PPA 契约](tasks/T10/environment/ppa.md)、[来源锁定](sources.lock.yaml)及[参考基线](ppa-baselines.json)。
 
 ### 测量参数与范围
 

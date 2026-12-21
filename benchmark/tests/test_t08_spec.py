@@ -13,8 +13,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 TASK = ROOT / "benchmark/tasks/T08"
-SPEC = (TASK / "task.md").read_text()
-ZH = (TASK / "task.zh-CN.md").read_text()
+SPEC = (TASK / "instruction.md").read_text()
+ZH = (TASK / "instruction.zh-CN.md").read_text()
 
 
 def crc_bits(body: bytes) -> int:
@@ -144,9 +144,9 @@ class T08SpecTest(unittest.TestCase):
                 self.assertEqual(bytes.fromhex(serialized), expected_crc.to_bytes(4, "little"))
 
     def test_starter_checksums_and_budget_metadata(self):
-        for line in (TASK / "starter.sha256").read_text().splitlines():
+        for line in (TASK / "environment/starter.sha256").read_text().splitlines():
             checksum, relative = line.split()
-            self.assertEqual(hashlib.sha256((TASK / relative).read_bytes()).hexdigest(), checksum)
+            self.assertEqual(hashlib.sha256((TASK / "environment" / relative).read_bytes()).hexdigest(), checksum)
         manifest = yaml.safe_load((ROOT / "benchmark/manifest.yaml").read_text())
         row = next(task for task in manifest["tasks"] if task["id"] == "T08")
         self.assertEqual(row["spec_revision"], "3.0-frame-transactions")
@@ -217,7 +217,7 @@ class T08SpecTest(unittest.TestCase):
         self.assertEqual(evidence["detected_count"], 5)
         self.assertTrue(evidence["coalescing_positive_control"]["passed"])
         self.assertEqual(evidence["starter_fifo_sha256"],
-                         hashlib.sha256((TASK / "starter/rtl/axis_async_fifo.v").read_bytes()).hexdigest())
+                         hashlib.sha256((TASK / "environment/starter/rtl/axis_async_fifo.v").read_bytes()).hexdigest())
         for relative, checksum in evidence["judge_sha256"].items():
             self.assertEqual(hashlib.sha256((ROOT / relative).read_bytes()).hexdigest(), checksum)
 

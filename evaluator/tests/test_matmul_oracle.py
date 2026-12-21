@@ -3,7 +3,7 @@
 import unittest
 from fractions import Fraction
 
-from benchmark.tasks.T10.public.matmul_oracle import (NAN, NEG_INF, POS_INF, check_output, decode_element,
+from benchmark.tasks.T10.environment.public.matmul_oracle import (NAN, NEG_INF, POS_INF, check_output, decode_element,
                            dot_terms, element_at, expected_dot, pow2)
 
 

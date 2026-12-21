@@ -5,7 +5,7 @@ FakeRAM 研究模型；它不是上述原样 ASAP7 副本的一部分，不修�
 SHA256SUMS。上游 commit、原始三视图、最小仿真修订及哈希保存在
 `lambdapdk_fakeram7/manifest.json`，授权文本为其中 `LICENSE.apache`。
 宏不提供晶体管 GDS。混合角时序模型和宏外布线 DRC 的适用范围见
-[T08 规格第 1.5 节](../benchmark/tasks/T08/task.md#15-fifo-memory-implementation-and-physical-evaluation)。
+[T08 规格第 1.5 节](../benchmark/tasks/T08/instruction.md#15-fifo-memory-implementation-and-physical-evaluation)。
 
 [English](README.en.md)
 

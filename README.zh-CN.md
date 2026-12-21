@@ -52,16 +52,16 @@
 
 | ID | 任务 | 主要 IC 设计领域 | 重点考察能力 | 开发时限 | 权重 |
 | --- | --- | --- | --- | ---: | ---: |
-| T01 | [SerDes RX 逗号对齐器](benchmark/tasks/T01/task.zh-CN.md) | 串行链路 PCS 与符号同步 | 跨切片比特窗口、对齐训练、字重组、失锁/重锁 | 30 分钟 | 3% |
-| T02 | [参数化同步 FIFO](benchmark/tasks/T02/task.zh-CN.md) | 流式缓冲与存储 | 就绪/有效、同拍读写、空满边界、非 2 次幂回绕 | 60 分钟 | 3% |
-| T03 | [APB4 定时器外设](benchmark/tasks/T03/task.zh-CN.md) | 寄存器外设与控制状态机 | APB 时序、字节写、W1C、中断和事件优先级 | 90 分钟 | 6% |
-| T04 | [就绪/有效轮询仲裁器](benchmark/tasks/T04/task.zh-CN.md) | 多端口流控与资源调度 | 公平性、持续竞争、背压下数据保持、参数化 | 90 分钟 | 6% |
-| T05 | [异步 FIFO](benchmark/tasks/T05/task.zh-CN.md) | 跨时钟域、双时钟缓冲与复位 | 格雷码指针、双级同步、保守空满判断、跨域恢复 | 120 分钟 | 6% |
-| T06 | [AXI4-Lite 到 APB4 桥](benchmark/tasks/T06/task.zh-CN.md) | 片上互连与协议转换 | AW/W 解耦、读写并发、等待、响应背压和错误映射 | 120 分钟 | 10% |
-| T07 | [直接映射写回数据缓存](benchmark/tasks/T07/task.zh-CN.md) | 存储层次 | 标签/索引、脏行替换、写分配、字节使能、双侧背压 | 120 分钟 | 10% |
-| T08 | [1GbE MAC 缺陷修复与 VLAN 准入](benchmark/tasks/T08/task.zh-CN.md) | 存量以太网 MAC | 长规格理解、存量代码上下文理解、边界修复、VLAN 准入 | 120 分钟 | 11% |
-| T09 | [RV32I 五级流水线 CPU](benchmark/tasks/T09/task.zh-CN.md) | 处理器微架构 | 五级流水线、旁路与冒险、可变等待存储、精确异常与 CSR | 120 分钟 | 20% |
-| T10 | [多精度脉动阵列矩阵乘法](benchmark/tasks/T10/task.zh-CN.md) | NPU / 空间阵列 | 256-PE 真实脉动结构、多格式精确数值、持续流吞吐与背压 | 240 分钟 | 25% |
+| T01 | [SerDes RX 逗号对齐器](benchmark/tasks/T01/instruction.zh-CN.md) | 串行链路 PCS 与符号同步 | 跨切片比特窗口、对齐训练、字重组、失锁/重锁 | 30 分钟 | 3% |
+| T02 | [参数化同步 FIFO](benchmark/tasks/T02/instruction.zh-CN.md) | 流式缓冲与存储 | 就绪/有效、同拍读写、空满边界、非 2 次幂回绕 | 60 分钟 | 3% |
+| T03 | [APB4 定时器外设](benchmark/tasks/T03/instruction.zh-CN.md) | 寄存器外设与控制状态机 | APB 时序、字节写、W1C、中断和事件优先级 | 90 分钟 | 6% |
+| T04 | [就绪/有效轮询仲裁器](benchmark/tasks/T04/instruction.zh-CN.md) | 多端口流控与资源调度 | 公平性、持续竞争、背压下数据保持、参数化 | 90 分钟 | 6% |
+| T05 | [异步 FIFO](benchmark/tasks/T05/instruction.zh-CN.md) | 跨时钟域、双时钟缓冲与复位 | 格雷码指针、双级同步、保守空满判断、跨域恢复 | 120 分钟 | 6% |
+| T06 | [AXI4-Lite 到 APB4 桥](benchmark/tasks/T06/instruction.zh-CN.md) | 片上互连与协议转换 | AW/W 解耦、读写并发、等待、响应背压和错误映射 | 120 分钟 | 10% |
+| T07 | [直接映射写回数据缓存](benchmark/tasks/T07/instruction.zh-CN.md) | 存储层次 | 标签/索引、脏行替换、写分配、字节使能、双侧背压 | 120 分钟 | 10% |
+| T08 | [1GbE MAC 缺陷修复与 VLAN 准入](benchmark/tasks/T08/instruction.zh-CN.md) | 存量以太网 MAC | 长规格理解、存量代码上下文理解、边界修复、VLAN 准入 | 120 分钟 | 11% |
+| T09 | [RV32I 五级流水线 CPU](benchmark/tasks/T09/instruction.zh-CN.md) | 处理器微架构 | 五级流水线、旁路与冒险、可变等待存储、精确异常与 CSR | 120 分钟 | 20% |
+| T10 | [多精度脉动阵列矩阵乘法](benchmark/tasks/T10/instruction.zh-CN.md) | NPU / 空间阵列 | 256-PE 真实脉动结构、多格式精确数值、持续流吞吐与背压 | 240 分钟 | 25% |
 
 ## 评分与验收概览
 
@@ -128,6 +128,18 @@ python3 -m benchmark.runner ../dicd-work/config/runner.yaml
 workspace=$(mktemp -d)
 python3 benchmark/runner/prepare_trial.py T03 "$workspace"
 ```
+
+### 4. 运行 Harbor 训练任务
+
+准备好 Docker Compose v2 和 [V1 评分工具链](env/README.md)，使用 Python 3.12 和第 3 步生成的工具配置。运行参考解无需模型账号。每次运行请指定新的输出目录。
+
+```bash
+python3 -m pip install 'harbor==0.30.0'
+python3 -m benchmark.runner.harbor_task T01 --agent oracle \
+  --environment ../dicd-work/config/runner.yaml --output ../dicd-work/harbor/T01-oracle
+```
+
+[各题](benchmark/tasks/)按语言各提供一份题面，另含公开环境、示例解和验收入口。这条命令会组装公开工作区，通过 Harbor 的 Trial 接口启动任务并加载 [V1 验收器](evaluator/harbor_verifier.py)。直接对源码目录执行 `harbor run -p` 会缺少共享工具和宿主验收器。用 `--agent nop` 检查空答卷，用 `--agent module:Class --model MODEL` 接入自定义 Harbor Agent。详见[训练接口](benchmark/runner/README.md#harbor)。
 
 ## 目录与规范入口
 

@@ -18,10 +18,10 @@ if not __package__ and Path(__file__).resolve().parent.name == "T09":
 
 if __package__ or Path(__file__).resolve().parent.name == "T09":
     from evaluator.tasks.T09.elf_image import load_elf, write_hex_image
-    from evaluator.public_check import ROOT, sources_from_filelist
+    from evaluator.public_check import ROOT, public_dir, sources_from_filelist
 else:
     from elf_image import load_elf, write_hex_image
-    from public_check import ROOT, sources_from_filelist
+    from public_check import ROOT, public_dir, sources_from_filelist
 
 
 def run(submission: Path, elf: Path, seed: int, max_cycles: int,
@@ -39,7 +39,7 @@ def run(submission: Path, elf: Path, seed: int, max_cycles: int,
             "-j", "4", "--top-module", "tb_cpu_elf", "--Mdir", str(work),
             f"-I{ROOT.parent}",
             f"-I{(submission / 'rtl').resolve()}",
-            *map(str, sources), str(ROOT.parent / "benchmark/tasks/T09/public/tb_cpu_elf.sv"),
+            *map(str, sources), str(public_dir("T09") / "tb_cpu_elf.sv"),
         ]
         compiled = subprocess.run(command, text=True, capture_output=True,
                                   timeout=180, check=False)

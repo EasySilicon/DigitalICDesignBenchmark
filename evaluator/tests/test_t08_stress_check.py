@@ -98,7 +98,7 @@ class T08StressCheckTest(unittest.TestCase):
         self.assertIn("pre-reset TX traffic escaped into new epoch", source)
         self.assertIn("pre-reset RX traffic escaped into new epoch", source)
         self.assertIn("reset stimulus failed to establish in-flight traffic", source)
-        public = (root.parent / "benchmark/tasks/T08/public/tb.sv").read_text()
+        public = (root.parent / "benchmark/tasks/T08/environment/public/tb.sv").read_text()
         self.assertNotIn("near_full_read_write", public)
         self.assertNotIn("rx_completed", public)
 

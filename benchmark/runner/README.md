@@ -47,7 +47,7 @@ python3 -m benchmark.runner init ../dicd-work --adapter codex --name codex-01 --
 | `mcode` | 含 `configs/data-minimal.yaml` 的 Node 包内的 `cli.js` | `profile` 指向私有配置，`options.provider` 指定服务商 ID |
 | `antigravity` | 固定版本的 `agy` | `profile` 指向仓库和 trial 之外的私有 OAuth 文件 |
 
-默认使用英文题面 `task.md`（`task_language: en`）。`task_language: original` 选择中文题面 `task.zh-CN.md`。工作区只保留所选版本，统一命名为 `task.md`，其中包含本题验收与评分规则。
+默认使用英文题面 `instruction.md`（`task_language: en`）。`task_language: original` 选择中文题面 `instruction.zh-CN.md`。工作区只保留所选版本，统一命名为 `task.md`，其中包含本题验收与评分规则。
 `agent.tools.web: false` 禁用 CLI 的网页搜索和抓取工具。该设置仍允许 CLI 直连模型服务，单独使用时不会限制 Bash 的网络访问。
 
 Codex 可设置 `agent.options.network_access: false`，同时设置 `agent.tools.web: false`，
@@ -137,3 +137,12 @@ tmux new-session -s ic-bcmk-run \
 ```bash
 python3 -m unittest discover -s benchmark/tests -p 'test_runner_*.py'
 ```
+
+## Harbor
+
+按[快速开始](../../README.zh-CN.md#4-运行-harbor-训练任务)从可信检出目录启动，每次指定新的输出目录。入口使用 Harbor 0.30.0 的 Python API 和 Docker 后端。首次运行可能需要宿主机拉取镜像，答题和验收容器均断网。环境配置提供 `tool_path`、`readonly_mounts`、`orfs_root` 和评分工具设置。只挂载公开工具链。启动器不使用 YAML 中的模型凭据和 CLI 选择。
+
+- **输入**　选择 T01–T10，可用 `--language original` 切到中文。启动器将本题和共享公开材料组装到 `<output>/Txx`，只把 `environment/` 的内容送入 `/workspace`。Harbor 传入选定语言的题面。只有 oracle 会收到 `solution/` 并运行交付自测。
+- **接入**　用 `--agent` 指定 Harbor 内置 Agent 或可导入的 `module:Class`，用 `--model` 指定模型。自定义 Agent 可在宿主机推理，通过 Harbor 环境接口操作断网容器。训练时不要将源码仓库或任务包根目录暴露给模型。
+- **验收**　Harbor 收取 V1 交付件并关闭答题容器。宿主验收器恢复可信公开文件，调用 `tests/test.sh`，在隔离容器中复验交付。评分沿用 V1 的 ASAP7 流程和 T10 v16 规则，答题容器无需挂载 Docker 套接字。验收上限 12 小时，完成时间只计 Harbor 记录的答题区间。
+- **奖励**　读取 `<output>/trials/<trial>/result.json` 的 `verifier_result.rewards.reward`，取值为 V1 最终分除以 125。同一试验下的 `grading/report.json` 保留 50 + 70 + 5 分项及交付扣分。T01 空答卷得 0 分。工具异常、收卷不完整或交付责任待定时没有最终奖励，应排除这些样本。

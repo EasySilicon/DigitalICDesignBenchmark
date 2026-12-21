@@ -1,0 +1,41 @@
+schema_version = "1.4"
+artifacts = ["/dicd-answer"]
+
+[task]
+name = "dicd/t06"
+description = "T06 · AXI4-Lite to APB4 bridge"
+keywords = ["rtl", "systemverilog", "asap7"]
+
+[metadata]
+task_id = "T06"
+
+[agent]
+timeout_sec = 7200
+
+[environment]
+docker_image = "ubuntu:24.04"
+workdir = "/workspace"
+network_mode = "no-network"
+cpus = 16
+memory_mb = 40960
+storage_mb = 20000
+
+[verifier]
+environment_mode = "separate"
+timeout_sec = 43200
+
+[[verifier.collect]]
+command = """
+set -eu
+mkdir /dicd-answer
+for file in rtl verif run.sh README.md results.json LICENSE.upstream; do
+    if [ -e "/workspace/$file" ]; then cp -a "/workspace/$file" /dicd-answer/; fi
+done
+touch /dicd-answer/.complete
+"""
+user = "root"
+timeout_sec = 120
+
+[verifier.environment]
+workdir = "/tests"
+network_mode = "no-network"

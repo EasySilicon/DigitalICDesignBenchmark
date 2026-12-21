@@ -16,7 +16,7 @@ The runner enforces these boundaries:
 
 Adapters are included for Kimi CLI, Codex CLI, Claude Code, ZCode CLI, Antigravity and mcode. CLI-specific profile preparation, launch arguments, event parsing, model/effort checks, and credential handling live in `adapters.py`; orchestration, containers, clocks, recovery, archival, and grading queues are model-independent.
 
-The default `task_language: en` selects `task.md`. Set `task_language: original` to use the Chinese `task.zh-CN.md`. Each workspace receives a single `task.md` including acceptance and scoring.
+The default `task_language: en` selects `instruction.md`. Set `task_language: original` to use the Chinese `instruction.zh-CN.md`. Each workspace receives a single `task.md` including acceptance and scoring.
 
 ## Local configuration
 
@@ -67,3 +67,12 @@ tmux new-session -s ic-bcmk-run \
 ```
 
 Creating `STOP` in the trial root prevents the next task from starting without deleting the active or completed evidence. See the Chinese README for the adapter matrix and regression-test command.
+
+## Harbor
+
+Use the [Harbor quick start](../../README.md#4-run-a-harbor-training-trial) with a trusted checkout and a fresh output directory. The launcher uses Harbor 0.30.0's Python API and Docker backend. The first run may pull images on the host. Agent and verifier containers use disabled networking. The environment YAML supplies `tool_path`, `readonly_mounts`, `orfs_root` and grading settings. Only mount the public toolchain. The launcher ignores the YAML's agent credentials and CLI selection.
+
+- **Input.** Choose T01–T10 and optionally `--language original` for Chinese. The launcher builds a runnable package at `<output>/Txx` from that task and the shared V1 public assets. Only `environment/` goes into `/workspace`. Harbor supplies the selected instruction. The oracle alone receives `solution/` and runs the submitted self-check.
+- **Agent.** Specify a built-in Harbor agent or an importable `module:Class` with `--agent`. Use `--model` for the model identifier. A custom agent can run inference on the host and interact with the offline sandbox through Harbor's environment API. Do not give a trainee access to the source checkout or the package root.
+- **Return.** Harbor collects the V1 deliverables and stops the agent container. The host verifier restores trusted public files, invokes `tests/test.sh` and replays the handoff in an isolated container. It uses the V1 grading pipeline, including ASAP7 and the T10 v16 policy. No agent container needs the Docker socket. The verifier timeout is 12 hours. Only Harbor's agent execution interval counts toward completion time.
+- **Reward.** Read `verifier_result.rewards.reward` from `<output>/trials/<trial>/result.json`. The value is the final V1 display score divided by 125. The original 50 + 70 + 5 breakdown and delivery deductions appear in `grading/report.json` under that trial. An empty T01 submission earns zero. Tool errors, incomplete collection and pending attribution have no final reward. Keep them out of training samples.

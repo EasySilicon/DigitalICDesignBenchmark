@@ -19,7 +19,7 @@ EN = ("Design requirements", "Interface definition", "Parameters and encodings",
 def reference_ports(task, top):
     """Read the simple ANSI headers of the fixed top modules."""
     if task == "T08":
-        source = (TASKS / task / "starter/rtl/mac_1g_repair.sv").read_text()
+        source = (TASKS / task / "environment/starter/rtl/mac_1g_repair.sv").read_text()
         source = re.sub(r"//[^\n]*", "", source)
     else:
         source = next(path.read_text() for path in (ROOT / "evaluator/reference" / task).rglob("*.sv")
@@ -59,13 +59,13 @@ class TaskCardsTest(unittest.TestCase):
             self.assertTrue(all(row.get(key) for key in fields))
             top = {"T08": "mac_1g_repair", "T10": "npu_systolic_matmul_16x16"}.get(task, row["title"])
             expected = reference_ports(task, top)
-            specs = {"task.md", "task.zh-CN.md"}
-            self.assertEqual({p.name for p in directory.glob("task*.md")}, specs)
+            specs = {"instruction.md", "instruction.zh-CN.md"}
+            self.assertEqual({p.name for p in directory.glob("instruction*.md")}, specs)
             port_order = None
             for filename in sorted(specs):
                 with self.subTest(task=task, filename=filename):
                     text = (directory / filename).read_text()
-                    english = filename == "task.md"
+                    english = filename == "instruction.md"
                     headings = EN if english else ZH
                     sections = re.split(r"^## (.+)\n", text, flags=re.M)
                     self.assertEqual(tuple(sections[1::2][:6]), headings)
@@ -107,7 +107,7 @@ class TaskCardsTest(unittest.TestCase):
     def test_required_rtl_parameter_domains(self):
         for task, second, values in (("T02", "DEPTH", "3, 8, 16"), ("T04", "N", "4, 8"),
                                      ("T05", "DEPTH", "8, 16")):
-            for name in ("task.md", "task.zh-CN.md"):
+            for name in ("instruction.md", "instruction.zh-CN.md"):
                 text = (TASKS / task / name).read_text()
                 self.assertIn("| `WIDTH` | 8, 32 |", text)
                 self.assertIn(f"| `{second}` | {values} |", text)
@@ -120,7 +120,7 @@ class EnglishTaskSpecsTest(unittest.TestCase):
         items = rules["tasks"]["T01"]
         items[0]["points"] += 5
         items[1]["points"] -= 5
-        with self.assertRaisesRegex(SystemExit, r"T01/task.zh-CN.md.*T01/task.md"):
+        with self.assertRaisesRegex(SystemExit, r"T01/instruction.zh-CN.md.*T01/instruction.md"):
             score_tables(rules)
 
     def test_weight_sync_matches_ids_and_rejects_incomplete_tables(self):
@@ -128,7 +128,7 @@ class EnglishTaskSpecsTest(unittest.TestCase):
         row = "| B | second | F 10 |\n| A | first | F 20 |\n"
         weights = {"A": "F 10", "B": "F 20"}
         def render(body):
-            return render_weights(header + body, "Raw weight", weights, Path("task.md"))
+            return render_weights(header + body, "Raw weight", weights, Path("instruction.md"))
         self.assertEqual(render(row), header + "| B | second | F 20 |\n| A | first | F 10 |\n")
         for bad in ("", row + row, row.replace("| A |", "| C |")):
             with self.subTest(body=bad), self.assertRaises(SystemExit):
@@ -146,8 +146,8 @@ class EnglishTaskSpecsTest(unittest.TestCase):
             task = f"T{number:02d}"
             with self.subTest(task=task):
                 directory = TASKS / task
-                spec = (directory / "task.md").read_text()
-                original = (directory / "task.zh-CN.md").read_text()
+                spec = (directory / "instruction.md").read_text()
+                original = (directory / "instruction.zh-CN.md").read_text()
                 self.assertFalse(re.search(r"[\u4e00-\u9fff]", spec))
                 ids = {", ".join(item["groups"]) for item in groups[task]}
                 self.assertEqual(set(group_id.findall(spec)), set(group_id.findall(original)))
@@ -167,14 +167,14 @@ class EnglishTaskSpecsTest(unittest.TestCase):
         self.assertFalse((TASKS / "README.en.md").exists())
 
     def test_t08_both_languages_include_the_full_acceptance_table(self):
-        for name, heading in (("task.md", "Acceptance plan"), ("task.zh-CN.md", "分组验收")):
+        for name, heading in (("instruction.md", "Acceptance plan"), ("instruction.zh-CN.md", "分组验收")):
             spec = (TASKS / "T08" / name).read_text()
             self.assertEqual(spec.count(f"### {heading}\n"), 1)
             for group in load_rules()["tasks"]["T08"]:
                 self.assertIn("| " + ", ".join(group["groups"]) + " |", spec)
 
     def test_cpu_and_systolic_timing_and_scoring_contracts_are_explicit(self):
-        for name in ("task.md", "task.zh-CN.md"):
+        for name in ("instruction.md", "instruction.zh-CN.md"):
             with self.subTest(name=name):
                 self.check_cpu_and_systolic_contracts(name)
 
@@ -184,7 +184,7 @@ class EnglishTaskSpecsTest(unittest.TestCase):
             self.assertIn(term, cpu)
         self.assertLess(cpu.index("response_cycles+ready_delay"), cpu.index("`rv32i_five_stage_cpu`"))
         systolic = (TASKS / "T10" / name).read_text()
-        if name == "task.md":
+        if name == "instruction.md":
             self.assertIn(f'up to {load_rules()["ppa_points"]} and 5 points', systolic)
             for term in ("7,200-second", "2,400-second", "32-cycle", "128-block",
                          "compilation timeout for **any** seed"):
@@ -205,10 +205,10 @@ class EnglishTaskSpecsTest(unittest.TestCase):
             formula = doc.split("```text\n")[1].split("```")[0]
             return modes, streams, formula
 
-        english = tables((TASKS / "T10/task.md").read_text())
+        english = tables((TASKS / "T10/instruction.md").read_text())
         self.assertEqual(len(english[0]), 10)
         self.assertEqual(len(english[1]), 5)
-        self.assertEqual(english, tables((TASKS / "T10/task.zh-CN.md").read_text()))
+        self.assertEqual(english, tables((TASKS / "T10/instruction.zh-CN.md").read_text()))
 
 
 if __name__ == "__main__":

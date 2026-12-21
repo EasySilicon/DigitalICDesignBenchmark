@@ -21,7 +21,7 @@ import statistics
 from evaluator.common.scoring import expected_ppa_parameters, load_rules, ppa_score
 
 REPO = Path(__file__).resolve().parents[3]
-POLICY_PATH = REPO / 'benchmark/tasks/T10/ppa-policy-v16.json'
+POLICY_PATH = REPO / 'benchmark/tasks/T10/environment/ppa-policy-v16.json'
 
 
 def policy():

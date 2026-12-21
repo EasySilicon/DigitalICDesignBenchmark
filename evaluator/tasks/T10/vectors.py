@@ -9,7 +9,7 @@ from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
 
-from benchmark.tasks.T10.public.matmul_oracle import check_output
+from benchmark.tasks.T10.environment.public.matmul_oracle import check_output
 
 LEGACY_GROUP_COUNTS = {"MM-INT": 128, "MM-F16": 128, "MM-F8": 128,
                 "MM-F4": 64, "MM-MX8": 128, "MM-MX4": 96,

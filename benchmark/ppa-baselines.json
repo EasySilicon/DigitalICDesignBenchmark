@@ -1050,7 +1050,7 @@
       "reference_id": "T10_v16",
       "precision": "exact-dot-v1",
       "frozen_reference_path": "evaluator/reference/T10",
-      "workload_sha256": "5e3c392ace4ec80389ca3bc8471b5f516a95d5aab5b6f2a9ce8fdd2c049647e5",
+      "workload_sha256": "95d59e48dbb56cd2289914119d13422c0aff7379f5967f68587d7cc41fe90573",
       "workload_parameters": {
         "seed": 20260925,
         "case_count": 200,

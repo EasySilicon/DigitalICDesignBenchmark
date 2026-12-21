@@ -1,0 +1,27 @@
+[tasks]
+prove
+bmc
+cover
+
+[options]
+prove: mode prove
+prove: depth 24
+bmc: mode bmc
+bmc: depth 60
+cover: mode cover
+cover: depth 40
+
+[engines]
+prove: smtbmc yices
+bmc: smtbmc yices
+cover: smtbmc yices
+
+[script]
+read_verilog -sv -formal axi4lite_to_apb4_bridge_fv.sv
+read_verilog -sv -formal bridge_formal.sv
+prep -top bridge_formal
+async2sync
+
+[files]
+../../build/formal/axi4lite_to_apb4_bridge_fv.sv
+bridge_formal.sv

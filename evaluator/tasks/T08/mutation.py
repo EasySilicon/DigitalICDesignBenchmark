@@ -109,7 +109,7 @@ def qualify(baseline: Path, output: Path, *, jobs: int = 1) -> dict:
     source = (baseline / "rtl/rx_vlan_admission.sv").read_text()
     # Preflight every edit before spending time compiling variants.
     mutated = {name: mutate(source, name) for name in MUTATIONS}
-    mutated["unimplemented"] = (REPO / "benchmark/tasks/T08/starter/rtl/rx_vlan_admission.sv").read_text()
+    mutated["unimplemented"] = (REPO / "benchmark/tasks/T08/environment/starter/rtl/rx_vlan_admission.sv").read_text()
     records = {}
     with tempfile.TemporaryDirectory(prefix="ic_bcmk_t08_feature_mutants_") as temporary:
         root = Path(temporary)
@@ -135,7 +135,7 @@ def qualify(baseline: Path, output: Path, *, jobs: int = 1) -> dict:
             for path in sorted((baseline / "rtl").rglob("*")) if path.is_file()},
         "judge_sha256": {str(path.relative_to(REPO)):
             hashlib.sha256(path.read_bytes()).hexdigest()
-            for path in (REPO / "evaluator/tasks/T08/check.py", REPO / "benchmark/tasks/T08/public/tb.sv",
+            for path in (REPO / "evaluator/tasks/T08/check.py", REPO / "benchmark/tasks/T08/environment/public/tb.sv",
                          REPO / "evaluator/hidden/T08/tb_acceptance.sv")},
         "baseline_passed": True,
         "baseline_run_count": sum(len(c["runs"]) for c in positive["cases"].values()),

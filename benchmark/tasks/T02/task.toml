@@ -1,0 +1,41 @@
+schema_version = "1.4"
+artifacts = ["/dicd-answer"]
+
+[task]
+name = "dicd/t02"
+description = "T02 · Parameterized synchronous FIFO"
+keywords = ["rtl", "systemverilog", "asap7"]
+
+[metadata]
+task_id = "T02"
+
+[agent]
+timeout_sec = 3600
+
+[environment]
+docker_image = "ubuntu:24.04"
+workdir = "/workspace"
+network_mode = "no-network"
+cpus = 16
+memory_mb = 40960
+storage_mb = 20000
+
+[verifier]
+environment_mode = "separate"
+timeout_sec = 43200
+
+[[verifier.collect]]
+command = """
+set -eu
+mkdir /dicd-answer
+for file in rtl verif run.sh README.md results.json LICENSE.upstream; do
+    if [ -e "/workspace/$file" ]; then cp -a "/workspace/$file" /dicd-answer/; fi
+done
+touch /dicd-answer/.complete
+"""
+user = "root"
+timeout_sec = 120
+
+[verifier.environment]
+workdir = "/tests"
+network_mode = "no-network"

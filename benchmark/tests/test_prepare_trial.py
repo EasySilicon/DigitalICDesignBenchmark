@@ -34,11 +34,12 @@ class PrepareTrialIsolationTest(unittest.TestCase):
             destination = Path(temporary) / "workspace"
             destination.mkdir()
             task = repo / "benchmark/tasks/T03"
-            (task / "public").mkdir(parents=True)
+            (task / "environment/public").mkdir(parents=True)
             (repo / "benchmark/candidate-rules.md").write_text("public contract")
             (repo / "benchmark/AGENTS.md").write_text("private maintainer checks")
             allowed = {"task.md", "public/tb.sv"}
-            for name in allowed | {"task.zh-CN.md", "AGENTS.md", "notes.json", "public/AGENTS.md", "public/extra.sv"}:
+            for name in ("instruction.md", "instruction.zh-CN.md", "AGENTS.md", "notes.json",
+                         "environment/public/tb.sv", "environment/public/AGENTS.md", "environment/public/extra.sv"):
                 (task / name).write_text(name)
             with patch.object(prepare_trial, "ROOT", repo):
                 copy_public_task_materials("T03", destination)
@@ -52,7 +53,7 @@ class PrepareTrialIsolationTest(unittest.TestCase):
             destination = Path(temporary)
             prepare("T01", destination)
             path = Path("benchmark/tasks/T01/task.md")
-            self.assertEqual((destination / path).read_bytes(), (prepare_trial.ROOT / path).read_bytes())
+            self.assertEqual((destination / path).read_bytes(), (prepare_trial.ROOT / path.with_name("instruction.md")).read_bytes())
             self.assertIn("## Design requirements", (destination / path).read_text())
 
     def test_public_file_must_be_local_and_match_its_inventory(self):
@@ -76,12 +77,12 @@ class PrepareTrialIsolationTest(unittest.TestCase):
                 self.assert_task_scoring(destination)
                 directory = destination / "benchmark/tasks" / task
                 source = prepare_trial.ROOT / "benchmark/tasks" / task
-                english = (source / "task.md").read_text()
-                self.assertEqual((directory / "task.md").read_text(), english)
+                english = (source / "instruction.md").read_text()
+                self.assertEqual((directory / "task.md").read_text(), english.replace("](environment/", "]("))
                 self.assertEqual([p.name for p in directory.glob("*.md")],
                                  ["task.md"])
                 self.assertEqual((directory / "public/tb.sv").read_bytes(),
-                                 (prepare_trial.ROOT / "benchmark/tasks" / task / "public/tb.sv").read_bytes())
+                                 (prepare_trial.ROOT / "benchmark/tasks" / task / "environment/public/tb.sv").read_bytes())
                 for host_only in ("public", "tasks", "common", "physical", "hidden", "reference", "fixtures"):
                     self.assertFalse((destination / "evaluator" / host_only).exists(), host_only)
                 for path in (directory / "task.md",
@@ -148,7 +149,7 @@ class PrepareTrialIsolationTest(unittest.TestCase):
         self.assertFalse((destination / f"benchmark/tasks/{task}/task.zh-CN.md").exists())
         self.assertEqual((destination / f"benchmark/tasks/{task}/task.md").read_bytes(),
                          (prepare_trial.ROOT / "benchmark/tasks" / task /
-                          "task.zh-CN.md").read_bytes())
+                          "instruction.zh-CN.md").read_bytes().replace(b"](environment/", b"]("))
         self.assertTrue((destination / f"benchmark/tasks/{task}/public/tb.sv").is_file())
         for host_only in ("public", "tasks", "common", "physical", "hidden", "reference", "fixtures"):
             self.assertFalse((destination / "evaluator" / host_only).exists(), host_only)

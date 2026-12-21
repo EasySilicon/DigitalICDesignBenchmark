@@ -15,7 +15,7 @@ class PublicCompileTest(unittest.TestCase):
                 compile_tb.return_value = (subprocess.CompletedProcess([], 0), Path("build"), "")
                 simulate.return_value = subprocess.CompletedProcess([], 0, f"PUBLIC_PASS {task}", "")
                 self.assertTrue(run(task, Path("submission"), 11, 8, 8, 4)["passed"])
-                bench = ROOT.parent / "benchmark/tasks" / task / "public/tb.sv"
+                bench = ROOT.parent / "benchmark/tasks" / task / "environment/public/tb.sv"
                 self.assertTrue(bench.is_file())
                 self.assertEqual(compile_tb.call_args.args[0][-1], str(bench))
 

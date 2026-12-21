@@ -1,7 +1,7 @@
 {
   "task": "T08",
   "stress_revision": "1.0-concurrency-progress",
-  "completed_utc": "2026-12-19T12:24:02+00:00",
+  "completed_utc": "2026-12-21T03:53:19+00:00",
   "baseline_passed": true,
   "baseline_run_count": 270,
   "baseline_rtl_sha256": {
@@ -17,9 +17,9 @@
     "mac_1g_repair.sv": "b4358e99461f034ef42a7a53a95b2b518bc303f0a960f2327f30396deda5d984"
   },
   "checker_sha256": {
-    "benchmark/tasks/T08/public/tb.sv": "5cd85d3d1330c045fe3902b880864733cc3cba5e7b552acffd16168f5bb5abcc",
+    "benchmark/tasks/T08/environment/public/tb.sv": "5cd85d3d1330c045fe3902b880864733cc3cba5e7b552acffd16168f5bb5abcc",
     "evaluator/hidden/T08/tb_stress.sv": "3f9f043468bf307b1d5f9b740b651d81c4460123b7ea0a8244f8c5b1254e1fff",
-    "evaluator/tasks/T08/stress.py": "4693b7e588ac1380437d5e52414c3c9bce31503fe97e85faa6da82b0e264c534"
+    "evaluator/tasks/T08/stress.py": "aa6be1d7761b048f76c2a5d76b6a50a8f91d08e165807faed8ba7addab73c1aa"
   },
   "qualification_sha256": "af9256bdba43c083341089de2932a0f2833dc1d26f854571ad665234b7555bc3",
   "coalescing_positive_control": {

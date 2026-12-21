@@ -48,10 +48,14 @@ def copy_public_task_materials(task: str, destination: Path, *, language: str = 
 
     source = ROOT / "benchmark/tasks" / task
     target = benchmark / "tasks" / task
-    spec = "task.zh-CN.md" if language == "original" else "task.md"
+    spec = "instruction.zh-CN.md" if language == "original" else "instruction.md"
     copy_file(source, target, spec)
-    if spec != "task.md":
-        (target / spec).rename(target / "task.md")
+    card = (target / spec).rename(target / "task.md")
+    # In the prepared V1 workspace the public files sit next to task.md.
+    card.write_text(card.read_text().replace("](environment/", "]("))
+    source = source / "environment"
+    if source.is_symlink():
+        raise ValueError("invalid public environment")
     for name in ("public/tb.sv", *EXTRA_TASK_FILES.get(task, ())):
         copy_file(source, target, name)
     if task == "T08":

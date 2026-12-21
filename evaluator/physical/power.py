@@ -24,7 +24,7 @@ import subprocess
 from pathlib import Path
 
 from evaluator.tasks.T09.elf_image import load_elf, write_hex_image
-from benchmark.tasks.T10.public.matmul_oracle import check_output
+from benchmark.tasks.T10.environment.public.matmul_oracle import check_output
 from evaluator.public_check import ROOT
 
 STDCELL = ROOT.parent / "vendor/asap7/verilog/stdcell"
@@ -236,8 +236,8 @@ def run(args: argparse.Namespace, *, execute=subprocess.run) -> dict:
         if not (result_dir / file).is_file():
             raise FileNotFoundError(result_dir / file)
     tb_path = (args.testbench if args.testbench is not None else
-               ROOT.parent / "benchmark/tasks/T09/public/tb_cpu_elf.sv"
-               if args.task == "T09" else ROOT.parent / "benchmark/tasks" / args.task / "public/tb.sv")
+               ROOT.parent / "benchmark/tasks/T09/environment/public/tb_cpu_elf.sv"
+               if args.task == "T09" else ROOT.parent / "benchmark/tasks" / args.task / "environment/public/tb.sv")
     workload_digest = hashlib.sha256()
     workload_parameters: dict[str, int | str] = {"seed": args.seed}
     for payload in (tb_path.read_bytes(), Path(__file__).read_bytes(),

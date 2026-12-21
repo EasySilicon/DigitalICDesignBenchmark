@@ -39,6 +39,12 @@ def compile_smoke(command: list[str], build: Path, timeout: float):
     return compiled, build, transcript
 
 
+def public_dir(task: str) -> Path:
+    folder = ROOT.parent / "benchmark/tasks" / task
+    # Prepared submissions retain V1's public file layout.
+    return (folder / "environment" if (folder / "instruction.md").is_file() else folder) / "public"
+
+
 def sources_from_filelist(submission: Path) -> list[Path]:
     rtl = (submission / "rtl").resolve(strict=True)
     filelist = rtl / "files.f"
@@ -61,7 +67,7 @@ def sources_from_filelist(submission: Path) -> list[Path]:
 
 def run(task: str, submission: Path, seed: int, width: int, depth: int, n_inputs: int) -> dict:
     sources = sources_from_filelist(submission)
-    tb = ROOT.parent / "benchmark/tasks" / task / "public/tb.sv"
+    tb = public_dir(task) / "tb.sv"
     start = time.monotonic()
     with tempfile.TemporaryDirectory(prefix=f"ic_bcmk_{task}_") as build_dir:
         binary_dir = Path(build_dir)

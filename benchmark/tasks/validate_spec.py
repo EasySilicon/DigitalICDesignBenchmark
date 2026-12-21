@@ -62,10 +62,10 @@ def score_tables(rules: dict, *, write: bool = False) -> None:
         if task == "T08":
             scale = rules["functional_total"] / rules["functional_raw_total"]
             weights = {", ".join(i["groups"]): f'{i["points"] * scale:g}' for i in items}
-            headings = {"task.md": "Functional points", "task.zh-CN.md": "功能分"}
+            headings = {"instruction.md": "Functional points", "instruction.zh-CN.md": "功能分"}
         else:
             weights = {", ".join(i["groups"]): f'{i["layer"]} {i["points"]}' for i in items}
-            headings = {"task.zh-CN.md": "原始权重", "task.md": "Raw weight"}
+            headings = {"instruction.zh-CN.md": "原始权重", "instruction.md": "Raw weight"}
         if len(weights) != len(items):
             fail(f"{task}: duplicate scoring group combination")
         for name, heading in headings.items():
@@ -104,10 +104,10 @@ def check_tasks(manifest, rules):
         if {"same_model_token_cap", "f_points", "p_points"}.intersection(row):
             fail(f"{task}: unexpected token cap or duplicate score weights")
         folder = ROOT / "tasks" / task
-        for name in ("task.md", "task.zh-CN.md"):
+        for name in ("instruction.md", "instruction.zh-CN.md"):
             if not (folder / name).read_text().startswith(f"# {task} ·"):
                 fail(f"{task}: wrong task ID in {name}")
-        if not (folder / "public/tb.sv").is_file():
+        if not (folder / "environment/public/tb.sv").is_file():
             fail(f"{task}: missing public testbench")
 
 
@@ -166,7 +166,7 @@ def check_ppa(manifest, sources):
     physical = manifest["ppa_measurement"]
     overrides = {"T10": {"physical_runtime_policy": budget.policy_id("T10"),
                          "physical_seed_limit_seconds": budget.limit_seconds("T10"),
-                         "ppa_policy": "tasks/T10/ppa-policy-v16.json"}}
+                         "ppa_policy": "tasks/T10/environment/ppa-policy-v16.json"}}
     if (physical["physical_runtime_policy"] != budget.POLICY_ID or
             physical["physical_seed_limit_seconds"] != budget.LIMIT_SECONDS or
             physical["task_overrides"] != overrides or

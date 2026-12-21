@@ -1,6 +1,6 @@
 # T10 评测指南
 
-本页面向评测者，命令均从仓库根目录运行。接口、编码、验收组和分值见[中文题面](../../../benchmark/tasks/T10/task.zh-CN.md#验收与评分规则)和[英文题面](../../../benchmark/tasks/T10/task.md#acceptance-and-scoring)。[v16 参考实现](../../reference/T10/README.md)使用 V1 严格精度 `exact-dot-v1`。
+本页面向评测者，命令均从仓库根目录运行。接口、编码、验收组和分值见[中文题面](../../../benchmark/tasks/T10/instruction.zh-CN.md#验收与评分规则)和[英文题面](../../../benchmark/tasks/T10/instruction.md#acceptance-and-scoring)。[v16 参考实现](../../reference/T10/README.md)使用 V1 严格精度 `exact-dot-v1`。
 
 ## 独立验收
 
@@ -32,7 +32,7 @@ python3 evaluator/tasks/T10/check.py /data/answer --seed 20260925 \
 | 混合格式连续流 | 512 | 强制 4→16 和 16→4 切换，在途块的模式、尺度和输出 ID 必须保持对应 |
 | 背压与恢复 | 256 | 128 块 INT8/MXFP4 混合流和 128 块 MXFP4 满速流。连续停顿 32 拍时核对行槽稳定、块内握手和恢复后的行序 |
 
-[向量生成器](vectors.py)和[范围补充用例](range_cases.py)构造输入。[快速 oracle](fast_oracle.py)用精确二进制运算核对结果，[公开 oracle](../../../benchmark/tasks/T10/public/matmul_oracle.py)供交叉验证。[复位探针](../../hidden/T10/tb_hidden_T10_reset.sv)检查运行中复位清除在途块，复位释放后不得出现旧块的结果。
+[向量生成器](vectors.py)和[范围补充用例](range_cases.py)构造输入。[快速 oracle](fast_oracle.py)用精确二进制运算核对结果，[公开 oracle](../../../benchmark/tasks/T10/environment/public/matmul_oracle.py)供交叉验证。[复位探针](../../hidden/T10/tb_hidden_T10_reset.sv)检查运行中复位清除在途块，复位释放后不得出现旧块的结果。
 
 [结构检查器](structure.py)在 Yosys 展开的网表上检查 256 个 PE、横纵两组逐跳寄存链、局部累加反馈、操作数与结果的连通性，以及 PE 外状态位上限。[计分证据检查](score_evidence.py)单独判定 `MM-SYSTOLIC`，其他数值组出错时仍可保留已满足的吞吐和结构项。进入 PPA 仍须功能满分。
 
@@ -54,7 +54,7 @@ python3 evaluator/tasks/T10/mutation.py --work-root /scratch/t10-mutations --foc
 - **能耗**由完整门级 DUT 运行 200 块固定激励，检查数值与协议后采集活动。按实例平均的 PE 功耗乘 256，再加入外围功耗和顶层输入负载充电，避免重复计入边界负载。外围采用零线长和理想顶层时钟的布局前估算。
 - **时序**取单 PE 布线后提取的内部寄存器路径。跨 PE、外围路径和完整阵列时钟树不在时序测量范围内。
 
-具体口径见 [PPA 契约](../../../benchmark/tasks/T10/ppa.md)。[基线](../../../benchmark/ppa-baselines.json)中的 `tasks.T10` 是正式参考值。[共享评分器](../../common/scoring.py)核验测量范围及逐种子成本。历史单 PE 面积和能耗不能直接套用 v16 基线。
+具体口径见 [PPA 契约](../../../benchmark/tasks/T10/environment/ppa.md)。[基线](../../../benchmark/ppa-baselines.json)中的 `tasks.T10` 是正式参考值。[共享评分器](../../common/scoring.py)核验测量范围及逐种子成本。历史单 PE 面积和能耗不能直接套用 v16 基线。
 
 ### 使用已完成的 PE 物理结果
 

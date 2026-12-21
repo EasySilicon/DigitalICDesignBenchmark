@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from fractions import Fraction
 
-from benchmark.tasks.T10.public.matmul_oracle import (NAN, NEG_INF, POS_INF, element_at,
+from benchmark.tasks.T10.environment.public.matmul_oracle import (NAN, NEG_INF, POS_INF, element_at,
                            validate_command)  # noqa: E402
 
 BASE_EXP = -286

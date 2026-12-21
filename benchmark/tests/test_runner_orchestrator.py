@@ -58,7 +58,7 @@ class RunnerOrchestratorTest(unittest.TestCase):
             resumed.initialize()
             task, _ = resumed._prepare_task(resumed.tasks[1])
             spec = task / "workspace/benchmark/tasks/T02/task.md"
-            self.assertEqual(spec.read_bytes(), (source / "tasks/T02/task.zh-CN.md").read_bytes())
+            self.assertEqual(spec.read_bytes(), (source / "tasks/T02/instruction.zh-CN.md").read_bytes())
 
     def test_disk_limit_units_and_old_snapshots(self):
         self.assertEqual(disk_limit_bytes({"disk_gb": 20}), 20_000_000_000)

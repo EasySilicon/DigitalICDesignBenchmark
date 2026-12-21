@@ -1,7 +1,7 @@
 {
   "task": "T08",
   "judge_revision": "3.1-boundary-crosses",
-  "completed_utc": "2026-12-19T12:12:50+00:00",
+  "completed_utc": "2026-12-21T03:47:22+00:00",
   "baseline_rtl_sha256": {
     "axis_adapter.v": "4b9b6649f12e374c24d36f2d42680ecf1f38cca8ae4fda7fd68dbf722b6c8140",
     "axis_async_fifo.v": "339734a7984d7d540451c92f0831495837c451d170ba60dfbd59f851b28f4250",
@@ -16,8 +16,8 @@
     "rx_vlan_admission.sv": "e656e29fabb4a76c355ea28af0cd1d063e00056d42d8c62cd050cf269bcf36e3"
   },
   "judge_sha256": {
-    "evaluator/tasks/T08/check.py": "7acfd1d5a1c52def602019edae281458b5041da4dcc62c2d3ab8b44941a5e79a",
-    "benchmark/tasks/T08/public/tb.sv": "5cd85d3d1330c045fe3902b880864733cc3cba5e7b552acffd16168f5bb5abcc",
+    "evaluator/tasks/T08/check.py": "f00a30db6986020c2c101de4d5bd8e3c5c79b0b4db5f5a5ca7c170e42678a2fc",
+    "benchmark/tasks/T08/environment/public/tb.sv": "5cd85d3d1330c045fe3902b880864733cc3cba5e7b552acffd16168f5bb5abcc",
     "evaluator/hidden/T08/tb_acceptance.sv": "d88029e9386df169b20f1a8cdda5f4fb2399a4995074b79117a9e2323b84081a"
   },
   "baseline_passed": true,

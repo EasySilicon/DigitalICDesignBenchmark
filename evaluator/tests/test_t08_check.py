@@ -77,7 +77,7 @@ class T08CheckTest(unittest.TestCase):
 
     def test_boundary_stimulus_and_error_monitors_remain_host_only(self):
         root = Path(__file__).resolve().parents[1]
-        public = (root.parent / "benchmark/tasks/T08/public/tb.sv").read_text()
+        public = (root.parent / "benchmark/tasks/T08/environment/public/tb.sv").read_text()
         private = (root / "hidden/T08/tb_acceptance.sv").read_text()
         self.assertNotIn("policy_oracle", public)
         self.assertNotIn("boundary_rx_check", public)

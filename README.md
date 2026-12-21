@@ -52,16 +52,16 @@ The current suite is `ic-delivery-rtl-v0.3` (pre-release `design_only`), contain
 
 | ID | Task | IC design domain | Capabilities exercised | Time limit | Weight |
 | --- | --- | --- | --- | ---: | ---: |
-| T01 | [SerDes RX comma aligner](benchmark/tasks/T01/task.md) | Serial-link PCS & symbol sync | Cross-slice bit windows, alignment training, word assembly, lock/relock | 30 min | 3% |
-| T02 | [Parameterized synchronous FIFO](benchmark/tasks/T02/task.md) | Stream buffering & storage | ready/valid, simultaneous push/pop, empty/full, non-power-of-two wrap | 60 min | 3% |
-| T03 | [APB4 timer peripheral](benchmark/tasks/T03/task.md) | Register peripherals & FSMs | APB timing, byte writes, W1C, interrupts, event priorities | 90 min | 6% |
-| T04 | [ready/valid round-robin arbiter](benchmark/tasks/T04/task.md) | Multiport flow control | Fairness, sustained contention, payload retention under backpressure | 90 min | 6% |
-| T05 | [Asynchronous FIFO](benchmark/tasks/T05/task.md) | CDC & dual-clock buffering | Gray pointers, two-stage synchronizers, conservative flags, dual-domain reset | 120 min | 6% |
-| T06 | [AXI4-Lite to APB4 bridge](benchmark/tasks/T06/task.md) | On-chip interconnect | Independent AW/W arrival, concurrent R/W, wait states, stalls, errors | 120 min | 10% |
-| T07 | [Direct-mapped write-back cache](benchmark/tasks/T07/task.md) | Memory hierarchy | Tag/index, dirty replacement, write allocate, byte enables, dual-side stalls | 120 min | 10% |
-| T08 | [1GbE MAC bug fix & VLAN admission](benchmark/tasks/T08/task.md) | Brownfield Ethernet MAC | Long-spec & large-codebase comprehension, corner-case fixes, VLAN admission | 120 min | 11% |
-| T09 | [RV32I five-stage pipelined CPU](benchmark/tasks/T09/task.md) | Processor microarchitecture | Five-stage pipeline, forwarding/hazards, variable-latency memory, precise traps & CSRs | 120 min | 20% |
-| T10 | [Multi-precision systolic matrix multiply](benchmark/tasks/T10/task.md) | NPU / spatial array | 256-PE systolic mesh, multi-format exact arithmetic, sustained-stream throughput | 240 min | 25% |
+| T01 | [SerDes RX comma aligner](benchmark/tasks/T01/instruction.md) | Serial-link PCS & symbol sync | Cross-slice bit windows, alignment training, word assembly, lock/relock | 30 min | 3% |
+| T02 | [Parameterized synchronous FIFO](benchmark/tasks/T02/instruction.md) | Stream buffering & storage | ready/valid, simultaneous push/pop, empty/full, non-power-of-two wrap | 60 min | 3% |
+| T03 | [APB4 timer peripheral](benchmark/tasks/T03/instruction.md) | Register peripherals & FSMs | APB timing, byte writes, W1C, interrupts, event priorities | 90 min | 6% |
+| T04 | [ready/valid round-robin arbiter](benchmark/tasks/T04/instruction.md) | Multiport flow control | Fairness, sustained contention, payload retention under backpressure | 90 min | 6% |
+| T05 | [Asynchronous FIFO](benchmark/tasks/T05/instruction.md) | CDC & dual-clock buffering | Gray pointers, two-stage synchronizers, conservative flags, dual-domain reset | 120 min | 6% |
+| T06 | [AXI4-Lite to APB4 bridge](benchmark/tasks/T06/instruction.md) | On-chip interconnect | Independent AW/W arrival, concurrent R/W, wait states, stalls, errors | 120 min | 10% |
+| T07 | [Direct-mapped write-back cache](benchmark/tasks/T07/instruction.md) | Memory hierarchy | Tag/index, dirty replacement, write allocate, byte enables, dual-side stalls | 120 min | 10% |
+| T08 | [1GbE MAC bug fix & VLAN admission](benchmark/tasks/T08/instruction.md) | Brownfield Ethernet MAC | Long-spec & large-codebase comprehension, corner-case fixes, VLAN admission | 120 min | 11% |
+| T09 | [RV32I five-stage pipelined CPU](benchmark/tasks/T09/instruction.md) | Processor microarchitecture | Five-stage pipeline, forwarding/hazards, variable-latency memory, precise traps & CSRs | 120 min | 20% |
+| T10 | [Multi-precision systolic matrix multiply](benchmark/tasks/T10/instruction.md) | NPU / spatial array | 256-PE systolic mesh, multi-format exact arithmetic, sustained-stream throughput | 240 min | 25% |
 
 ## Scoring and acceptance overview
 
@@ -128,6 +128,18 @@ To preview a single task’s materials separately, generate a workspace. Tasks d
 workspace=$(mktemp -d)
 python3 benchmark/runner/prepare_trial.py T03 "$workspace"
 ```
+
+### 4. Run a Harbor training trial
+
+With Docker Compose v2 and the [V1 grading tools](env/README.en.md) installed, use Python 3.12 and the tool settings from step 3. The oracle needs no model credentials. Use a new output path for every trial.
+
+```bash
+python3 -m pip install 'harbor==0.30.0'
+python3 -m benchmark.runner.harbor_task T01 --agent oracle \
+  --environment ../dicd-work/config/runner.yaml --output ../dicd-work/harbor/T01-oracle
+```
+
+Each [task](benchmark/tasks/) has a single instruction per language, public environment, example solution and verifier entry. This command stages the public workspace and starts a real Harbor trial with the [V1 verifier](evaluator/harbor_verifier.py). Running plain `harbor run -p` on a source directory omits the shared tools and host verifier. Use `--agent nop` for an empty submission or `--agent module:Class --model MODEL` for your Harbor agent. See the [training interface](benchmark/runner/README.en.md#harbor).
 
 ## Repository guide
 

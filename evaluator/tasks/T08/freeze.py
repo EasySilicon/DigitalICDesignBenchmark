@@ -123,12 +123,12 @@ def freeze(submission: Path, aggregate_file: Path, destination: Path) -> dict:
         shutil.copytree(VENDOR, destination / "vendor/lambdapdk_fakeram7")
     # Archive the actual host evaluator/workload used, not just mutable paths.
     shutil.copytree(ROOT, destination / "frozen_evaluator", ignore=shutil.ignore_patterns("__pycache__"))
-    public_tb = Path("benchmark/tasks/T08/public/tb.sv")
+    public_tb = Path("benchmark/tasks/T08/environment/public/tb.sv")
     (destination / public_tb.parent).mkdir(parents=True, exist_ok=True)
     shutil.copy2(ROOT.parent / public_tb, destination / public_tb)
-    oracle = ROOT.parent / "benchmark/tasks/T10/public/matmul_oracle.py"
+    oracle = ROOT.parent / "benchmark/tasks/T10/environment/public/matmul_oracle.py"
     if oracle.is_file():
-        oracle_target = destination / "benchmark/tasks/T10/public/matmul_oracle.py"
+        oracle_target = destination / "benchmark/tasks/T10/environment/public/matmul_oracle.py"
         oracle_target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(oracle, oracle_target)
     if (ROOT.parent / "env/asap7_seq_sim.v").is_file():
