@@ -194,7 +194,7 @@ class PrepareTrialIsolationTest(unittest.TestCase):
         self.assert_common_isolation(destination, "T10")
         directory = destination / "benchmark/tasks/T10"
         self.assertEqual({f.name for f in (directory / "public").iterdir()}, {"tb.sv", "matmul_oracle.py"})
-        self.assertEqual({f.name for f in directory.glob("*.json")}, {"ppa-policy-v16.json"})
+        self.assertEqual({f.name for f in directory.glob("*.json")}, {"ppa-policy.json"})
         self.assertEqual([p.name for p in directory.glob("*.md")], ["task.md"])
         spec = (directory / "task.md").read_text()
         self.assertIn("ST-BP/RST", spec)

@@ -159,7 +159,7 @@ def routed(trial, reference, source, functional, *, prepare=rtl_workload):
 
 
 def hybrid(trial, reference, source, functional):
-    """T10 v16 uses PE routes and complete-design activity, under the parent grade lock."""
+    """T10 uses PE routes and complete-design activity, under the parent grade lock."""
     from evaluator.physical.T10.route import artifact
     from evaluator.physical.T10.resources import physical
     from evaluator.physical.T10.scoring import artifact as binding

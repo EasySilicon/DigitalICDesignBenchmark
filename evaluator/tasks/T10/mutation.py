@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Qualify independent T10 v16 faults with the hidden streaming checker."""
+"""Qualify independent T10 faults with the hidden streaming checker."""
 
 from __future__ import annotations
 

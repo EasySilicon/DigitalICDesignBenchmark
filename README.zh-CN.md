@@ -42,7 +42,7 @@
 
 [![模型加权总分榜单](results/model-score-leaderboard.svg)](https://dicd.easysilicon.top)
 
-共试测 22 个模型，图中展示其中 21 个，按加权显示分排序。[GPT-6.3-Astra](results/gpt-6.3-astra/summary.json) 以 **93.15/125** 获得最高分。
+图中 22 个模型按十道题的加权总分从高到低排列。[套题排名](#评分与验收概览)则优先比较功能满分的题数。
 
 [全部成绩与开发用时](results/README.md) · [逐题对比与失分分析](results/model-score-comparison.md) · [Token 用量](results/token-usage.md)
 
@@ -74,8 +74,6 @@
 **显示分**按 `max(0, 功能 + PPA + 时间 − 交付扣分)` 计算，每题交付扣分上限为 10 分。套题显示分按上表权重加权求和，满分 125 分。
 
 **套题排名**先比较功能满分题数，再比较功能总分。仍相同时，依次比较功能满分题的 PPA 档号总和与归一化用时之和，用时越短越优。
-
-T10 采用 V1 严格数值精度。v16 基线的面积和能耗覆盖整个设计，时序只考察 PE 内部，外围功耗按零线长估算。
 
 [评分与排名](benchmark/README.md#分层评分与排名) · [PPA 测量与公式](benchmark/README.md#ppa-测量与评分) · [交付扣分与评估时限](benchmark/scoring-policy.md)
 

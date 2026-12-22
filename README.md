@@ -42,7 +42,7 @@
 
 [![Model weighted score leaderboard](results/model-score-leaderboard.svg)](https://dicd.easysilicon.top)
 
-The chart shows 21 of the 22 models tested, sorted by weighted display score. [GPT-6.3-Astra](results/gpt-6.3-astra/summary.json) earned the highest score at **93.15/125**.
+The chart orders all 22 models by weighted score across the ten tasks. [Suite ranking](#scoring-and-acceptance-overview) gives priority to the number of tasks with full functional credit.
 
 [All results and development times](results/README.md) · [Per-task comparisons and failure analysis](results/model-score-comparison.md) · [Token usage](results/token-usage.md)
 
@@ -74,8 +74,6 @@ The current suite is `ic-delivery-rtl-v0.3` (pre-release `design_only`), contain
 **Display score** is `max(0, functionality + PPA + time − delivery deductions)` per task. Deductions are capped at 10 points per task. The suite display score is the weighted sum using the table above, out of 125.
 
 **Suite ranking** compares the number of tasks with full functional credit, then total functionality points. For ties, only tasks with full functional credit count. The higher sum of PPA bucket indices wins, followed by the lower sum of time fractions used across those tasks.
-
-T10 uses strict V1 numerical precision. The v16 baseline covers whole-design area and energy, measures timing inside each PE and estimates peripheral power with zero wire length.
 
 [Scoring and ranking](benchmark/README.en.md#evaluation-and-ranking) · [PPA methodology](benchmark/README.en.md#ppa) · [Delivery deductions and evaluation limits](benchmark/scoring-policy.md)
 

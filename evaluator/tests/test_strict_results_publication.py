@@ -26,11 +26,11 @@ class StrictPublicationTest(unittest.TestCase):
         groups = [node for node in ET.parse(RESULTS / 'model-score-leaderboard.svg').iter()
                   if 'data-model' in node.attrib]
         expected = sorted(summaries, key=lambda model: -summaries[model]['weighted_display_score'])
-        chart_models = [model for model in expected if model != 'gpt-6.1-terra']
-        self.assertEqual([node.attrib['data-model'] for node in groups], chart_models)
-        for node in groups:
+        self.assertEqual([node.attrib['data-model'] for node in groups], expected)
+        for rank, node in enumerate(groups, start=1):
             summary = summaries[node.attrib['data-model']]
             labels = [part.strip() for part in node.itertext() if part.strip()]
+            self.assertEqual(labels[0], f"{rank:02d}")
             self.assertEqual(labels[-1], f"{summary['weighted_display_score']:.2f}")
             self.assertNotIn('None', ''.join(labels))
             self.assertAlmostEqual(float(node.attrib['data-score']), summary['weighted_display_score'], places=10)

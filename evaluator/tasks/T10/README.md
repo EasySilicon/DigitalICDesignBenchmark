@@ -1,6 +1,6 @@
 # T10 评测指南
 
-本页面向评测者，命令均从仓库根目录运行。接口、编码、验收组和分值见[中文题面](../../../benchmark/tasks/T10/task.zh-CN.md#验收与评分规则)和[英文题面](../../../benchmark/tasks/T10/task.md#acceptance-and-scoring)。[v16 参考实现](../../reference/T10/README.md)使用 V1 严格精度 `exact-dot-v1`。
+本页面向评测者，命令均从仓库根目录运行。接口、编码、验收组和分值见[中文题面](../../../benchmark/tasks/T10/task.zh-CN.md#验收与评分规则)和[英文题面](../../../benchmark/tasks/T10/task.md#acceptance-and-scoring)。[参考实现](../../reference/T10/README.md)使用 V1 严格精度 `exact-dot-v1`。
 
 ## 独立验收
 
@@ -46,7 +46,7 @@ python3 evaluator/tasks/T10/mutation.py --work-root /scratch/t10-mutations --foc
 
 指定仓库外的新目录。`--focused` 选取 108 块，省略时运行全部 2,898 块。`--only` 可指定单个故障，`--jobs` 控制并发。正确参考和复位变异体另跑复位探针。正确参考须通过全部所选检查，变异体须触发对应的数值错误、协议违例或复位断言。编译失败、工具异常和无关的结构失败均不计为检出。
 
-## v16 物理测量
+## 物理测量
 
 完整评分使用 [grade.py](../../grade.py) 的 `--submission` 模式，不加 `--functional-only`。工具环境可通过 `--environment` 指定，另可用 `--t10-compiler-root` 选择包含 `bin/verilator` 的工具目录。
 
@@ -54,7 +54,7 @@ python3 evaluator/tasks/T10/mutation.py --work-root /scratch/t10-mutations --foc
 - **能耗**由完整门级 DUT 运行 200 块固定激励，检查数值与协议后采集活动。按实例平均的 PE 功耗乘 256，再加入外围功耗和顶层输入负载充电，避免重复计入边界负载。外围采用零线长和理想顶层时钟的布局前估算。
 - **时序**取单 PE 布线后提取的内部寄存器路径。跨 PE、外围路径和完整阵列时钟树不在时序测量范围内。
 
-具体口径见 [PPA 契约](../../../benchmark/tasks/T10/ppa.md)。[基线](../../../benchmark/ppa-baselines.json)中的 `tasks.T10` 是正式参考值。[共享评分器](../../common/scoring.py)核验测量范围及逐种子成本。历史单 PE 面积和能耗不能直接套用 v16 基线。
+具体口径见 [PPA 契约](../../../benchmark/tasks/T10/ppa.md)。[基线](../../../benchmark/ppa-baselines.json)中的 `tasks.T10` 是正式参考值。[共享评分器](../../common/scoring.py)核验测量范围及逐种子成本。历史单 PE 面积和能耗不能直接套用全设计基线。
 
 ### 使用已完成的 PE 物理结果
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Measure explicit archived T10 candidates under the v16 hybrid policy.
+"""Measure explicit archived T10 candidates using whole-design cost and PE timing.
 
 Jobs name external, source-bound input records. Completed old measurements may
 be reused after identity checks; failed native stages are retained, not retried

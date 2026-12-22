@@ -19,7 +19,7 @@ class ReferenceBaselineTest(unittest.TestCase):
         qualification = json.loads((REFERENCE / "qualification.json").read_text())
         reference = ROOT / "evaluator/reference/T10"
         self.assertEqual(ROOT / baseline["frozen_reference_path"], reference)
-        policy = json.loads((ROOT / "benchmark/tasks/T10/ppa-policy-v16.json").read_text())
+        policy = json.loads((ROOT / "benchmark/tasks/T10/ppa-policy.json").read_text())
         self.assertTrue((ROOT / policy["scorer"]).is_file())
         self.assertEqual(qualification["reference_id"], "T10_v16")
         self.assertEqual(baseline["reference_id"], qualification["reference_id"])

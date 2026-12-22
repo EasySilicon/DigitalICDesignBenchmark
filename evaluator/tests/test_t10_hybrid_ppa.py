@@ -1,4 +1,4 @@
-"""Small controls for the v16 measurement boundary and retained score formula."""
+"""Small controls for the T10 measurement boundary and retained score formula."""
 import copy
 import json
 import os
@@ -55,7 +55,7 @@ class HybridScoreTest(unittest.TestCase):
                     delivery_qualified=True, elapsed_seconds=3600, time_limit_seconds=14400,
                     ppa_reference=reference, ppa_measurement=copy.deepcopy(reference))
 
-    def test_authoritative_v16_baseline_works_through_common_score_entry(self):
+    def test_authoritative_t10_baseline_works_through_common_score_entry(self):
         from evaluator.common.scoring import score_base as score_run
         result = score_run(self.official_payload())
         self.assertTrue(result['ppa_eligible'])

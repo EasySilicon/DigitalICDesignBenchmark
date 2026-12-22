@@ -2,7 +2,7 @@
 
 This directory contains twenty-two models' T01–T10 historical pilot records. Benchmark v1 retains strict `exact-dot-v1` precision. The MMA-inspired relaxed envelope is diagnostic only; relaxed official precision is reserved for benchmark v2.
 
-The [current T10 acceptance inventory](t10-strict-functional-retest-20261106.json) describes the strict 2,898-case stream plus a reset probe. Scores use the strict numerical profile. The T10 v16 reference measures whole-design area and energy and PE-internal timing, with mapped zero-wire peripheral power. Raw grading evidence stays outside this directory.
+The [current T10 acceptance inventory](t10-strict-functional-retest-20261106.json) describes the strict 2,898-case stream plus a reset probe. Raw grading evidence stays outside this directory.
 
 Scoring: functionality /50, PPA /70, time /5. Weights: T01/T02 3% each; T03–T05 6% each; T06/T07 10% each; T08 11%; T09 20%; T10 25%.
 
@@ -66,4 +66,4 @@ Fable 5.2 durations include active work across quota resumes and exclude quota w
 
 Totals are calculated from the unrounded per-task seconds, then rounded to the nearest second. Historical budgets and settings differ across trials, so these durations are descriptive rather than a controlled speed comparison.
 
-These historical pilot results are not production signoff or an official suite ranking. T10 v16 uses strict V1 precision.
+These historical pilot results are not production signoff or an official suite ranking.

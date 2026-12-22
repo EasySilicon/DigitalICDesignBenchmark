@@ -24,7 +24,7 @@ CPU_PUBLIC = (
 EXTRA_TASK_FILES = {
     "T08": ("starter.sha256",),
     "T09": ("public/tb_cpu_elf.sv",),
-    "T10": ("ppa-policy-v16.json", "public/matmul_oracle.py"),
+    "T10": ("ppa-policy.json", "public/matmul_oracle.py"),
 }
 
 

@@ -22,7 +22,7 @@ class PublishedPPAFormulaTest(unittest.TestCase):
         self.references = json.loads((ROOT/'benchmark/ppa-baselines.json').read_text())['tasks']
         self.current_t10_reference = self.references['T10']
         # Historical arithmetic keeps its original reference scope. Current
-        # T10 measurements use v16 and must never be substituted into this audit.
+        # T10 whole-design measurements cannot replace historical single-PE inputs.
         self.references.update(self.audit.get('historical_reference_inputs', {}))
 
     def test_audit_retains_original_rules_and_versioned_reference_inputs(self):

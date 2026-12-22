@@ -138,7 +138,7 @@ def check_baseline(task, row, minimum_annotation):
     if row.get("qualification_status") != "qualified_1ghz" or not row.get("routed"):
         fail(f"{task}: expected a routed, qualified reference")
     if task == "T10" and row.get("measurement_status") != "three_seed_hybrid":
-        fail("T10 requires the V16 whole-cost / PE-internal-timing baseline")
+        fail("T10 requires a whole-design cost and PE-internal timing baseline")
     if not scoring.ppa_provenance_valid(task, row, row):
         fail(f"{task}: incompatible PPA parameters, workload or seed records")
     reports = (("physical_record", "power_record") if task == "T10" else
@@ -166,7 +166,7 @@ def check_ppa(manifest, sources):
     physical = manifest["ppa_measurement"]
     overrides = {"T10": {"physical_runtime_policy": budget.policy_id("T10"),
                          "physical_seed_limit_seconds": budget.limit_seconds("T10"),
-                         "ppa_policy": "tasks/T10/ppa-policy-v16.json"}}
+                         "ppa_policy": "tasks/T10/ppa-policy.json"}}
     if (physical["physical_runtime_policy"] != budget.POLICY_ID or
             physical["physical_seed_limit_seconds"] != budget.LIMIT_SECONDS or
             physical["task_overrides"] != overrides or

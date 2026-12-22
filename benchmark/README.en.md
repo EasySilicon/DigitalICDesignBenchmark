@@ -4,7 +4,7 @@
 
 This directory defines ten digital IC engineering tasks and their public evaluation contract: synthesizable RTL, self-checking verification, PPA exploration and reproducible delivery. Results prioritize functionality, PPA and completion time. See the [project overview](../README.md) for motivation and capability coverage.
 
-The current suite is `ic-delivery-rtl-v0.3`, still a pre-release suite. All ten tasks have reference baselines. T10 measures whole-design area and energy and timing within one PE. Historical pilot results are in [results](../results/README.md).
+The current suite is `ic-delivery-rtl-v0.3`, still a pre-release suite. All ten tasks have reference baselines. Historical pilot results are in [results](../results/README.md).
 
 ## Entry points
 
@@ -84,7 +84,7 @@ Confirmed candidate functional failures affect their groups and disable PPA/time
 
 ## PPA
 
-Use locked Yosys, ASAP7 and OpenROAD at 1000 ps / 1 GHz. T01–T09 measure the full DUT; T10 v16 measures whole-design area and energy with extracted PE-internal timing. Full-DUT acceptance remains mandatory; peripheral power uses a zero-wire prelayout model. T08 includes the specified SRAM model and T10 has PE-specific physical parameters. References and candidates use the same task-specific scope and settings; see the [T08 contract](tasks/T08/task.md), [T10 PPA contract](tasks/T10/ppa.md), [source lock](sources.lock.yaml) and [baselines](ppa-baselines.json).
+Use locked Yosys, ASAP7 and OpenROAD at 1000 ps / 1 GHz. T01–T09 measure the full DUT. T10 measures whole-design area and energy with extracted PE-internal timing. Full-DUT acceptance remains mandatory; peripheral power uses a zero-wire prelayout model. T08 includes the specified SRAM model and T10 has PE-specific physical parameters. References and candidates use the same task-specific scope and settings; see the [T08 contract](tasks/T08/task.md), [T10 PPA contract](tasks/T10/ppa.md), [source lock](sources.lock.yaml) and [baselines](ppa-baselines.json).
 
 ### Measurement settings and scope
 
@@ -114,9 +114,9 @@ Workload versions and transaction distributions are fixed, legal inputs are used
 | T07 | One completed CPU request, with the fixed hit/miss and read/write distribution |
 | T08 | One accepted TX body octet or delivered RX body octet, including the fixed rejection/recovery workload and SRAM activity |
 | T09 | One normally retired instruction, with a fixed instruction/wait distribution |
-| T10 | One PE's dot product for a completed matrix block; the full DUT runs the specified workload and activity is averaged equally across PEs, including internal macros |
+| T10 | One completed matrix output block, including energy for all 256 PEs, peripheral logic and input load switching |
 
-Count operations from accepted port transactions, output events or CPU retirement. Exclude initial reset, loading and testbench initialization from the capture window; include workload stalls and in-window reset consistently. A longer window for the same useful work increases energy per operation. Valid activity annotation must reach 95%; a T10 PE energy result is not a full-NPU energy result.
+Count operations from accepted port transactions, output events or CPU retirement. Exclude initial reset, loading and testbench initialization from the capture window; include workload stalls and in-window reset consistently. A longer window for the same useful work increases energy per operation. Valid activity annotation must reach 95%.
 
 ### Aggregation and scoring
 
@@ -153,14 +153,14 @@ The task set tests a range of digital IC design capabilities, with each capabili
 | 7 | T07 write-back cache / 120 min | Memory hierarchy | Tags/indexing, dirty eviction, write allocation and byte enables | AC-38–43; independent byte-addressed memory |
 | 8 | T08 MAC repair / 120 min | Ethernet MAC and brownfield RTL | Long specifications, coupled bug repair, VLAN policy, CDC and metadata | 37 scenarios × 3 seeds; 270 stress runs |
 | 9 | T09 five-stage RV32I CPU / 120 min | Processor microarchitecture and ISA | Fetch-to-retirement latency, forwarding, stalls, flushes, precise traps and ordered commit | CPU-ACT/DIR/DIFF/PIPE; observable latency and at least 100,000 randomized retirement comparisons |
-| 10 | T10 16×16 streaming array / 240 min | NPU/DSP arithmetic, formats and spatial dataflow | Neighbor PE forwarding, 4/8/16-cycle block intervals, four tagged row slots, FP8/FP4/MX semantics, backpressure credits, rounding and physical cost | MM-INT/F16/F8/F4/MX8/MX4/PROTO/SYSTOLIC/CORNER; v16 reference qualified on 2,898 strict streaming blocks and three-seed PPA; 14 compilable defect mutants detected |
+| 10 | T10 16×16 streaming array / 240 min | NPU/DSP arithmetic, formats and spatial dataflow | Neighbor PE forwarding, 4/8/16-cycle block intervals, four tagged row slots, FP8/FP4/MX semantics, backpressure credits, rounding and physical cost | MM-INT/F16/F8/F4/MX8/MX4/PROTO/SYSTOLIC/CORNER; reference qualified on 2,898 strict streaming blocks and three-seed PPA; 14 compilable defect mutants detected |
 
 ### What this coverage supports
 
 - **Several distinct domains** have dedicated tasks: sequential control, serial-link PCS, streaming buffers/arbitration, buses/peripherals, CDC, memory hierarchy, processors and matrix arithmetic. T10 adds multiply arrays, low-precision floating formats and block scaling.
 - **State and timing scales vary:** small control state and bit buffers, multiple interacting states, asynchronous domains, pipelines and a two-dimensional wavefront. These are not ten copies of one RTL template.
 - **Interfaces vary:** serial slices, ready/valid, APB4, AXI4-Lite, cache-line backends and CPU instruction/data buses. Multiple tasks deliberately stress backpressure, independently arriving channels and variable external waits.
-- **Cross-cutting skills** include parameterization, reset/event priority, independent scoreboards, debugging and routed PPA. T10 v16 also has a qualified whole-design area/energy baseline with extracted PE-internal timing.
+- **Cross-cutting skills** include parameterization, reset/event priority, independent scoreboards, debugging and routed PPA.
 - **Difficulty structure:** tasks 1–3, 4–6 and 7–9 form three intended difficulty bands, followed by the T10 challenge. Individual budgets range from 30 minutes to four hours, totaling 18 hours 30 minutes.
 
 ### Possible future extensions

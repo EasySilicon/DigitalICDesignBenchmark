@@ -1,4 +1,4 @@
-"""T10 v16: whole-design cost, extracted PE-internal timing, strict V1 math.
+"""Score whole-design cost and extracted PE-internal timing for T10.
 
 No top-level timing estimate is admitted into this score. Raw evidence belongs
 in the caller's external output directory, never in published summaries.
@@ -21,7 +21,7 @@ import statistics
 from evaluator.common.scoring import expected_ppa_parameters, load_rules, ppa_score
 
 REPO = Path(__file__).resolve().parents[3]
-POLICY_PATH = REPO / 'benchmark/tasks/T10/ppa-policy-v16.json'
+POLICY_PATH = REPO / 'benchmark/tasks/T10/ppa-policy.json'
 
 
 def policy():
@@ -139,7 +139,7 @@ def reference_qualified(reference):
 
 
 def provenance_valid(measurement, reference):
-    """Validate both scopes and accounting before the common scorer uses v16."""
+    """Validate both scopes and accounting before computing the T10 score."""
     try:
         for record in (measurement, reference):
             rebuilt = aggregate(record['source_sha256'], record['per_seed'], record.get('physical_records'))
@@ -158,14 +158,14 @@ def official_reference():
     """Read the sole authoritative baseline; do not keep a second value table."""
     reference = json.loads((REPO / 'benchmark/ppa-baselines.json').read_text())['tasks']['T10']
     if reference.get('qualification_status') != 'qualified_1ghz' or not provenance_valid(reference, reference):
-        raise ValueError('the authoritative T10 v16 reference is not qualified')
+        raise ValueError('the authoritative T10 reference is not qualified')
     return reference
 
 
 def score(measurement, reference):
     """Keep the existing formula; reject legacy/single-PE or mixed scopes."""
     if not provenance_valid(measurement, reference):
-        raise ValueError('incompatible v16 scopes, aggregate or reference qualification')
+        raise ValueError('incompatible T10 measurement scopes, aggregate or reference qualification')
     rules = load_rules()
     return ppa_score(measurement, reference, rules['ppa_points'],
                      rules['ppa_reference_points'], rules['setup_violation_exponent'])
