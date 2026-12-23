@@ -36,6 +36,8 @@ benchmark/npu-quality-gates.md
 !/results/gemini-4-carbon/summary.json
 !/results/gemini-4-neon/
 !/results/gemini-4-neon/summary.json
+!/results/gemini-helium/
+!/results/gemini-helium/summary.json
 !/results/claude-opus-5.5/
 !/results/claude-opus-5.5/summary.json
 !/results/claude-sonnet-5.5/
@@ -68,6 +70,8 @@ benchmark/npu-quality-gates.md
 !/results/kimi-k3/summary.json
 !/results/kimi-k3.1-pro/
 !/results/kimi-k3.1-pro/summary.json
+!/results/kimi-k3.2-flash/
+!/results/kimi-k3.2-flash/summary.json
 
 /evaluator/*_pilot_*.json
 

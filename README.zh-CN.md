@@ -42,7 +42,7 @@
 
 [![模型加权总分榜单](results/model-score-leaderboard.svg)](https://dicd.easysilicon.top)
 
-图中 22 个模型按十道题的加权总分从高到低排列。[套题排名](#评分与验收概览)则优先比较功能满分的题数。
+图中 24 个模型按十道题的加权总分从高到低排列。[套题排名](#评分与验收概览)则优先比较功能满分的题数。
 
 [全部成绩与开发用时](results/README.md) · [逐题对比与失分分析](results/model-score-comparison.md) · [Token 用量](results/token-usage.md)
 

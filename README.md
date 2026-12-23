@@ -42,7 +42,7 @@
 
 [![Model weighted score leaderboard](results/model-score-leaderboard.svg)](https://dicd.easysilicon.top)
 
-The chart orders all 22 models by weighted score across the ten tasks. [Suite ranking](#scoring-and-acceptance-overview) gives priority to the number of tasks with full functional credit.
+The chart orders all 24 models by weighted score across the ten tasks. [Suite ranking](#scoring-and-acceptance-overview) gives priority to the number of tasks with full functional credit.
 
 [All results and development times](results/README.md) · [Per-task comparisons and failure analysis](results/model-score-comparison.md) · [Token usage](results/token-usage.md)
 

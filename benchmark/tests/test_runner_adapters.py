@@ -172,6 +172,32 @@ oauth = true
             self.assertIn('effort = "high"', rendered)
             self.assertNotIn("secret-refresh", rendered)
 
+    def test_kimi_audit_requires_a_successful_final_turn_for_completion(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            config = self.configuration(root, {"adapter": "kimi", "model_alias": "kimi-code/test"})
+            task = root / "candidate"
+            wire = task / "agent_home/.kimi-code/sessions/project/session_123/agents/main/wire.jsonl"
+            wire.parent.mkdir(parents=True)
+            rows = [{"type": "profile.bind", "modelAlias": "kimi-code/test", "thinkingEffort": "high"}]
+            adapter = KimiAdapter(config)
+            from benchmark.runner.adapters import AdapterRuntime
+            for reasons, completed, failed in (([], False, False),
+                                                (["interrupted"], False, False),
+                                                (["completed"], True, False),
+                                                (["completed", "failed"], False, True)):
+                with self.subTest(reasons=reasons):
+                    wire.write_text("\n".join(json.dumps(x) for x in rows + [
+                        {"type": "turn.ended", "reason": reason} for reason in reasons]) + "\n")
+                    audit = adapter.audit(task, AdapterRuntime(""))
+                    self.assertEqual(audit.completed, completed)
+                    self.assertEqual(audit.failed, failed)
+                    self.assertTrue(audit.binding_verified)
+            wire.write_text("\n".join(json.dumps(x) for x in rows + [
+                {"type": "turn.ended", "reason": "completed"},
+                {"type": "turn.started"}]) + "\n")
+            self.assertFalse(adapter.audit(task, AdapterRuntime("")).completed)
+
     def test_codex_uses_private_auth_chain_without_candidate_limits(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)

@@ -143,6 +143,78 @@ endmodule''')
         self.assertTrue(result["passed"], result)
         self.assertEqual(result["link_register_placement"], "tile_shell")
 
+    @staticmethod
+    def _valid_gated_shell_fixture():
+        source = (FIXTURE / "rtl/mesh.sv").read_text()
+        source = source.replace("output reg  [63:0] right_data,", "output wire [63:0] right_data,")
+        source = source.replace("output reg  [63:0] bottom_data,", "output wire [63:0] bottom_data,")
+        source = source.replace("    input  wire [63:0] left_data,",
+                                "    input wire v_in,\n    input  wire [63:0] left_data,")
+        for line in ("            right_data  <= 64'b0;\n", "            bottom_data <= 64'b0;\n",
+                     "            right_data  <= left_data;\n", "            bottom_data <= top_data;\n"):
+            assert line in source
+            source = source.replace(line, "")
+        source = source.replace("endmodule\n\nmodule npu_", """\
+assign right_data = v_in && rst_n ? left_data : 64'b0;
+assign bottom_data = v_in && rst_n ? top_data : 64'b0;
+endmodule
+
+module npu_""", 1)
+        source = source.replace("            mesh_cell cell_i (", """\
+            wire [63:0] forwarded_a, forwarded_b;
+            reg [63:0] shell_a, shell_b;
+            wire valid_here;
+            reg valid_next;
+            if (c > 0) assign valid_here = row_grid[r].col_grid[c-1].valid_next;
+            else if (r > 0) assign valid_here = row_grid[r-1].col_grid[0].valid_next;
+            else assign valid_here = in_valid;
+            always @(posedge clk) valid_next <= valid_here;
+            always @(posedge clk) begin shell_a <= forwarded_a; shell_b <= forwarded_b; end
+            assign a_link[r][c] = shell_a;
+            assign b_link[r][c] = shell_b;
+            mesh_cell cell_i (""")
+        return (source.replace(".clk(clk), .rst_n(rst_n),", ".clk(clk), .rst_n(rst_n), .v_in(valid_here),")
+                .replace(".right_data(a_link[r][c])", ".right_data(forwarded_a)")
+                .replace(".bottom_data(b_link[r][c])", ".bottom_data(forwarded_b)"))
+
+    def test_valid_gated_pe_outputs_with_shell_registers(self):
+        source = self._valid_gated_shell_fixture()
+        ready_gated = source.replace("assign in_ready = 1'b1;", "assign in_ready = out_ready;")
+        ready_gated = ready_gated.replace("else assign valid_here = in_valid;",
+                                          "else assign valid_here = in_valid && in_ready;")
+        for submission in (source, ready_gated):
+            with self.subTest(backpressure=submission is ready_gated):
+                result = self._check_source(submission)
+                self.assertTrue(result["passed"], result)
+                self.assertEqual(result["link_register_placement"], "tile_shell")
+
+    def test_gated_shell_does_not_hide_operand_or_mesh_defects(self):
+        source = self._valid_gated_shell_fixture()
+        mutations = [
+            ("v_in && rst_n ? left_data : 64'b0", "v_in && rst_n ? {left_data[62:0],1'b0} : 64'b0"),
+            ("v_in && rst_n ? left_data : 64'b0", "v_in && rst_n && left_data[0] ? left_data : 64'b0"),
+            ("v_in && rst_n ? left_data : 64'b0", "v_in && rst_n ? left_data : top_data"),
+            ("assign a_link[r][c] = shell_a;", "assign a_link[r][c] = a_in;"),
+            ("else assign valid_here = in_valid;", "else assign valid_here = in_start;"),
+            ("v_in && rst_n ? left_data : 64'b0", "!v_in && rst_n ? left_data : 64'b0"),
+            ("valid_next <= valid_here", "valid_next <= in_valid"),
+            ("always @(posedge clk) valid_next", "always @(negedge clk) valid_next"),
+            ("always @(posedge clk) valid_next <= valid_here;",
+             "always @(posedge clk or negedge rst_n) "
+             "if (!rst_n) valid_next <= 1'bx; else valid_next <= valid_here;"),
+            ("assign in_ready = 1'b1;", "assign in_ready = out_ready;"),
+        ]
+        for old, new in mutations:
+            with self.subTest(mutation=new):
+                self.assertIn(old, source)
+                self.assertFalse(self._check_source(source.replace(old, new, 1))["passed"])
+        ready_gated = source.replace("assign in_ready = 1'b1;", "assign in_ready = out_ready;")
+        ready_gated = ready_gated.replace("else assign valid_here = in_valid;",
+                                          "else assign valid_here = in_valid && in_ready;")
+        delayed_ready = ready_gated.replace("valid_next <= valid_here;",
+                                            "valid_next <= valid_here && in_ready;")
+        self.assertFalse(self._check_source(delayed_ready)["passed"])
+
     @classmethod
     def _result_only_shell_fixture(cls):
         source = cls._packet_fixture(list(range(11, 75)), "shell_registers")

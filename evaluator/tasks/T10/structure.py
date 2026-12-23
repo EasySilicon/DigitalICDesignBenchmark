@@ -65,6 +65,139 @@ def _paths(edges: dict[int, int], size: int = 256) -> list[list[int]] | None:
     return paths if len(seen) == size else None
 
 
+def _zero_gated_operand(pe: dict, input_port: str, output_port: str) -> frozenset | None:
+    """Prove an ordered operand passes a scalar control mux, or becomes zero.
+
+    The selector must be stateless and independent of both operand buses; a
+    data-dependent mask, permutation or alternate data source is not a link.
+    """
+    operand = pe["ports"][input_port]["bits"]
+    output = pe["ports"][output_port]["bits"]
+    cells = pe.get("cells", {})
+    allowed = {bit for port in pe["ports"].values()
+               if port["direction"] == "input" and len(port["bits"]) == 1
+               for bit in port["bits"] if isinstance(bit, int)}
+    forbidden = {bit for port in pe["ports"].values()
+                 if port["direction"] == "input" and len(port["bits"]) >= 64
+                 for bit in port["bits"] if isinstance(bit, int)}
+    drivers = defaultdict(list)
+    for cell in cells.values():
+        for port, direction in cell.get("port_directions", {}).items():
+            if direction == "output":
+                for bit in cell["connections"].get(port, []):
+                    if isinstance(bit, int):
+                        drivers[bit].append(cell)
+    muxes = [cell for cell in cells.values() if cell["type"] == "$mux" and
+             cell["connections"].get("Y") == output]
+    if len(muxes) != 1:
+        return None
+    conn = muxes[0]["connections"]
+    if len(conn.get("S", [])) != 1 or conn.get("B") != operand or \
+            conn.get("A") != ["0"] * len(operand):
+        return None
+    todo, seen, terms = list(conn["S"]), set(), set()
+    while todo:
+        bit = todo.pop()
+        if bit == "0":
+            return None
+        if bit == "1" or bit in seen:
+            continue
+        seen.add(bit)
+        if bit in forbidden:
+            return None
+        if bit in allowed:
+            terms.add(bit)
+            continue
+        if len(drivers.get(bit, [])) != 1:
+            return None
+        cell = drivers[bit][0]
+        if cell["type"] not in {"$and", "$logic_and", "$reduce_bool"}:
+            return None
+        todo.extend(bit for port, direction in cell["port_directions"].items()
+                    if direction == "input" for bit in cell["connections"][port])
+    return frozenset(terms) if terms else None
+
+
+def _valid_wavefront_ages(module: dict, connections: list[dict], pe: dict,
+                          terms: frozenset) -> list[int] | None:
+    """Prove a positive valid token advances one clock per PE hop."""
+    ports = module.get("ports", {})
+    if any(name not in ports or len(ports[name]["bits"]) != 1
+           for name in ("clk", "rst_n", "in_valid", "in_ready")):
+        return None
+    clock, reset, valid, ready = (ports[name]["bits"][0]
+                                  for name in ("clk", "rst_n", "in_valid", "in_ready"))
+    scalar_ports = {data["bits"][0]: name for name, data in pe["ports"].items()
+                    if data["direction"] == "input" and len(data["bits"]) == 1}
+    if not terms <= scalar_ports.keys():
+        return None
+    drivers = defaultdict(list)
+    for cell in module["cells"].values():
+        for port, direction in cell.get("port_directions", {}).items():
+            if direction == "output":
+                for index, bit in enumerate(cell["connections"].get(port, [])):
+                    if isinstance(bit, int):
+                        drivers[bit].append((cell, port, index))
+    memo = {}
+    def binary_parameter(value):
+        if type(value) is int:
+            return value
+        if isinstance(value, str) and value and set(value) <= {"0", "1"}:
+            return int(value, 2)
+        return None
+
+    def trace(bit, visiting):
+        if bit == valid:
+            return 0, 1
+        if bit == ready and ready != "1":
+            return 0, 2
+        if bit in (reset, "1"):
+            return 0, 0
+        if bit in memo:
+            return memo[bit]
+        if bit in visiting or len(drivers.get(bit, [])) != 1:
+            return None
+        cell, port, index = drivers[bit][0]
+        conn = cell["connections"]
+        visiting = visiting | {bit}
+        params = cell.get("parameters", {})
+        positive_clock = binary_parameter(params.get("CLK_POLARITY", "1")) == 1
+        reset_valid = cell["type"] != "$adff" or (
+            conn.get("ARST") == [reset] and binary_parameter(params.get("ARST_POLARITY", "1")) == 0 and
+            binary_parameter(params.get("ARST_VALUE", "1")) == 0)
+        if cell["type"] in {"$dff", "$adff"} and port == "Q" and positive_clock and reset_valid and \
+                conn.get("CLK") == [clock] and index < len(conn.get("D", [])):
+            value = trace(conn["D"][index], visiting)
+            result = (value[0] + 1, value[1]) if value and value[1] & 1 else None
+        elif cell["type"] in {"$and", "$logic_and", "$reduce_bool"} and port == "Y":
+            inputs = [b for name, direction in cell["port_directions"].items()
+                      if direction == "input" for b in conn[name]]
+            parts = [trace(b, visiting) for b in inputs]
+            valid_parts = [part for part in parts if part and part[1] & 1]
+            delayed_ready = len(valid_parts) == 1 and valid_parts[0][0] > 0 and any(
+                part and part[1] & 2 and not part[1] & 1 for part in parts)
+            if all(part is not None for part in parts) and len(valid_parts) == 1 and not delayed_ready:
+                flags = 0
+                for part in parts:
+                    flags |= part[1]
+                result = valid_parts[0][0], flags
+            else:
+                result = None
+        else:
+            result = None
+        memo[bit] = result
+        return result
+    ages = []
+    for conn in connections:
+        values = [conn[scalar_ports[bit]][0] for bit in terms]
+        traces = [trace(bit, set()) for bit in values if bit not in (reset, "1")]
+        if len(traces) != 1 or traces[0] is None or not traces[0][1] & 1 or \
+                (ready != "1" and not traces[0][1] & 2):
+            return None
+        ages.append(traces[0][0])
+    return ages
+
+
 def _shell_registered_meshes(module: dict, connections: list[dict],
                               input_ports: list[str],
                               pe: dict | None = None) -> list[tuple[str, list[list[int]]]]:
@@ -97,12 +230,20 @@ def _shell_registered_meshes(module: dict, connections: list[dict],
         if len(sources) != len(connections):
             continue
         # A retained PE can expose a separate output pin that is literally
-        # wired to this input internally. Parent RTLIL bit IDs remain distinct
-        # across the cell boundary, so include those exact identity aliases.
-        aliases = [] if pe is None else [
-            port for port, data in pe["ports"].items()
-            if data["direction"] == "output" and
-            data["bits"] == pe["ports"][input_port]["bits"]]
+        # wired to this input or zero-gated by a data-independent control.
+        # Parent RTLIL bit IDs remain distinct across the cell boundary.
+        aliases, gated_ages = [], []
+        if pe is not None:
+            for port, data in pe["ports"].items():
+                if data["direction"] != "output":
+                    continue
+                if data["bits"] == pe["ports"][input_port]["bits"]:
+                    aliases.append(port)
+                elif terms := _zero_gated_operand(pe, input_port, port):
+                    ages = _valid_wavefront_ages(module, connections, pe, terms)
+                    if ages is not None:
+                        aliases.append(port)
+                        gated_ages.append(ages)
         conflicting = set()
         for index, conn in enumerate(connections):
             for port in aliases:
@@ -128,7 +269,9 @@ def _shell_registered_meshes(module: dict, connections: list[dict],
         edges = {source: receiver for source, receiver in edges.items()
                  if receiver >= 0}
         paths = _paths(edges)
-        if paths is not None:
+        if paths is not None and all(
+                ages[receiver] == ages[source] + 1
+                for ages in gated_ages for source, receiver in edges.items()):
             meshes.append((input_port, paths))
     return meshes
 
@@ -567,7 +710,7 @@ def inspect_netlist(design: dict) -> dict:
                 for original, conn in zip(connections, projected):
                     conn[name] = [original[name][i] for i in selected]
             shell_meshes.extend(_shell_registered_meshes(
-                top, projected, [port], {"ports": projected_ports}))
+                top, projected, [port], {"ports": projected_ports, "cells": pe.get("cells", {})}))
         shell_matching = []
         for i, first_shell in enumerate(shell_meshes):
             for second_shell in shell_meshes[i + 1:]:
@@ -599,7 +742,7 @@ def inspect_netlist(design: dict) -> dict:
                 registered_sources = _registered_forward_d_cone(
                     pe, bits, pe_data_inputs)
                 input_set = {pe["ports"][input_port]["bits"][i] for i in payloads[input_port]}
-                if data_sources == input_set or \
+                if data_sources == input_set or _zero_gated_operand(pe, input_port, output_port) or \
                         (registered_sources is not None and
                          input_set.issubset(registered_sources) and
                          not other_operand_bits & registered_sources):
@@ -665,7 +808,7 @@ def inspect_netlist(design: dict) -> dict:
             sources = _cone(pe, output_bits)
             registered_sources = _registered_forward_d_cone(
                 pe, output_bits, pe_data_inputs)
-            if sources & pe_data_inputs != input_set and not \
+            if sources & pe_data_inputs != input_set and not _zero_gated_operand(pe, input_port, output_port) and not \
                     (registered_sources is not None and
                      input_set.issubset(registered_sources)):
                 reasons.append(f"{input_port} does not exclusively feed {output_port}")

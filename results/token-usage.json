@@ -1335,6 +1335,127 @@
           "total_tokens": 88157540
         }
       ]
+    },
+    {
+      "model": "gemini-helium",
+      "reasoning_effort": "high",
+      "accounting": "Antigravity CLI total_tokens excludes reads. Add cache_read_tokens to obtain the inclusive total.",
+      "cache_miss_plus_output_tokens": 10232838,
+      "total_tokens": 126557506,
+      "tasks": [
+        {
+          "task_id": "T01",
+          "cache_miss_plus_output_tokens": 261632,
+          "total_tokens": 2826435
+        },
+        {
+          "task_id": "T02",
+          "cache_miss_plus_output_tokens": 260821,
+          "total_tokens": 3619263
+        },
+        {
+          "task_id": "T03",
+          "cache_miss_plus_output_tokens": 202831,
+          "total_tokens": 1866427
+        },
+        {
+          "task_id": "T04",
+          "cache_miss_plus_output_tokens": 320783,
+          "total_tokens": 5635309
+        },
+        {
+          "task_id": "T05",
+          "cache_miss_plus_output_tokens": 266049,
+          "total_tokens": 2897747
+        },
+        {
+          "task_id": "T06",
+          "cache_miss_plus_output_tokens": 312498,
+          "total_tokens": 4597650
+        },
+        {
+          "task_id": "T07",
+          "cache_miss_plus_output_tokens": 272151,
+          "total_tokens": 3534585
+        },
+        {
+          "task_id": "T08",
+          "cache_miss_plus_output_tokens": 1864926,
+          "total_tokens": 26642209
+        },
+        {
+          "task_id": "T09",
+          "cache_miss_plus_output_tokens": 1594333,
+          "total_tokens": 15489109
+        },
+        {
+          "task_id": "T10",
+          "cache_miss_plus_output_tokens": 4876814,
+          "total_tokens": 59448772
+        }
+      ]
+    },
+    {
+      "model": "kimi-k3.2-flash",
+      "reasoning_effort": "max",
+      "accounting": "Kimi CLI usage records count uncached input, cache creation, cache reads and output separately. T06 includes both attempts. The interrupted request may lack usage, so T06 and suite totals are lower bounds.",
+      "incomplete_usage_tasks": [
+        "T06"
+      ],
+      "cache_miss_plus_output_tokens": 8148676,
+      "total_tokens": 440800824,
+      "tasks": [
+        {
+          "task_id": "T01",
+          "cache_miss_plus_output_tokens": 319592,
+          "total_tokens": 4802490
+        },
+        {
+          "task_id": "T02",
+          "cache_miss_plus_output_tokens": 394984,
+          "total_tokens": 17673183
+        },
+        {
+          "task_id": "T03",
+          "cache_miss_plus_output_tokens": 542946,
+          "total_tokens": 17640944
+        },
+        {
+          "task_id": "T04",
+          "cache_miss_plus_output_tokens": 559475,
+          "total_tokens": 22849504
+        },
+        {
+          "task_id": "T05",
+          "cache_miss_plus_output_tokens": 516800,
+          "total_tokens": 16315995
+        },
+        {
+          "task_id": "T06",
+          "cache_miss_plus_output_tokens": 490798,
+          "total_tokens": 13539003
+        },
+        {
+          "task_id": "T07",
+          "cache_miss_plus_output_tokens": 490674,
+          "total_tokens": 17099685
+        },
+        {
+          "task_id": "T08",
+          "cache_miss_plus_output_tokens": 931294,
+          "total_tokens": 67168163
+        },
+        {
+          "task_id": "T09",
+          "cache_miss_plus_output_tokens": 1246148,
+          "total_tokens": 87282392
+        },
+        {
+          "task_id": "T10",
+          "cache_miss_plus_output_tokens": 2655965,
+          "total_tokens": 176429465
+        }
+      ]
     }
   ]
 }

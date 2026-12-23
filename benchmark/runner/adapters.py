@@ -256,7 +256,7 @@ class KimiAdapter(Adapter):
         )
 
     def audit(self, task_dir: Path, runtime: AdapterRuntime) -> AuditResult:
-        initialized = failed = binding = False
+        initialized = failed = binding = completed = False
         session_id = None
         tokens = 0
         usage_records = 0
@@ -286,10 +286,14 @@ class KimiAdapter(Adapter):
                 usage = row.get("usage", {})
                 tokens += sum(int(usage.get(key) or 0) for key in
                               ("inputOther", "output", "inputCacheRead", "inputCacheCreation"))
-            elif kind == "turn.ended" and row.get("reason") not in ("completed", "interrupted"):
-                failed = True
+            elif kind == "turn.started":
+                completed = False
+            elif kind == "turn.ended":
+                completed = row.get("reason") == "completed"
+                if row.get("reason") not in ("completed", "interrupted"):
+                    failed = True
         return AuditResult(initialized, failed, session_id,
-                           tokens if usage_records else None, binding)
+                           tokens if usage_records else None, binding, completed)
 
 
 class CodexAdapter(Adapter):
